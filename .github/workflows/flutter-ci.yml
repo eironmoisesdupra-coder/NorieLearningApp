@@ -40,9 +40,9 @@ jobs:
           key: anatomy-sources-${{ hashFiles('scripts/anatomy/sources.json') }}
           restore-keys: anatomy-sources-
 
-      - name: Generate Android and web platform scaffolding
+      - name: Generate web platform scaffolding (Android project is committed)
         run: |
-          flutter create --no-pub --platforms=android,web --project-name norie_learning .
+          flutter create --no-pub --platforms=web --project-name norie_learning .
           git restore --source=HEAD -- pubspec.lock
 
       - name: Apply Norie platform branding
@@ -54,9 +54,6 @@ jobs:
           cp branding/web/norie-updates.mjs web/norie-updates.mjs
           cp branding/web/downloads.html web/downloads.html
           cp branding/web/downloads.mjs web/downloads.mjs
-          mkdir -p android/app/src/main/res/drawable
-          cp branding/android/norie_launcher_icon.xml android/app/src/main/res/drawable/norie_launcher_icon.xml
-          cp branding/android/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
 
       - name: Remove generated default test
         run: rm -f test/widget_test.dart
@@ -73,19 +70,6 @@ jobs:
           name: Anatomy-coverage-audit
           path: build/anatomy-coverage-audit.json
           if-no-files-found: error
-
-      - name: Configure Android for 3D viewer
-        run: |
-          python - <<'PY'
-          from pathlib import Path
-
-          gradle = Path("android/app/build.gradle.kts")
-          text = gradle.read_text()
-          old = "minSdk = flutter.minSdkVersion"
-          if old not in text:
-              raise SystemExit("Could not find Flutter minSdk declaration")
-          gradle.write_text(text.replace(old, "minSdk = 24"))
-          PY
 
       - name: Install dependencies
         run: flutter pub get --enforce-lockfile
@@ -154,6 +138,8 @@ jobs:
           grep -q 'android:label="NorieLearning"' android/app/src/main/AndroidManifest.xml
           grep -q '@drawable/norie_launcher_icon' android/app/src/main/AndroidManifest.xml
           test -f android/app/src/main/res/drawable/norie_launcher_icon.xml
+          grep -q 'applicationId = "ph.norielearning.app"' android/app/build.gradle.kts
+          grep -q 'minSdk = 24' android/app/build.gradle.kts
 
       - name: Build Android APK
         run: flutter build apk --no-pub --release
