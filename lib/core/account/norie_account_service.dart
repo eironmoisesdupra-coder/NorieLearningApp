@@ -324,6 +324,65 @@ class NorieAccountService extends ChangeNotifier {
     }
   }
 
+  /// Permanently deletes the signed-in account and its cloud data through the
+  /// `delete-account` edge function, then signs out. Returns an error message,
+  /// or null on success. Local on-device progress is not touched here.
+  Future<String?> deleteAccount() async {
+    final client = NorieSupabase.client;
+    if (client == null || _user == null) {
+      return 'Sign in to delete your account.';
+    }
+    _status = NorieAccountStatus.working;
+    notifyListeners();
+    try {
+      final response = await client.functions.invoke(
+        'delete-account',
+        body: const {'confirm': 'DELETE'},
+      );
+      final data = response.data;
+      if (response.status != 200 || data is! Map || data['deleted'] != true) {
+        _status = NorieAccountStatus.signedIn;
+        notifyListeners();
+        return deleteAccountErrorMessage(data is Map ? data['error'] : null);
+      }
+    } on FunctionException catch (error) {
+      _status = NorieAccountStatus.signedIn;
+      notifyListeners();
+      final details = error.details;
+      return deleteAccountErrorMessage(
+          details is Map ? details['error'] : null);
+    } catch (_) {
+      _status = NorieAccountStatus.signedIn;
+      notifyListeners();
+      return deleteAccountErrorMessage(null);
+    }
+    try {
+      await client.auth.signOut();
+    } catch (_) {
+      // The session is already invalid once the user is deleted.
+    }
+    _user = null;
+    _displayName = null;
+    _status = NorieAccountStatus.signedOut;
+    _message = 'Your account and cloud data were deleted.';
+    _emailConfirmationRequired = false;
+    _passwordRecovery = false;
+    notifyListeners();
+    return null;
+  }
+
+  @visibleForTesting
+  static String deleteAccountErrorMessage(Object? code) {
+    switch (code) {
+      case 'staff_account_requires_admin':
+        return 'This account has curriculum staff records. Contact support to delete it.';
+      case 'not_signed_in':
+        return 'Your session expired. Sign in again, then delete your account.';
+      default:
+        return 'Could not delete your account. Check your connection and try again.';
+    }
+  }
+
   Future<void> signOut() async {
     final client = NorieSupabase.client;
     if (client != null) {
