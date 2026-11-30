@@ -93,8 +93,13 @@ jobs:
       - name: Analyze
         run: flutter analyze --no-pub
 
-      - name: Run tests
-        run: flutter test --no-pub
+      # Full suite with every subject and frozen feature enabled, then the
+      # store build's science-focus checks with the default flags.
+      - name: Run tests (development flags)
+        run: flutter test --no-pub --dart-define=NORIE_SCIENCE_FOCUS=false
+
+      - name: Run tests (store science focus)
+        run: flutter test --no-pub test/norie_product_focus_test.dart test/norie_science_focus_ui_test.dart
 
       - name: Check curriculum structure and produce editorial report
         run: dart tool/curriculum_health.dart --json --output build/curriculum-health.json
