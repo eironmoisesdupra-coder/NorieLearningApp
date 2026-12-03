@@ -53,8 +53,6 @@ void main() {
         requestedCount: 5,
         hints: library,
       )));
-      await tester.tap(find.byTooltip('Need a hint?'));
-      await tester.pump();
       await tester.ensureVisible(find.text('Structure clue · Free'));
       await tester.tap(find.text('Structure clue · Free'));
       await tester.pump();

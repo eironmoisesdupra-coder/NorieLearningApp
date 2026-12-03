@@ -10,7 +10,12 @@ class AnatomyAtlasHintPanel extends StatefulWidget {
       this.stillCurrent,
       this.showSourceAfterAnswer = false,
       this.generalGuidance = AnatomyHintLibrary.generalGuidance,
+      this.offerDetailed = true,
       super.key});
+
+  /// The atlas quiz has its own answer-reveal hint, so it hides the locked
+  /// detailed-hint offer.
+  final bool offerDetailed;
   final AnatomyHintResult? assistance;
   // Source titles/URLs can contain the answer. Reveal provenance after grading.
   final bool showSourceAfterAnswer;
@@ -51,10 +56,11 @@ class _AnatomyAtlasHintPanelState extends State<AnatomyAtlasHintPanel> {
                         }
                         setState(() => _structureRequested = true);
                       }),
-                  TextButton.icon(
-                      onPressed: null,
-                      icon: const Icon(Icons.lock_outline),
-                      label: const Text('Detailed hint · Locked')),
+                  if (widget.offerDetailed)
+                    TextButton.icon(
+                        onPressed: null,
+                        icon: const Icon(Icons.lock_outline),
+                        label: const Text('Detailed hint · Locked')),
                 ]),
                 if (_structureRequested)
                   Semantics(
@@ -70,10 +76,11 @@ class _AnatomyAtlasHintPanelState extends State<AnatomyAtlasHintPanel> {
                   Text('Source: ${record.sourceUrl}\n${record.sourceLocation}',
                       style: const TextStyle(
                           fontSize: 12, color: NorieColors.textSecondary)),
-                const Text(
-                    'Detailed hints (5 Credits) are not enabled. No Credits are spent.',
-                    style: TextStyle(
-                        fontSize: 12, color: NorieColors.textSecondary)),
+                if (widget.offerDetailed)
+                  const Text(
+                      'Detailed hints (5 Credits) are not enabled. No Credits are spent.',
+                      style: TextStyle(
+                          fontSize: 12, color: NorieColors.textSecondary)),
               ],
             )));
   }

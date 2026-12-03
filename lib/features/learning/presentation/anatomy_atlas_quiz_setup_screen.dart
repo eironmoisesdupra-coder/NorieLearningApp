@@ -4,6 +4,8 @@ import '../domain/anatomy_atlas_catalog.dart';
 import '../domain/anatomy_atlas_quiz_policy.dart';
 import '../domain/anatomy_models.dart';
 import 'anatomy_atlas_quiz_screen.dart';
+import 'anatomy_quiz_fun.dart';
+import '../../commerce/domain/norie_pass.dart';
 
 class AnatomyAtlasQuizSetupScreen extends StatefulWidget {
   const AnatomyAtlasQuizSetupScreen({
@@ -72,9 +74,65 @@ class _AnatomyAtlasQuizSetupScreenState
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                Text('Choose your anatomy challenge',
-                    style: Theme.of(context).textTheme.titleLarge),
-                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(26),
+                    gradient: const LinearGradient(
+                        colors: [Color(0xFF1E3A8A), Color(0xFF6D28D9)]),
+                    boxShadow: [
+                      BoxShadow(
+                          color: QuizFun.grape.withValues(alpha: .45),
+                          offset: const Offset(0, 5)),
+                    ],
+                  ),
+                  child: const Row(children: [
+                    Expanded(
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Anatomy challenge',
+                                style: TextStyle(
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w900,
+                                    height: 1.1)),
+                            SizedBox(height: 4),
+                            Text('Spot the glowing part. Earn 10 XP each.',
+                                style: TextStyle(fontWeight: FontWeight.w600)),
+                          ]),
+                    ),
+                    Icon(Icons.emoji_events_rounded,
+                        color: QuizFun.sun, size: 44),
+                  ]),
+                ),
+                const SizedBox(height: 18),
+                const Text('How many items?',
+                    style:
+                        TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 10),
+                Row(children: [
+                  for (final count in AtlasQuizSession.offeredCounts) ...[
+                    if (count != AtlasQuizSession.offeredCounts.first)
+                      const SizedBox(width: 10),
+                    Expanded(
+                      child: QuizCountBubble(
+                        count: count,
+                        selected: _requestedCount == count,
+                        locked: AtlasQuizSession.needsPass(count) &&
+                            !NoriePass.active,
+                        onTap: () {
+                          if (AtlasQuizSession.needsPass(count) &&
+                              !NoriePass.active) {
+                            showPassLocked(context, count: count);
+                            return;
+                          }
+                          setState(() => _requestedCount = count);
+                        },
+                      ),
+                    ),
+                  ],
+                ]),
+                const SizedBox(height: 18),
                 DropdownButtonFormField<String>(
                   key: ValueKey(_reference),
                   initialValue: _reference,
@@ -127,18 +185,6 @@ class _AnatomyAtlasQuizSetupScreenState
                                   : _systems.remove(system.id.name);
                             }),
                   ),
-                const SizedBox(height: 16),
-                Text('Number of questions',
-                    style: Theme.of(context).textTheme.titleMedium),
-                Wrap(spacing: 8, children: [
-                  for (final count in [5, 10, 20])
-                    ChoiceChip(
-                      label: Text('$count questions'),
-                      selected: _requestedCount == count,
-                      onSelected: (_) =>
-                          setState(() => _requestedCount = count),
-                    ),
-                ]),
                 const SizedBox(height: 12),
                 Text('Difficulty',
                     style: Theme.of(context).textTheme.titleMedium),
@@ -156,12 +202,9 @@ class _AnatomyAtlasQuizSetupScreenState
                     ),
                 ]),
                 Text(switch (_difficulty) {
-                  AtlasQuizDifficulty.guided =>
-                    'Two answer choices and hints shown automatically.',
-                  AtlasQuizDifficulty.standard =>
-                    'Up to four answer choices. Open a hint when needed.',
-                  AtlasQuizDifficulty.challenge =>
-                    'Up to six answer choices. Try answering before opening a hint.',
+                  AtlasQuizDifficulty.guided => 'Two answer choices.',
+                  AtlasQuizDifficulty.standard => 'Up to four answer choices.',
+                  AtlasQuizDifficulty.challenge => 'Up to six answer choices.',
                 }),
                 const SizedBox(height: 12),
                 Text('Question types',
