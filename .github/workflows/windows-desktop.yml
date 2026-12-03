@@ -44,7 +44,7 @@ jobs:
       - name: Build bundled Flutter app
         run: |
           flutter pub get --enforce-lockfile
-          flutter build web --no-pub --release --base-href "/" --no-web-resources-cdn
+          flutter build web --no-pub --release --base-href "/" --no-web-resources-cdn --dart-define=NORIE_SCIENCE_FOCUS=false
       - name: Install desktop build dependencies
         working-directory: desktop
         run: npm ci --no-audit --no-fund
