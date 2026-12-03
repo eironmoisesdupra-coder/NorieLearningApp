@@ -5,7 +5,9 @@ import 'package:norie_learning/core/product/norie_product_focus.dart';
 import 'package:norie_learning/core/progression/norie_progression.dart';
 import 'package:norie_learning/core/theme/norie_theme.dart';
 import 'package:norie_learning/features/content/presentation/norie_grade_select_screen.dart';
+import 'package:norie_learning/features/learning/presentation/anatomy_lab_placeholder_screen.dart';
 import 'package:norie_learning/features/learning/presentation/learn_screen.dart';
+import 'package:norie_learning/features/learning/presentation/science_tracks.dart';
 import 'package:norie_learning/features/onboarding/presentation/onboarding_flow.dart';
 
 // Runs against the store (science-focused) build. Skipped when the suite is
@@ -23,7 +25,8 @@ void main() {
     await tester.pumpWidget(
         MaterialApp(theme: NorieTheme.dark, home: const LearnScreen()));
     await tester.pumpAndSettle();
-    expect(find.text('Grade 11 · Grade 12 · College'), findsOneWidget);
+    expect(find.text('Physics · Chemistry · Biology · Earth & Space'),
+        findsOneWidget);
     for (final hidden in [
       'Mathematics',
       'English',
@@ -54,6 +57,73 @@ void main() {
       expect(find.text(door), findsOneWidget, reason: door);
     }
     expect(find.text('Seasonal Learning'), findsNothing);
+  }, skip: skip);
+
+  testWidgets('Science opens four fields with no retired lessons',
+      (tester) async {
+    await tester.pumpWidget(
+        MaterialApp(theme: NorieTheme.dark, home: const LearnScreen()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Science'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ScienceHubScreen), findsOneWidget);
+    for (final field in ['Physics', 'Chemistry', 'Biology', 'Earth & Space']) {
+      expect(find.text(field), findsOneWidget, reason: field);
+    }
+    expect(find.byType(ScienceTrackIcon), findsNWidgets(4));
+    expect(find.byType(NorieGradeSelectScreen), findsNothing);
+  }, skip: skip);
+
+  testWidgets('a field shows levels, a coming-soon state and no lessons',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+        theme: NorieTheme.dark,
+        home: const ScienceTrackScreen(track: ScienceTrack.physics)));
+    await tester.pumpAndSettle();
+    expect(find.text('New lessons coming soon'), findsOneWidget);
+    expect(find.text('Grade 11 Physics'), findsOneWidget);
+    await tester.tap(find.text('College'));
+    await tester.pumpAndSettle();
+    expect(find.text('College Physics'), findsOneWidget);
+    expect(find.text('3D Anatomy Lab'), findsNothing);
+  }, skip: skip);
+
+  testWidgets('Biology links to the 3D Anatomy Lab', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+        theme: NorieTheme.dark,
+        home: const ScienceTrackScreen(track: ScienceTrack.biology)));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('3D Anatomy Lab'), 200,
+        scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.text('3D Anatomy Lab'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('3D Anatomy Lab'));
+    await tester.pump();
+    // The lab has a looping animated backdrop, so it never fully settles.
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(AnatomyLabPlaceholderScreen), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  }, skip: skip);
+
+  testWidgets('Science fields fit a 320px phone at 160 percent text',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(MaterialApp(
+      theme: NorieTheme.dark,
+      builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: const TextScaler.linear(1.6)),
+          child: child!),
+      home: const ScienceHubScreen(),
+    ));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -900));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
   }, skip: skip);
 
   testWidgets('Science grade picker offers Grade 11, Grade 12 and College',
