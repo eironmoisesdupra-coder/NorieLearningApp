@@ -1,6 +1,8 @@
 import 'dart:math';
+import 'dart:ui' show Tristate;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show SemanticsNode;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:norie_learning/features/commerce/domain/norie_pass.dart';
 import 'package:norie_learning/features/learning/domain/anatomy_atlas_catalog.dart';
@@ -8,6 +10,7 @@ import 'package:norie_learning/features/learning/domain/anatomy_atlas_quiz_polic
 import 'package:norie_learning/features/learning/domain/anatomy_models.dart';
 import 'package:norie_learning/features/learning/domain/anatomy_system_clues.dart';
 import 'package:norie_learning/features/learning/presentation/anatomy_atlas_quiz_screen.dart';
+import 'package:norie_learning/features/learning/presentation/anatomy_atlas_model_view.dart';
 import 'package:norie_learning/features/learning/presentation/anatomy_atlas_quiz_setup_screen.dart';
 
 import 'anatomy_atlas_flexible_quiz_test.dart' as fixtures;
@@ -84,8 +87,8 @@ void main() {
             fixtures.fixture(count: 48), 'male', {'skeletal'},
             requestedCount: count, random: Random(count));
         expect(quiz.questions, hasLength(count));
-        expect(quiz.questions.map((q) => q.target.name).toSet(),
-            hasLength(count));
+        expect(
+            quiz.questions.map((q) => q.target.name).toSet(), hasLength(count));
       });
     }
 
@@ -103,8 +106,8 @@ void main() {
               systems: const {'skeletal'})));
       await tester.tap(find.bySemanticsLabel('30 items, Norie Pass'));
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('atlas-quiz-pass-locked')),
-          findsOneWidget);
+      expect(
+          find.byKey(const ValueKey('atlas-quiz-pass-locked')), findsOneWidget);
       await tester.tap(find.text('Got it'));
       await tester.pumpAndSettle();
       expect(find.text('Start 20-question quiz'), findsOneWidget);
@@ -172,5 +175,41 @@ void main() {
               kind: AtlasQuestionKind.system)),
           isNull);
     });
+  });
+
+  testWidgets('answers report disabled to accessibility until the model loads',
+      (tester) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(MaterialApp(
+        home: AnatomyAtlasQuizScreen(
+            catalog: fixtures.fixture(),
+            reference: 'male',
+            systems: const {'skeletal'},
+            requestedCount: 5)));
+    await tester.pump();
+    final viewer = tester
+        .widget<AnatomyAtlasModelView>(find.byType(AnatomyAtlasModelView));
+    final answer = fixtures
+        .fixture()
+        .structures
+        .singleWhere((s) => s.id == viewer.target)
+        .name;
+    SemanticsNode node() => tester.getSemantics(find.bySemanticsLabel(answer));
+    expect(
+        node().getSemanticsData().flagsCollection.isEnabled, Tristate.isFalse);
+    viewer.onLoaded!(true);
+    await tester.pump();
+    expect(
+        node().getSemanticsData().flagsCollection.isEnabled, Tristate.isTrue);
+    tester.semantics.tap(find.semantics.byLabel(answer));
+    await tester.pump();
+    expect(
+        tester
+            .widget<FilledButton>(
+                find.widgetWithText(FilledButton, 'Check answer'))
+            .onPressed,
+        isNotNull);
+    handle.dispose();
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 }

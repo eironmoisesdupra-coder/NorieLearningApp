@@ -252,6 +252,8 @@ class QuizOptionButton extends StatelessWidget {
       button: true,
       label: label,
       excludeSemantics: true,
+      enabled: onPressed != null,
+      onTap: onPressed,
       selected: state == QuizOptionState.chosen,
       child: AnimatedScale(
         scale: state == QuizOptionState.chosen ? 1.02 : 1,
@@ -321,6 +323,7 @@ class QuizHintPill extends StatelessWidget {
     return Semantics(
       button: true,
       enabled: onPressed != null,
+      onTap: onPressed,
       label: signedIn
           ? 'Hint: reveal the answer for $cost Norie Credits'
           : 'Hint: reveal the answer, free in guest mode',
@@ -618,6 +621,8 @@ class QuizCountBubble extends StatelessWidget {
       selected: selected,
       label: locked ? '$count items, Norie Pass' : '$count items',
       excludeSemantics: true,
+      enabled: true,
+      onTap: onTap,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
