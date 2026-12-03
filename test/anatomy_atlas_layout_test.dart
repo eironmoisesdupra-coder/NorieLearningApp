@@ -78,6 +78,8 @@ void main() {
             systems: const {'endocrine'})));
     expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
         isNull);
+    await tester.scrollUntilVisible(find.text('Every part'), 200,
+        scrollable: find.byType(Scrollable).first);
     await tester.tap(find.text('Every part'));
     await tester.pump();
     expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
@@ -92,10 +94,9 @@ void main() {
     final target = catalog.structures
         .firstWhere((structure) => structure.id == viewer.target);
     expect(viewer.reference, target.reference);
-    await tester.tap(find.byTooltip('Need a hint?'));
-    await tester.pump();
-    expect(find.byKey(const ValueKey('atlas-quiz-hint')), findsOneWidget);
-    expect(find.textContaining('overall proportions'), findsOneWidget);
+    expect(find.byKey(const ValueKey('atlas-quiz-clue')), findsOneWidget);
+    expect(find.textContaining('Fun fact'), findsOneWidget);
+    expect(find.byKey(const ValueKey('atlas-quiz-hint-button')), findsOneWidget);
     expect(tester.getSize(find.byType(AnatomyAtlasModelView)).height,
         greaterThan(120));
     expect(tester.takeException(), isNull);

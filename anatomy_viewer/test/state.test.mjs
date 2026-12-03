@@ -82,3 +82,33 @@ test('quiz targets keep their anatomical material instead of the selection glow'
   mesh.geometry.dispose();
   material.dispose();
 });
+
+test('quiz items keep the whole system visible, dim context and glow the target', () => {
+  const make = (id, color) => {
+    const material = new THREE.MeshStandardMaterial({ color });
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(), material);
+    mesh.userData = { structureId: id, baseColor: material.color.clone() };
+    return mesh;
+  };
+  const target = make('bone', '#d7c4a5');
+  const others = structures.filter(s => s.id !== 'bone' && s.reference === 'male' && s.systems.includes('skeletal'));
+  const context = others.map(s => make(s.id, '#d7c4a5'));
+  const scene = Object.create(AtlasScene.prototype);
+  scene.state = new AtlasState(structures);
+  scene.state.configure('male', ['skeletal']);
+  scene.alpha = 1;
+  scene.quiz = true;
+  scene.quizTarget = 'bone';
+  scene.meshes = () => [target, ...context];
+  scene.updateVisibility();
+  assert.equal(target.visible, true);
+  assert.equal(target.material.color.getHexString(), 'd7c4a5');
+  assert.notEqual(target.material.emissive.getHexString(), '000000');
+  assert.equal(target.material.opacity, 1);
+  for (const mesh of context) {
+    assert.equal(mesh.visible, true, 'context structures stay visible');
+    assert.ok(mesh.material.opacity < 1, 'context structures are dimmed');
+    assert.equal(mesh.material.emissive.getHexString(), '000000');
+  }
+  for (const mesh of [target, ...context]) { mesh.geometry.dispose(); mesh.material.dispose(); }
+});

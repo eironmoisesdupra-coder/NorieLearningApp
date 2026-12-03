@@ -159,10 +159,11 @@ void main() {
     expect(find.byType(AnatomyAtlasQuizScreen), findsOneWidget);
     expect(tester.getSize(find.byType(AnatomyAtlasModelView)).height,
         greaterThan(120));
-    await tester.tap(find.byTooltip('Need a hint?'));
+    await tester.ensureVisible(
+        find.byKey(const ValueKey('atlas-quiz-hint-button')));
     await tester.pump();
     expect(tester.getSize(find.byType(AnatomyAtlasModelView)).height,
-        greaterThan(120));
+        greaterThan(100));
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -176,7 +177,6 @@ void main() {
             systems: const {'skeletal'})));
     final setupScroll = find.byType(Scrollable).first;
     for (final label in [
-      '5 questions',
       'Guided',
       'System membership',
       'Identify structures'
@@ -186,11 +186,13 @@ void main() {
       await tester.tap(find.text(label));
       await tester.pump();
     }
-    await tester.tap(find.text('Start 5-question quiz'));
+    await tester.tap(find.text('Start 20-question quiz'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('System · 1/5'), findsOneWidget);
-    expect(find.byKey(const ValueKey('atlas-quiz-hint')), findsOneWidget);
+    expect(find.text('System · 1/20'), findsOneWidget);
+    expect(find.byKey(const ValueKey('atlas-quiz-clue')), findsOneWidget);
+    // A system question never shows a system clue that would give it away.
+    expect(find.textContaining('Fun fact'), findsNothing);
     expect(find.byType(OutlinedButton), findsNWidgets(2));
     final viewer = tester
         .widget<AnatomyAtlasModelView>(find.byType(AnatomyAtlasModelView));

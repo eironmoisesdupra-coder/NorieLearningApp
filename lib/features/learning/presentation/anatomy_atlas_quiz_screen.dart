@@ -13,6 +13,8 @@ import '../domain/anatomy_hint_library.dart';
 import 'anatomy_atlas_hint_panel.dart';
 import 'anatomy_atlas_controller.dart';
 import 'anatomy_atlas_model_view.dart';
+import '../domain/anatomy_system_clues.dart';
+import 'anatomy_quiz_fun.dart';
 
 class AnatomyAtlasQuizScreen extends StatefulWidget {
   const AnatomyAtlasQuizScreen(
@@ -44,7 +46,7 @@ class _AnatomyAtlasQuizScreenState extends State<AnatomyAtlasQuizScreen> {
   late final bool Function() _stillCurrent;
   String? _choice;
   bool _modelReady = false;
-  bool _hintVisible = false;
+  bool _revealing = false;
   AnatomyHintResult? _assistance(AtlasQuizQuestion question) {
     if (!_modelReady || question.kind != AtlasQuestionKind.identify) {
       return null;
@@ -68,9 +70,38 @@ class _AnatomyAtlasQuizScreenState extends State<AnatomyAtlasQuizScreen> {
     );
   }
 
-  void _toggleHint() {
-    if (!_stillCurrent() || _quiz.finished) return;
-    setState(() => _hintVisible = !_hintVisible);
+  /// Hint reveals the answer: free for guests, 5 Norie Credits when signed in.
+  /// A revealed item scores no point.
+  Future<void> _reveal() async {
+    if (_revealing ||
+        !_stillCurrent() ||
+        _quiz.finished ||
+        _quiz.checked ||
+        _quiz.revealed ||
+        !_modelReady) {
+      return;
+    }
+    _revealing = true;
+    try {
+      final progress = NorieProgression.instance;
+      final balance = progress.credits;
+      final outcome = AtlasHint.charge(
+          signedIn: NorieAccountService.instance.isSignedIn,
+          spend: progress.spendCredits);
+      if (outcome == AtlasHintOutcome.insufficient) {
+        NorieAudioManager.instance.playWrong();
+        await showNotEnoughCredits(context,
+            balance: balance,
+            cost: AtlasHint.cost,
+            syncIssue: balance >= AtlasHint.cost);
+        return;
+      }
+      if (!mounted || !_quiz.reveal()) return;
+      NorieAudioManager.instance.playQuizSelect();
+      setState(() => _choice = _quiz.current.answer);
+    } finally {
+      _revealing = false;
+    }
   }
 
   bool _outroShown = false;
@@ -87,7 +118,6 @@ class _AnatomyAtlasQuizScreenState extends State<AnatomyAtlasQuizScreen> {
         difficulty: widget.difficulty,
         kinds: widget.kinds,
         stillCurrent: _stillCurrent);
-    _hintVisible = widget.difficulty == AtlasQuizDifficulty.guided;
     NorieAccountService.instance.addListener(_learnerChanged);
     _audioContext =
         NorieAudioManager.instance.enterContext(NorieAudioContext.quiz);
@@ -145,7 +175,6 @@ class _AnatomyAtlasQuizScreenState extends State<AnatomyAtlasQuizScreen> {
     setState(() {
       _choice = null;
       _modelReady = false;
-      _hintVisible = widget.difficulty == AtlasQuizDifficulty.guided;
     });
     if (_questionScroll.hasClients) _questionScroll.jumpTo(0);
     if (_quiz.finished && !_outroShown) {
@@ -226,17 +255,52 @@ class _AnatomyAtlasQuizScreenState extends State<AnatomyAtlasQuizScreen> {
     final question = _quiz.current;
     final questionIndex = _quiz.index;
     final audio = NorieAudioManager.instance;
+    final identify = question.kind == AtlasQuestionKind.identify;
+    final signedIn = NorieAccountService.instance.isSignedIn;
+    final checked = _quiz.checked;
+    final revealed = _quiz.revealed;
+    QuizOptionState stateOf(String option) {
+      if (checked) {
+        if (option == question.answer) {
+          return revealed ? QuizOptionState.revealed : QuizOptionState.correct;
+        }
+        return option == _choice ? QuizOptionState.wrong : QuizOptionState.idle;
+      }
+      if (revealed && option == question.answer) {
+        return QuizOptionState.revealed;
+      }
+      return option == _choice ? QuizOptionState.chosen : QuizOptionState.idle;
+    }
+
+    final feedback = !checked
+        ? null
+        : revealed
+            ? (
+                'Revealed: ${question.answer}',
+                'No point this time. You\'ve got the next one!',
+                QuizFun.sun
+              )
+            : _choice == question.answer
+                ? (
+                    'Correct: ${question.answer}',
+                    'Nice spotting! +10 XP',
+                    QuizFun.mint
+                  )
+                : (
+                    'Answer: ${question.answer}',
+                    'So close. Remember the glow for next time!',
+                    QuizFun.coral
+                  );
     return Scaffold(
+        backgroundColor: const Color(0xFF0B1433),
         appBar: AppBar(
+            backgroundColor: Colors.transparent,
             title: Text(
-                '${question.kind == AtlasQuestionKind.identify ? 'Identify' : 'System'} · ${_quiz.index + 1}/${_quiz.questions.length}',
+                '${identify ? 'Identify' : 'System'} · ${_quiz.index + 1}/${_quiz.questions.length}',
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis),
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w900)),
             actions: [
-              IconButton(
-                  tooltip: _hintVisible ? 'Hide hint' : 'Need a hint?',
-                  icon: Icon(_hintVisible ? Icons.search_off : Icons.search),
-                  onPressed: _toggleHint),
               IconButton(
                   tooltip: 'Recenter structure',
                   icon: const Icon(Icons.center_focus_strong),
@@ -258,100 +322,175 @@ class _AnatomyAtlasQuizScreenState extends State<AnatomyAtlasQuizScreen> {
             ]),
         body: SafeArea(
             child: Column(children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+            child: QuizBubbleProgress(
+                index: _quiz.index,
+                total: _quiz.questions.length,
+                score: _quiz.score),
+          ),
           Expanded(
               flex: 4,
-              child: AnatomyAtlasModelView(
-                  controller: _controller,
-                  reference: question.target.reference,
-                  systems: question.target.systems,
-                  target: question.target.id,
-                  onLoaded: (ready) {
-                    if (mounted &&
-                        _stillCurrent() &&
-                        _quiz.index == questionIndex &&
-                        _modelReady != ready) {
-                      setState(() => _modelReady = ready);
-                    }
-                  },
-                  quiz: true)),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Container(
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0E1C3F),
+                    borderRadius: BorderRadius.circular(26),
+                    border: Border.all(
+                        color: QuizFun.sky.withValues(alpha: .55), width: 2),
+                    boxShadow: [
+                      BoxShadow(
+                          color: QuizFun.sky.withValues(alpha: .28),
+                          offset: const Offset(0, 5)),
+                    ],
+                  ),
+                  child: Stack(children: [
+                    Positioned.fill(
+                      child: AnatomyAtlasModelView(
+                          controller: _controller,
+                          reference: question.target.reference,
+                          systems: question.target.systems,
+                          target: question.target.id,
+                          onLoaded: (ready) {
+                            if (mounted &&
+                                _stillCurrent() &&
+                                _quiz.index == questionIndex &&
+                                _modelReady != ready) {
+                              setState(() => _modelReady = ready);
+                            }
+                          },
+                          quiz: true),
+                    ),
+                    if (identify)
+                      Positioned(
+                        left: 10,
+                        top: 10,
+                        child: IgnorePointer(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 5),
+                            decoration: BoxDecoration(
+                                color: QuizFun.sun,
+                                borderRadius: BorderRadius.circular(99)),
+                            child: const Text('Spot the glowing part',
+                                style: TextStyle(
+                                    color: QuizFun.ink,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w900)),
+                          ),
+                        ),
+                      ),
+                  ]),
+                ),
+              )),
           Expanded(
               flex: 6,
               child: SingleChildScrollView(
                   controller: _questionScroll,
-                  padding: const EdgeInsets.all(12),
-                  child: Column(children: [
-                    Text(question.prompt),
-                    const SizedBox(height: 12),
-                    if (_hintVisible)
-                      KeyedSubtree(
-                          key: const ValueKey('atlas-quiz-hint'),
-                          child: AnatomyAtlasHintPanel(
-                            key: ValueKey(
-                                'hint:${_quiz.index}:${question.target.id}'),
-                            assistance: _assistance(question),
-                            showSourceAfterAnswer: _quiz.checked,
-                            generalGuidance: question.hint,
-                            stillCurrent: _stillCurrent,
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        QuizClueBubble(
+                          key: ValueKey('clue:${_quiz.index}'),
+                          prompt: question.prompt,
+                          clue: AnatomySystemClue.forQuestion(question),
+                        ),
+                        if (widget.hints != null) ...[
+                          const SizedBox(height: 10),
+                          KeyedSubtree(
+                              key: const ValueKey('atlas-quiz-hint'),
+                              child: AnatomyAtlasHintPanel(
+                                key: ValueKey(
+                                    'hint:${_quiz.index}:${question.target.id}'),
+                                assistance: _assistance(question),
+                                showSourceAfterAnswer: checked,
+                                generalGuidance: question.hint,
+                                stillCurrent: _stillCurrent,
+                                offerDetailed: false,
+                              )),
+                        ],
+                        const SizedBox(height: 12),
+                        for (var i = 0; i < question.options.length; i++)
+                          Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: QuizOptionButton(
+                                index: i,
+                                label: question.options[i],
+                                state: stateOf(question.options[i]),
+                                onPressed: checked || !_modelReady || revealed
+                                    ? null
+                                    : () {
+                                        NorieAudioManager.instance
+                                            .playQuizSelect();
+                                        setState(() =>
+                                            _choice = question.options[i]);
+                                      },
+                              )),
+                        if (feedback != null)
+                          Container(
+                            margin: const EdgeInsets.only(bottom: 10, top: 2),
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: feedback.$3.withValues(alpha: .16),
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(color: feedback.$3, width: 2),
+                            ),
+                            child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(feedback.$1,
+                                      style: TextStyle(
+                                          color: feedback.$3,
+                                          fontWeight: FontWeight.w900,
+                                          fontSize: 15)),
+                                  const SizedBox(height: 2),
+                                  Text(feedback.$2),
+                                  if (!identify) ...[
+                                    const SizedBox(height: 6),
+                                    Text(question.explanation,
+                                        style: const TextStyle(
+                                            color: NorieColors.textSecondary,
+                                            fontSize: 12)),
+                                  ],
+                                ]),
+                          ),
+                        Row(children: [
+                          Flexible(
+                              child: QuizHintPill(
+                            signedIn: signedIn,
+                            cost: AtlasHint.cost,
+                            onPressed: checked || revealed || !_modelReady
+                                ? null
+                                : _reveal,
                           )),
-                    if (!_hintVisible)
-                      TextButton.icon(
-                        onPressed: _toggleHint,
-                        icon: const Icon(Icons.lightbulb_outline),
-                        label: const Text('Need a hint?'),
-                      ),
-                    for (final option in question.options)
-                      Padding(
-                          padding: const EdgeInsets.only(bottom: 6),
-                          child: SizedBox(
-                              width: double.infinity,
-                              child: OutlinedButton(
-                                  style: OutlinedButton.styleFrom(
-                                      backgroundColor: _quiz.checked &&
-                                              option == question.answer
-                                          ? NorieColors.green
-                                              .withValues(alpha: .22)
-                                          : _choice == option
-                                              ? NorieColors.primary
-                                                  .withValues(alpha: .3)
-                                              : null,
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 12, vertical: 12)),
-                                  onPressed: _quiz.checked || !_modelReady
-                                      ? null
-                                      : () {
-                                          NorieAudioManager.instance
-                                              .playQuizSelect();
-                                          setState(() => _choice = option);
-                                        },
-                                  child: Text(option,
-                                      textAlign: TextAlign.center)))),
-                    if (_quiz.checked)
-                      Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          child: Text(
-                              _choice == question.answer
-                                  ? 'Correct: ${question.answer}'
-                                  : 'Answer: ${question.answer}',
-                              style: const TextStyle(color: NorieColors.cyan))),
-                    if (_quiz.checked)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: Text(question.explanation),
-                      ),
-                    SizedBox(
-                        width: double.infinity,
-                        child: FilledButton(
-                            onPressed: _quiz.checked
+                        ]),
+                        const SizedBox(height: 12),
+                        FilledButton(
+                            style: FilledButton.styleFrom(
+                              backgroundColor:
+                                  checked ? QuizFun.mint : QuizFun.grape,
+                              foregroundColor:
+                                  checked ? QuizFun.ink : Colors.white,
+                              minimumSize: const Size.fromHeight(54),
+                              shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(18)),
+                              textStyle: const TextStyle(
+                                  fontWeight: FontWeight.w900, fontSize: 16),
+                            ),
+                            onPressed: checked
                                 ? _next
                                 : _choice == null || !_modelReady
                                     ? null
                                     : _check,
-                            child: Text(_quiz.checked
+                            child: Text(checked
                                 ? (_quiz.index + 1 == _quiz.questions.length
                                     ? 'Finish quiz'
                                     : 'Next structure')
-                                : 'Check answer'))),
-                  ]))),
+                                : 'Check answer')),
+                      ]))),
         ])));
   }
 }
