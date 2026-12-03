@@ -24,7 +24,6 @@ void main() {
         });
       });
       await tester.pumpWidget(const MaterialApp(home: LearnScreen()));
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Continue Learning'));
       await tester.pumpAndSettle();
       final action = find.widgetWithText(FilledButton, 'Resume Lesson');
       expect(action, findsOneWidget);
@@ -49,7 +48,7 @@ void main() {
       await tester.runAsync(journey.flush);
     });
   }
-  testWidgets('Learn sections retain subject routes without invented progress',
+  testWidgets('Learn hub shows every door on one page without invented progress',
       (tester) async {
     SharedPreferences.setMockInitialValues({});
     await tester.runAsync(() {
@@ -59,8 +58,9 @@ void main() {
     });
     await tester.pumpWidget(const MaterialApp(home: LearnScreen()));
     await tester.pumpAndSettle();
-    expect(find.byType(ChoiceChip), findsNWidgets(5));
+    expect(find.byType(ChoiceChip), findsNothing);
     expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(find.text('Your first lesson awaits'), findsOneWidget);
     for (final subject in [
       'Mathematics',
       'Science',
@@ -84,22 +84,20 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
     }
-    for (final entry in <String, String>{
-      'Continue Learning': 'Your first lesson awaits',
-      'Activities': '3D Anatomy Lab',
-      'Study Tools': 'AI Study Material Generator',
-      'Classroom': 'Build, share and complete assignments offline',
-    }.entries) {
-      final chip = find.widgetWithText(ChoiceChip, entry.key);
-      await tester.ensureVisible(chip);
-      await tester.tap(chip);
-      await tester.pumpAndSettle();
-      expect(find.text(entry.value), findsOneWidget);
+    for (final label in [
+      '3D Anatomy Lab',
+      'AI Study Material Generator',
+      'Saved Study Sets',
+      'Build, share and complete assignments offline',
+    ]) {
+      await tester.scrollUntilVisible(find.text(label), 200,
+          scrollable: find.byType(Scrollable).first);
+      expect(find.text(label), findsOneWidget, reason: label);
     }
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('every Learn group fits a 320px phone at 160 percent text',
+  testWidgets('the Learn hub fits a 320px phone at 160 percent text',
       (tester) async {
     SharedPreferences.setMockInitialValues({});
     tester.view.physicalSize = const Size(320, 640);
@@ -114,30 +112,22 @@ void main() {
       ),
       home: const LearnScreen(),
     ));
-    for (final label in [
-      'Subjects',
-      'Continue Learning',
-      'Activities',
-      'Study Tools',
-      'Classroom'
-    ]) {
-      final chip = find.widgetWithText(ChoiceChip, label);
-      await tester.ensureVisible(chip);
-      await tester.tap(chip);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Mathematics'), 200,
+        scrollable: find.byType(Scrollable).first);
+    await Scrollable.ensureVisible(tester.element(find.text('Mathematics')),
+        alignment: .25);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mathematics'));
+    await tester.pumpAndSettle();
+    expect(find.byType(NorieGradeSelectScreen), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 12; i++) {
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -500));
       await tester.pumpAndSettle();
-      if (label == 'Subjects') {
-        await Scrollable.ensureVisible(tester.element(find.text('Mathematics')),
-            alignment: .25);
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Mathematics'));
-        await tester.pumpAndSettle();
-        expect(find.byType(NorieGradeSelectScreen), findsOneWidget);
-        await tester.pageBack();
-        await tester.pumpAndSettle();
-      }
-      await tester.drag(find.byType(Scrollable).first, const Offset(0, -1500));
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull, reason: label);
+      expect(tester.takeException(), isNull);
     }
+    expect(find.text('Saved Study Sets'), findsOneWidget);
   });
 }

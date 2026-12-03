@@ -36,6 +36,26 @@ void main() {
     }
   }, skip: skip);
 
+  testWidgets('Learn hub puts continue, Science, anatomy and study tools on one page',
+      (tester) async {
+    await tester.pumpWidget(
+        MaterialApp(theme: NorieTheme.dark, home: const LearnScreen()));
+    await tester.pumpAndSettle();
+    expect(find.byType(ChoiceChip), findsNothing);
+    expect(find.text('Your subject'), findsOneWidget);
+    for (final door in [
+      'Science',
+      '3D Anatomy Lab',
+      'AI Study Material Generator',
+      'Saved Study Sets',
+    ]) {
+      await tester.scrollUntilVisible(find.text(door), 200,
+          scrollable: find.byType(Scrollable).first);
+      expect(find.text(door), findsOneWidget, reason: door);
+    }
+    expect(find.text('Seasonal Learning'), findsNothing);
+  }, skip: skip);
+
   testWidgets('Science grade picker offers Grade 11, Grade 12 and College',
       (tester) async {
     await tester.pumpWidget(MaterialApp(
