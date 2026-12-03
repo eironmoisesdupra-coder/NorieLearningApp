@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import '../../../core/progression/norie_progression.dart';
 import '../../../core/theme/norie_theme.dart';
 import 'anatomy_lab_placeholder_screen.dart';
+import '../../science/data/chemistry_catalog.dart';
+import '../../science/presentation/science_course_list.dart';
 
 /// The four Science specialisations shown in the store build.
 ///
@@ -139,7 +141,15 @@ class _ScienceTrackScreenState extends State<ScienceTrackScreen> {
                     ),
                 ]),
                 const SizedBox(height: 16),
-                _ComingSoon(track: t, level: _level),
+                if (t == ScienceTrack.chemistry &&
+                    ChemistryCatalog.forLevel(_level).isNotEmpty)
+                  ScienceCourseList(
+                    key: ValueKey('courses:$_level'),
+                    courses: ChemistryCatalog.forLevel(_level),
+                    accent: t.accent,
+                  )
+                else
+                  _ComingSoon(track: t, level: _level),
                 if (t == ScienceTrack.biology) ...[
                   const SizedBox(height: 22),
                   const Text('Available now',
