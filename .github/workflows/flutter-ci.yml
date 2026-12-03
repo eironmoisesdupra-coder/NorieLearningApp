@@ -54,6 +54,7 @@ jobs:
           cp branding/web/norie-updates.mjs web/norie-updates.mjs
           cp branding/web/downloads.html web/downloads.html
           cp branding/web/downloads.mjs web/downloads.mjs
+          cp branding/web/legal/*.html web/
           mkdir -p android/app/src/main/res/drawable
           cp branding/android/norie_launcher_icon.xml android/app/src/main/res/drawable/norie_launcher_icon.xml
           cp branding/android/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
