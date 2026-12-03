@@ -1,6 +1,18 @@
 import '../domain/science_lesson.dart';
 import 'chemistry1_measurement.dart';
 
+/// Where a lesson sits in the catalog, and what comes after it.
+class ScienceLessonPlace {
+  const ScienceLessonPlace(this.course, this.unit, this.lesson, this.next);
+
+  final ScienceCourse course;
+  final ScienceUnit unit;
+  final ScienceLesson lesson;
+
+  /// The next written lesson in catalog order, or null at the end.
+  final ScienceLessonPlace? next;
+}
+
 /// Chemistry courses by level, following the SSHS Chemistry 1–4 outline
 /// Ronaldo chose as the lesson basis (see the project plan doc).
 class ChemistryCatalog {
@@ -61,4 +73,22 @@ class ChemistryCatalog {
   static Iterable<ScienceLesson> get allLessons => [...grade11, ...grade12]
       .expand((course) => course.units)
       .expand((unit) => unit.lessons);
+
+  /// Finds a lesson by id; null when the lesson no longer exists.
+  static ScienceLessonPlace? locate(String id) {
+    final entries = [
+      for (final course in [...grade11, ...grade12])
+        for (final unit in course.units)
+          for (final lesson in unit.lessons) (course, unit, lesson),
+    ];
+    final at = entries.indexWhere((e) => e.$3.id == id);
+    if (at < 0) return null;
+    ScienceLessonPlace? next;
+    if (at + 1 < entries.length) {
+      final n = entries[at + 1];
+      next = ScienceLessonPlace(n.$1, n.$2, n.$3, null);
+    }
+    final e = entries[at];
+    return ScienceLessonPlace(e.$1, e.$2, e.$3, next);
+  }
 }

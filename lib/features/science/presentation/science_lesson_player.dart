@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../core/progression/norie_lesson_journey.dart';
 import '../../../core/progression/norie_progression.dart';
 import '../../../core/theme/norie_theme.dart';
 import '../domain/numeric_answer.dart';
@@ -36,12 +37,18 @@ class ScienceLessonPlayer extends StatefulWidget {
     required this.unitTitle,
     required this.accent,
     this.category = 'Chemistry',
+    this.resume,
   });
 
   final ScienceLesson lesson;
   final String unitTitle;
   final Color accent;
   final String category;
+
+  /// A saved bookmark to pick up from. Reading screens resume exactly; a
+  /// bookmark inside practice or the mastery check restarts practice so the
+  /// score covers a full attempt.
+  final ScienceLessonBookmark? resume;
 
   @override
   State<ScienceLessonPlayer> createState() => _ScienceLessonPlayerState();
@@ -74,7 +81,29 @@ class _ScienceLessonPlayerState extends State<ScienceLessonPlayer> {
       for (var i = 0; i < _l.mastery.length; i++) _Step(_Kind.mastery, i),
       const _Step(_Kind.results),
     ];
+    _at = _resumeIndex(widget.resume);
+    _bookmark();
   }
+
+  int _resumeIndex(ScienceLessonBookmark? saved) {
+    if (saved == null ||
+        saved.lessonId != _l.id ||
+        saved.steps != _steps.length ||
+        saved.step <= 0 ||
+        saved.step >= _steps.length) {
+      return 0;
+    }
+    return switch (_steps[saved.step].kind) {
+      _Kind.practice ||
+      _Kind.mastery =>
+        _steps.indexWhere((s) => s.kind == _Kind.practice),
+      _Kind.results => 0,
+      _ => saved.step,
+    };
+  }
+
+  void _bookmark() => NorieLessonJourney.instance
+      .openScienceLesson(_l.id, step: _at, steps: _steps.length);
 
   _Step get _step => _steps[_at];
 
@@ -98,6 +127,7 @@ class _ScienceLessonPlayerState extends State<ScienceLessonPlayer> {
       _workedShown = 1;
       _hintsShown = 0;
     });
+    _bookmark();
     if (_step.kind == _Kind.results) _record();
   }
 
