@@ -16,6 +16,7 @@ import '../../classroom/presentation/norie_classroom_hub_screen.dart';
 import '../../seasonal/presentation/norie_seasonal_hub_screen.dart';
 import 'anatomy_lab_placeholder_screen.dart';
 import 'learn_continue_card.dart';
+import 'science_tracks.dart';
 import '../../../core/product/norie_product_focus.dart';
 
 class LearnScreen extends StatefulWidget {
@@ -43,6 +44,11 @@ class _LearnScreenState extends State<LearnScreen> {
     _push(NorieGradeSelectScreen(subject: subject, icon: icon, accent: accent));
   }
 
+  void _openScienceHub() {
+    NorieProgression.instance.recordSubjectExplored('Science');
+    _push(const ScienceHubScreen());
+  }
+
   void _openAi() => _push(
       const StudyGeneratorScreen(initialQuestionCount: _defaultQuestionCount));
 
@@ -53,37 +59,54 @@ class _LearnScreenState extends State<LearnScreen> {
 
   List<_HubDoor> get _subjectDoors => [
         if (NorieProductFocus.showsSubject('Mathematics'))
-          _HubDoor('Mathematics', 'Grades 1 to College', Icons.calculate_rounded,
+          _HubDoor(
+              'Mathematics',
+              'Grades 1 to College',
+              Icons.calculate_rounded,
               NorieColors.primary,
-              () => _openSubject('Mathematics', Icons.calculate_rounded,
-                  NorieColors.primary)),
+              () => _openSubject(
+                  'Mathematics', Icons.calculate_rounded, NorieColors.primary)),
         _HubDoor(
             'Science',
             NorieProductFocus.scienceOnly
-                ? 'Grade 11 · Grade 12 · College'
+                ? 'Physics · Chemistry · Biology · Earth & Space'
                 : 'Chemistry | Biology | Physics | Earth Science',
             Icons.science_rounded,
             NorieColors.green,
-            () => _openSubject(
-                'Science', Icons.science_rounded, NorieColors.green)),
+            NorieProductFocus.scienceOnly
+                ? _openScienceHub
+                : () => _openSubject(
+                    'Science', Icons.science_rounded, NorieColors.green)),
         if (NorieProductFocus.showsSubject('English'))
-          _HubDoor('English', 'Grades 1 to College', Icons.menu_book_rounded,
+          _HubDoor(
+              'English',
+              'Grades 1 to College',
+              Icons.menu_book_rounded,
               NorieColors.orange,
               () => _openSubject(
                   'English', Icons.menu_book_rounded, NorieColors.orange)),
         if (NorieProductFocus.showsSubject('Filipino'))
-          _HubDoor('Filipino', 'Grade 1 pilot', Icons.translate_rounded,
+          _HubDoor(
+              'Filipino',
+              'Grade 1 pilot',
+              Icons.translate_rounded,
               NorieColors.violet,
               () => _openSubject(
                   'Filipino', Icons.translate_rounded, NorieColors.violet)),
         if (NorieProductFocus.showsSubject('Araling Panlipunan'))
-          _HubDoor('Araling Panlipunan', 'Grade 1 pilot', Icons.public_rounded,
+          _HubDoor(
+              'Araling Panlipunan',
+              'Grade 1 pilot',
+              Icons.public_rounded,
               NorieColors.cyan,
               () => _openSubject('Araling Panlipunan', Icons.public_rounded,
                   NorieColors.cyan)),
         if (NorieProductFocus.showsSubjectWorldMap)
-          _HubDoor('Subject World Map', 'Five islands · pick a grade',
-              Icons.map_rounded, NorieColors.cyan,
+          _HubDoor(
+              'Subject World Map',
+              'Five islands · pick a grade',
+              Icons.map_rounded,
+              NorieColors.cyan,
               () => _push(const NorieSubjectWorldMap())),
       ];
 
@@ -97,16 +120,25 @@ class _LearnScreenState extends State<LearnScreen> {
             NorieColors.violet,
             _openAi,
             tutorialId: 'learn.ai'),
-        _HubDoor('Saved Study Sets', 'Review sets you already made',
-            Icons.library_books_rounded, NorieColors.magenta,
+        _HubDoor(
+            'Saved Study Sets',
+            'Review sets you already made',
+            Icons.library_books_rounded,
+            NorieColors.magenta,
             () => _push(const StudyHubScreen())),
         if (NorieProductFocus.showsClassroom)
-          _HubDoor('Classroom', 'Build, share and complete assignments offline',
-              Icons.school_rounded, NorieColors.cyan,
+          _HubDoor(
+              'Classroom',
+              'Build, share and complete assignments offline',
+              Icons.school_rounded,
+              NorieColors.cyan,
               () => _push(const NorieClassroomHubScreen())),
         if (NorieProductFocus.showsSeasonal)
-          _HubDoor('Seasonal Learning', 'Optional missions and keepsakes',
-              Icons.celebration_outlined, NorieColors.violet,
+          _HubDoor(
+              'Seasonal Learning',
+              'Optional missions and keepsakes',
+              Icons.celebration_outlined,
+              NorieColors.violet,
               () => _push(const NorieSeasonalHubScreen())),
       ];
 
@@ -142,7 +174,7 @@ class _LearnScreenState extends State<LearnScreen> {
                         ? 'Your subject'
                         : 'Subjects',
                     subtitle: NorieProductFocus.scienceOnly
-                        ? 'Biology, Chemistry, Physics and Earth Science for Grade 11 STEM to college. Lessons work offline.'
+                        ? 'Grade 11 STEM to college. Works offline.'
                         : 'Choose a subject and grade. Lessons work offline.',
                   ),
                 ),
@@ -230,9 +262,10 @@ class _HubGrid extends StatelessWidget {
             for (var i = 0; i < doors.length; i++)
               SizedBox(
                 // An odd last tile spans the row instead of leaving a hole.
-                width: columns == 2 && i == doors.length - 1 && doors.length.isOdd
-                    ? c.maxWidth
-                    : width,
+                width:
+                    columns == 2 && i == doors.length - 1 && doors.length.isOdd
+                        ? c.maxWidth
+                        : width,
                 child: _wrapTarget(doors[i]),
               ),
           ],
