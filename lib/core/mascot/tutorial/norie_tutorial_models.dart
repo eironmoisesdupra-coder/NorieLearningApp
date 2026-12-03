@@ -92,21 +92,21 @@ abstract final class NorieTutorialCatalog {
     title: 'Subjects & learning paths',
     steps: [
       NorieTutorialStep(
-        id: 'learn-ai',
-        title: 'Built-in learning or your own material',
-        targetId: 'learn.ai',
-        mascotState: NorieMascotState.pointing,
-        message:
-            'Learn brings together built-in subject paths, 3D Anatomy Lab, and AI Study. Choose a subject when you want an existing lesson. Choose Create with Norie AI when you already have source material and want your own practice set. Anatomy Lab is for exploring structures and identification practice.',
-        preferredPosition: NorieTutorialPosition.bottom,
-      ),
-      NorieTutorialStep(
         id: 'learn-subjects',
         title: 'Choose a subject and level',
         targetId: 'learn.subjects',
         mascotState: NorieMascotState.guiding,
         message:
-            'Open Mathematics, Science, or English, then choose an available grade or topic. Grade pathways lead to lesson lists; topic hubs can also lead to activities such as Atomic Structure. Read the topic description before starting. A preview or coming-soon label means that area is not a finished lesson.',
+            'Continue where you left off at the top, or open a subject and choose a grade or topic. Grade pathways lead to lesson lists; topic hubs can also lead to activities such as Atomic Structure. Read the topic description before starting. A preview or coming-soon label means that area is not a finished lesson.',
+        preferredPosition: NorieTutorialPosition.top,
+      ),
+      NorieTutorialStep(
+        id: 'learn-ai',
+        title: 'Labs and your own material',
+        targetId: 'learn.ai',
+        mascotState: NorieMascotState.pointing,
+        message:
+            'Labs & study tools sit on the same page as your subjects. Open 3D Anatomy Lab to explore structures and practise identification. Open AI Study Material Generator when you already have notes or files and want your own practice set.',
         preferredPosition: NorieTutorialPosition.top,
       ),
       NorieTutorialStep(

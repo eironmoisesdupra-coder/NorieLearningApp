@@ -73,8 +73,8 @@ void main() {
     await tester.pumpWidget(
         MaterialApp(theme: NorieTheme.dark, home: const LearnScreen()));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Activities'));
-    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Seasonal Learning'), 200,
+        scrollable: find.byType(Scrollable).first);
     expect(find.text('Discovery Adventure'), findsNothing);
     expect(find.text('Open investigation'), findsNothing);
     expect(find.text('3D Anatomy Lab'), findsOneWidget);
