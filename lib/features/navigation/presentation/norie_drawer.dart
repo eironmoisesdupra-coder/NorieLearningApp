@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../about/presentation/about_norie_screen.dart';
+import '../../settings/presentation/norie_settings_screen.dart';
 import '../../../core/account/norie_account_service.dart';
 import '../../../core/release/norie_app_progress_screen.dart';
 import '../../../core/release/norie_setup_screen.dart';
 import '../../../core/mascot/norie_mascot_scope.dart';
 import '../../../core/mascot/tutorial/norie_tutorial_models.dart';
-import '../../../core/audio/norie_audio_settings_screen.dart';
 import '../../../core/progression/norie_progression.dart';
 import '../../../core/theme/norie_theme.dart';
 import '../../../core/widgets/norie_logo_mark.dart';
@@ -238,8 +238,7 @@ class NorieDrawer extends StatelessWidget {
                       icon: Icons.settings_rounded,
                       label: 'Settings',
                       color: NorieColors.textSecondary,
-                      onTap: () =>
-                          _open(context, const NorieAudioSettingsScreen()),
+                      onTap: () => _open(context, const NorieSettingsScreen()),
                     ),
                     const Divider(
                       height: 28,

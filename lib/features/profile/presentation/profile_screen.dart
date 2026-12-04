@@ -12,10 +12,11 @@ import '../../../core/progression/norie_adventure_progress.dart';
 import '../data/norie_profile_appearance_store.dart';
 import 'norie_appearance_studio.dart';
 import '../../../core/theme/norie_theme.dart';
+import '../../../core/widgets/norie_fun.dart';
+import '../data/norie_profile_photo_store.dart';
 import '../../../core/widgets/norie_ambient_backdrop.dart';
 import '../../commerce/presentation/norie_shop_placeholder_screen.dart';
 import '../../commerce/presentation/subscription_placeholder_screen.dart';
-import '../../accessibility/presentation/norie_accessibility_screen.dart';
 import '../../account/presentation/account_screen.dart';
 import '../../navigation/presentation/norie_drawer.dart';
 import '../../../core/product/norie_product_focus.dart';
@@ -62,6 +63,7 @@ class ProfileScreen extends StatelessWidget {
                 NorieAccountService.instance,
                 NorieProfileAppearanceStore.instance,
                 NorieAdventureProgress.instance,
+                NorieProfilePhotoStore.instance,
               ]),
               builder: (context, _) {
                 return AnimatedBuilder(
@@ -152,10 +154,10 @@ class ProfileScreen extends StatelessWidget {
                                   .map(trophyLabel)
                                   .toList(),
                             ),
-                            const SizedBox(height: 10),
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: OutlinedButton.icon(
+                            const SizedBox(height: 12),
+                            NorieLedge(
+                              color: NorieColors.violet,
+                              child: FilledButton.icon(
                                 onPressed: () => Navigator.of(context).push(
                                     MaterialPageRoute<void>(
                                         builder: (_) => NorieAppearanceStudio(
@@ -164,22 +166,18 @@ class ProfileScreen extends StatelessWidget {
                                                     true
                                                 ? account.displayName!
                                                 : 'Norie Learner'))),
-                                icon: const Icon(Icons.palette_outlined),
+                                icon: const Icon(Icons.palette_rounded),
                                 label: const Text(
-                                    'Edit appearance & rank collection'),
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: OutlinedButton.icon(
-                                onPressed: () => Navigator.of(context).push(
-                                    MaterialPageRoute<void>(
-                                        builder: (_) =>
-                                            const NorieAccessibilityScreen())),
-                                icon:
-                                    const Icon(Icons.accessibility_new_rounded),
-                                label: const Text('Accessibility profile'),
+                                    'Profile studio · picture & collection'),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: NorieColors.violet,
+                                  foregroundColor: Colors.white,
+                                  minimumSize: const Size.fromHeight(48),
+                                  textStyle: const TextStyle(
+                                      fontWeight: FontWeight.w900),
+                                  shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(16)),
+                                ),
                               ),
                             ),
                             const SizedBox(height: 10),

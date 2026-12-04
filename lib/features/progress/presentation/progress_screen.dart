@@ -6,6 +6,7 @@ import '../../../core/mascot/tutorial/norie_tutorial_models.dart';
 import '../../../core/mascot/tutorial/norie_tutorial_overlay.dart';
 import '../../../core/progression/norie_progression.dart';
 import '../../../core/theme/norie_theme.dart';
+import '../../../core/widgets/norie_fun.dart';
 import '../../../core/widgets/norie_ambient_backdrop.dart';
 import '../../navigation/presentation/norie_drawer.dart';
 import 'weak_topics_screen.dart';
@@ -97,16 +98,31 @@ class ProgressScreen extends StatelessWidget {
                             ),
                           ),
                         if (embedded) const SizedBox(height: 22),
-                        FilledButton.icon(
-                          onPressed: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                                builder: (_) => const WeakTopicsScreen()),
-                          ),
-                          icon: const Icon(Icons.insights_rounded),
-                          label: const Text('Mastery & weak topics'),
-                        ),
+                        NoriePopIn(child: _CurrentRankCard(snapshot: snapshot)),
                         const SizedBox(height: 14),
-                        _CurrentRankCard(snapshot: snapshot),
+                        NoriePopIn(
+                          index: 1,
+                          child: NorieLedge(
+                            color: NorieColors.cyan,
+                            child: FilledButton.icon(
+                              onPressed: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                    builder: (_) => const WeakTopicsScreen()),
+                              ),
+                              icon: const Icon(Icons.insights_rounded),
+                              label: const Text('Mastery & weak topics'),
+                              style: FilledButton.styleFrom(
+                                backgroundColor: NorieColors.cyan,
+                                foregroundColor: NorieColors.background,
+                                minimumSize: const Size.fromHeight(48),
+                                textStyle: const TextStyle(
+                                    fontWeight: FontWeight.w900),
+                                shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(16)),
+                              ),
+                            ),
+                          ),
+                        ),
                         const SizedBox(height: 14),
                         _ProgressPulse(
                           streak: NorieProgression.instance.currentStreak,
@@ -135,27 +151,8 @@ class ProgressScreen extends StatelessWidget {
                             fontSize: 12,
                           ),
                         ),
-                        const SizedBox(height: 14),
-                        const _RankRow(
-                          level: 1,
-                          title: 'Rookie',
-                        ),
-                        const _RankRow(
-                          level: 5,
-                          title: 'Explorer',
-                        ),
-                        const _RankRow(
-                          level: 15,
-                          title: 'Scholar',
-                        ),
-                        const _RankRow(
-                          level: 30,
-                          title: 'Expert',
-                        ),
-                        const _RankRow(
-                          level: 50,
-                          title: 'Professor',
-                        ),
+                        const SizedBox(height: 10),
+                        const _RankJourney(),
                         const SizedBox(height: 26),
                         _MasterySummaryCard(
                           progression: NorieProgression.instance,
@@ -191,8 +188,12 @@ class ProgressScreen extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 14),
-                        _AchievementsGrid(
-                          achievements: NorieProgression.instance.achievements,
+                        NoriePopIn(
+                          index: 3,
+                          child: _AchievementsGrid(
+                            achievements:
+                                NorieProgression.instance.achievements,
+                          ),
                         ),
                       ],
                     ),
@@ -330,198 +331,176 @@ class _CurrentRankCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(30),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color(0xFF10204A),
-            Color(0xFF2B236E),
-            Color(0xFF4A1B68),
-          ],
-        ),
-        border: Border.all(
-          color: NorieColors.violet.withValues(alpha: .65),
-        ),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x335B5CE2),
-            blurRadius: 34,
-            offset: Offset(0, 12),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
+    return NorieChunkyCard(
+      accent: NorieColors.violet,
+      radius: 30,
+      ledge: 7,
+      padding: EdgeInsets.zero,
+      colors: const [Color(0xFF162A63), Color(0xFF34277E), Color(0xFF5A1F78)],
+      child: Stack(children: [
+        const Positioned.fill(
+            child: NorieSparkleField(color: Color(0xFFFFE08A), seed: 17)),
+        Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
             children: [
-              NorieAnimatedRankBadge(level: snapshot.level, size: 92),
-              const SizedBox(width: 15),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'CURRENT RANK',
-                      style: TextStyle(
-                        fontSize: 10,
-                        letterSpacing: 1.3,
-                        color: NorieColors.textSecondary,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      'Level ${snapshot.level} · ${snapshot.title}',
-                      style: const TextStyle(
-                        fontSize: 23,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      '${snapshot.totalXp} total XP',
-                      style: const TextStyle(
-                        color: NorieColors.textSecondary,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          LinearProgressIndicator(
-            value: snapshot.progress,
-            minHeight: 9,
-            borderRadius: BorderRadius.circular(99),
-            color: NorieColors.cyan,
-            backgroundColor: const Color(0x33475569),
-          ),
-          const SizedBox(height: 9),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              snapshot.isMaxLevel
-                  ? 'Professor rank reached'
-                  : '${snapshot.xpIntoLevel} / ${snapshot.xpRequiredForNextLevel} XP toward Level ${snapshot.level + 1}',
-              style: const TextStyle(
-                color: NorieColors.textSecondary,
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          if (!snapshot.isMaxLevel && snapshot.nextRankTitle != null) ...[
-            const SizedBox(height: 7),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                'Next rank: ${snapshot.nextRankTitle} at Level ${snapshot.nextRankLevel}',
-                style: const TextStyle(
-                  color: NorieColors.violet,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _RankRow extends StatelessWidget {
-  const _RankRow({
-    required this.level,
-    required this.title,
-  });
-
-  final int level;
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    final currentLevel = NorieProgression.instance.snapshot.level;
-    final unlocked = currentLevel >= level;
-    final current = NorieLevelSystem.titleForLevel(currentLevel) == title;
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 11),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: current
-              ? NorieColors.violet.withValues(alpha: .11)
-              : NorieColors.surface,
-          borderRadius: BorderRadius.circular(19),
-          border: Border.all(
-            color: current
-                ? NorieColors.violet
-                : unlocked
-                    ? NorieColors.cyan.withValues(alpha: .4)
-                    : NorieColors.border,
-          ),
-        ),
-        child: Row(
-          children: [
-            Opacity(
-              opacity: unlocked ? 1 : .28,
-              child: NorieAnimatedRankBadge(
-                  level: level, size: 62, animate: false),
-            ),
-            const SizedBox(width: 13),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w900,
-                    ),
+                  NorieBob(
+                    cycles: 2,
+                    height: 5,
+                    child:
+                        NorieAnimatedRankBadge(level: snapshot.level, size: 96),
                   ),
-                  const SizedBox(height: 3),
-                  Text(
-                    unlocked
-                        ? 'Unlocked at Level $level'
-                        : 'Unlocks at Level $level',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: NorieColors.textSecondary,
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const NorieBadge('CURRENT RANK',
+                            color: Color(0xFFFFE08A),
+                            icon: Icons.workspace_premium_rounded),
+                        const SizedBox(height: 8),
+                        Text(
+                          snapshot.title,
+                          style: const TextStyle(
+                            fontSize: 26,
+                            height: 1.05,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Level ${snapshot.level} · ${snapshot.totalXp} total XP',
+                          style: const TextStyle(
+                            color: Color(0xFFD8E6FF),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
-            ),
-            if (current)
-              const Text(
-                'CURRENT',
-                style: TextStyle(
-                  fontSize: 9,
-                  color: NorieColors.violet,
-                  fontWeight: FontWeight.w900,
+              const SizedBox(height: 18),
+              NorieChunkyBar(
+                  value: snapshot.isMaxLevel ? 1 : snapshot.progress,
+                  color: NorieColors.cyan),
+              const SizedBox(height: 9),
+              Row(children: [
+                Expanded(
+                  child: Text(
+                    snapshot.isMaxLevel
+                        ? 'Professor rank reached'
+                        : '${snapshot.xpIntoLevel} / ${snapshot.xpRequiredForNextLevel} XP to Level ${snapshot.level + 1}',
+                    style: const TextStyle(
+                      color: Color(0xFFD8E6FF),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 ),
-              )
-            else if (unlocked)
-              const Icon(
-                Icons.check_circle_rounded,
-                color: NorieColors.green,
-              )
-            else
-              const Icon(
-                Icons.lock_rounded,
-                color: NorieColors.textSecondary,
-              ),
-          ],
+                if (!snapshot.isMaxLevel && snapshot.nextRankTitle != null)
+                  Flexible(
+                    child: NorieBadge(
+                        'Next: ${snapshot.nextRankTitle} · Lv ${snapshot.nextRankLevel}',
+                        color: const Color(0xFFC084FC),
+                        icon: Icons.lock_open_rounded),
+                  ),
+              ]),
+            ],
+          ),
         ),
+      ]),
+    );
+  }
+}
+
+/// The five ranks as a sideways row; locked ranks are covered.
+class _RankJourney extends StatelessWidget {
+  const _RankJourney();
+
+  static const _ranks = [
+    (1, 'Rookie'),
+    (5, 'Explorer'),
+    (15, 'Scholar'),
+    (30, 'Expert'),
+    (50, 'Professor'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final level = NorieProgression.instance.snapshot.level;
+    final currentTitle = NorieLevelSystem.titleForLevel(level);
+    return NoriePopIn(
+      index: 2,
+      child: NorieFadeCarousel(
+        // Room for larger text sizes, which the cards use as-is.
+        height: 160 +
+            90 * (MediaQuery.textScalerOf(context).scale(10) / 10 - 1)
+                .clamp(0.0, 1.5),
+        storageKey: 'rank-journey',
+        itemCount: _ranks.length,
+        itemBuilder: (context, i) {
+          final (rankLevel, title) = _ranks[i];
+          final unlocked = level >= rankLevel;
+          final current = title == currentTitle;
+          final color = current
+              ? const Color(0xFFFFE08A)
+              : unlocked
+                  ? NorieColors.cyan
+                  : NorieColors.textSecondary;
+          return SizedBox(
+            width: 124,
+            child: NorieChunkyCard(
+              accent: color,
+              ledge: 4,
+              radius: 20,
+              padding: const EdgeInsets.all(10),
+              semanticLabel:
+                  '$title rank, ${current ? 'current' : unlocked ? 'unlocked' : 'unlocks at Level $rankLevel'}',
+              child: ExcludeSemantics(
+                child: Column(children: [
+                  SizedBox(
+                    width: 74,
+                    height: 74,
+                    child: Stack(fit: StackFit.expand, children: [
+                      Opacity(
+                        opacity: unlocked ? 1 : .35,
+                        child: NorieAnimatedRankBadge(
+                            level: rankLevel, size: 74, animate: false),
+                      ),
+                      if (!unlocked)
+                        Container(
+                          decoration: const BoxDecoration(
+                              color: Color(0x99060B1A), shape: BoxShape.circle),
+                          child: const Icon(Icons.lock_rounded,
+                              color: Colors.white70, size: 26),
+                        ),
+                    ]),
+                  ),
+                  const SizedBox(height: 8),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(title,
+                        style: const TextStyle(
+                            fontSize: 14, fontWeight: FontWeight.w900)),
+                  ),
+                  const Spacer(),
+                  NorieBadge(
+                      current
+                          ? 'CURRENT'
+                          : unlocked
+                              ? 'UNLOCKED'
+                              : 'LEVEL $rankLevel',
+                      color: color),
+                ]),
+              ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -555,7 +534,7 @@ class _AchievementsGrid extends StatelessWidget {
         crossAxisCount: columns,
         crossAxisSpacing: 12,
         mainAxisSpacing: 12,
-        childAspectRatio: .83,
+        childAspectRatio: .74,
       ),
       itemBuilder: (context, index) {
         final achievement = achievements[index];
@@ -579,66 +558,71 @@ class _AchievementCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(13),
-      decoration: BoxDecoration(
-        color: NorieColors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: NorieColors.primary.withValues(alpha: .4),
-        ),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x205B5CE2),
-            blurRadius: 18,
-            offset: Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Expanded(
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                Opacity(
-                  opacity: achievement.unlocked ? 1 : .28,
-                  child: Image.asset(
-                    asset,
-                    fit: BoxFit.contain,
+    final done = achievement.unlocked;
+    final color = done ? const Color(0xFF34D399) : NorieColors.primary;
+    return NorieChunkyCard(
+      accent: color,
+      ledge: 4,
+      radius: 20,
+      padding: const EdgeInsets.all(12),
+      semanticLabel:
+          '${achievement.title}, ${done ? 'unlocked' : achievement.progressLabel}',
+      child: ExcludeSemantics(
+        child: Column(
+          children: [
+            Expanded(
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Opacity(
+                    opacity: done ? 1 : .3,
+                    child: Image.asset(asset,
+                        fit: BoxFit.contain, cacheWidth: 256),
                   ),
+                  if (!done)
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: const BoxDecoration(
+                          color: Color(0xAA060B1A), shape: BoxShape.circle),
+                      child: const Icon(Icons.lock_rounded,
+                          color: Colors.white70, size: 24),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              achievement.title,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            const SizedBox(height: 6),
+            if (done)
+              const NorieBadge('UNLOCKED',
+                  color: Color(0xFF34D399), icon: Icons.check_rounded)
+            else ...[
+              NorieChunkyBar(
+                  value: achievement.progress, color: color, height: 12),
+              const SizedBox(height: 4),
+              Text(
+                achievement.progressLabel,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 9.5,
+                  color: NorieColors.textSecondary,
                 ),
-                if (!achievement.unlocked)
-                  const Icon(
-                    Icons.lock_rounded,
-                    color: Colors.white70,
-                    size: 28,
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 7),
-          Text(
-            achievement.title,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            achievement.unlocked ? 'Unlocked' : achievement.progressLabel,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 9,
-              height: 1.25,
-              color: NorieColors.textSecondary,
-            ),
-          ),
-        ],
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

@@ -11,6 +11,8 @@ import 'package:norie_learning/features/about/presentation/about_norie_screen.da
 import 'package:norie_learning/features/challenge/presentation/challenge_screen.dart';
 import 'package:norie_learning/features/challenge/presentation/weekly_challenge_screen.dart';
 import 'package:norie_learning/features/home/presentation/home_screen.dart';
+import 'package:norie_learning/features/accessibility/presentation/norie_accessibility_screen.dart';
+import 'package:norie_learning/features/settings/presentation/norie_settings_screen.dart';
 
 Widget app(Widget home, {Size? size, double text = 1}) => MaterialApp(
       theme: NorieTheme.dark,
@@ -108,6 +110,7 @@ void main() {
     ('Challenge', const ChallengeScreen()),
     ('Weekly Challenge', const WeeklyChallengeScreen()),
     ('About Norie', const AboutNorieScreen()),
+    ('Settings', const NorieSettingsScreen()),
   ]) {
     testWidgets('$name fits a 320px phone at 160 percent text', (tester) async {
       await reset(tester);
@@ -150,5 +153,23 @@ void main() {
     await tester.tap(find.text('Play'));
     await tester.pumpAndSettle();
     expect(taps, 1);
+  });
+
+  testWidgets('Settings holds sound, accessibility, progress and about',
+      (tester) async {
+    await reset(tester);
+    await tester.pumpWidget(app(const NorieSettingsScreen()));
+    await tester.pumpAndSettle();
+    for (final entry in [
+      'Sound & music',
+      'Accessibility',
+      'App & progress',
+      'About Norie'
+    ]) {
+      expect(find.text(entry), findsOneWidget, reason: entry);
+    }
+    await tester.tap(find.text('Accessibility'));
+    await tester.pumpAndSettle();
+    expect(find.byType(NorieAccessibilityScreen), findsOneWidget);
   });
 }

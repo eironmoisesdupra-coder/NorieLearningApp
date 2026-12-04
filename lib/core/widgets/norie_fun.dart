@@ -463,3 +463,87 @@ class _NorieBobState extends State<NorieBob>
         ),
       );
 }
+
+/// A thick, rounded progress bar that fills with a springy animation.
+class NorieChunkyBar extends StatelessWidget {
+  const NorieChunkyBar(
+      {super.key, required this.value, required this.color, this.height = 16});
+
+  final double value;
+  final Color color;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        height: height,
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(
+          color: Colors.black.withValues(alpha: .3),
+          borderRadius: BorderRadius.circular(99),
+          border: Border.all(color: Colors.white.withValues(alpha: .08)),
+        ),
+        child: LayoutBuilder(
+          builder: (context, c) => Align(
+            alignment: Alignment.centerLeft,
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: value.clamp(0, 1)),
+              duration: NorieMotion.reduced(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 900),
+              curve: Curves.easeOutBack,
+              builder: (context, v, _) => Container(
+                width: math.max(0, c.maxWidth * v.clamp(0, 1)),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(99),
+                  gradient: LinearGradient(
+                      colors: [Color.lerp(color, Colors.white, .3)!, color]),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+/// A sideways-scrolling row whose edges fade out.
+class NorieFadeCarousel extends StatelessWidget {
+  const NorieFadeCarousel({
+    super.key,
+    required this.height,
+    required this.itemCount,
+    required this.itemBuilder,
+    this.storageKey,
+    this.spacing = 10,
+  });
+
+  final double height;
+  final int itemCount;
+  final IndexedWidgetBuilder itemBuilder;
+  final String? storageKey;
+  final double spacing;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: height,
+        child: ShaderMask(
+          blendMode: BlendMode.dstIn,
+          shaderCallback: (rect) => const LinearGradient(
+            colors: [
+              Colors.transparent,
+              Colors.white,
+              Colors.white,
+              Colors.transparent
+            ],
+            stops: [0, .07, .93, 1],
+          ).createShader(rect),
+          child: ListView.separated(
+            key: storageKey == null ? null : PageStorageKey(storageKey),
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 4),
+            itemCount: itemCount,
+            separatorBuilder: (_, __) => SizedBox(width: spacing),
+            itemBuilder: itemBuilder,
+          ),
+        ),
+      );
+}

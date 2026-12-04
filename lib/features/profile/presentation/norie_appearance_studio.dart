@@ -1,18 +1,29 @@
-import 'norie_explorer_avatar.dart';
-import 'norie_explorer_editor.dart';
-import '../../../core/widgets/norie_animated_rank_badge.dart';
 import 'dart:math' as math;
-import '../../commerce/presentation/norie_shop_cosmetics.dart';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import '../../../core/assets/norie_assets.dart';
+
 import '../../../core/account/norie_account_service.dart';
-import '../../../core/progression/norie_progression.dart';
+import '../../../core/assets/norie_assets.dart';
 import '../../../core/progression/norie_adventure_progress.dart';
+import '../../../core/progression/norie_progression.dart';
 import '../../../core/theme/norie_theme.dart';
+import '../../../core/widgets/norie_ambient_backdrop.dart';
+import '../../../core/widgets/norie_animated_rank_badge.dart';
+import '../../../core/widgets/norie_credit_coin.dart';
+import '../../../core/widgets/norie_fun.dart';
+import '../../commerce/presentation/norie_shop_cosmetics.dart';
 import '../data/norie_profile_appearance_store.dart';
+import '../data/norie_profile_photo_store.dart';
+import '../domain/norie_cosmetics.dart';
 import '../domain/norie_profile_appearance.dart';
 
-/// Changes remain an isolated draft until Save; back and Cancel discard them.
+/// The learner's id for device-local things such as their photo.
+String norieLearnerKey() => NorieAccountService.instance.user?.id ?? 'guest';
+
+/// Profile studio: pick a profile picture, frame, background, nameplate and
+/// effect from the collection. Locked items unlock with level and credits.
+/// Changes stay a draft until Save; Back and Cancel discard them.
 class NorieAppearanceStudio extends StatefulWidget {
   const NorieAppearanceStudio(
       {super.key,
@@ -36,10 +47,25 @@ class _NorieAppearanceStudioState extends State<NorieAppearanceStudio> {
   late final bool Function() _sessionCurrent;
   bool saving = false;
   String? message;
+
   int get level => widget.level ?? NorieProgression.instance.snapshot.level;
   int get ownedLevel => level > store.rankLevel ? level : store.rankLevel;
   Set<String> get trophies =>
       widget.trophyIds ?? NorieAdventureProgress.instance.trophyIds;
+  Set<String> get unlocked => NorieProgression.instance.ownedShopItems;
+
+  static const _rows = [
+    (
+      NorieCosmeticKind.picture,
+      'Profile picture',
+      Icons.account_circle_rounded
+    ),
+    (NorieCosmeticKind.frame, 'Frames', Icons.radio_button_checked_rounded),
+    (NorieCosmeticKind.background, 'Backgrounds', Icons.wallpaper_rounded),
+    (NorieCosmeticKind.nameplate, 'Nameplates', Icons.badge_rounded),
+    (NorieCosmeticKind.effect, 'Effects', Icons.auto_awesome_rounded),
+  ];
+
   @override
   void initState() {
     super.initState();
@@ -50,10 +76,106 @@ class _NorieAppearanceStudioState extends State<NorieAppearanceStudio> {
     _sessionCurrent = NorieAccountService.instance.captureLearnerGuard();
   }
 
-  void change(NorieProfileAppearance value) => setState(() {
-        draft = value;
+  String _equippedId(NorieCosmeticKind kind) => switch (kind) {
+        NorieCosmeticKind.picture => draft.avatarId,
+        NorieCosmeticKind.frame => draft.frameId,
+        NorieCosmeticKind.background => draft.backgroundId,
+        NorieCosmeticKind.nameplate => draft.nameplateId,
+        NorieCosmeticKind.effect => draft.frameEffectId,
+      };
+
+  bool _owned(NorieCosmetic item) =>
+      NorieCosmetics.owns(item, ownedLevel, unlocked) ||
+      NorieAppearanceCatalog.itemsOf(store.value)
+          .any((old) => old?.unlockId == item.unlockId);
+
+  void _equip(NorieCosmetic item) => setState(() {
         message = null;
+        draft = switch (item.kind) {
+          NorieCosmeticKind.picture => draft.copyWith(avatarId: item.id),
+          // A frame brings its matching colours with it.
+          NorieCosmeticKind.frame =>
+            draft.copyWith(frameId: item.id, paletteId: item.id),
+          NorieCosmeticKind.background => draft.copyWith(backgroundId: item.id),
+          NorieCosmeticKind.nameplate => draft.copyWith(nameplateId: item.id),
+          NorieCosmeticKind.effect => draft.copyWith(frameEffectId: item.id),
+        };
       });
+
+  Future<void> _tap(NorieCosmetic item) async {
+    if (saving) return;
+    if (item.id == NorieCosmetics.photoId &&
+        item.kind == NorieCosmeticKind.picture) {
+      return _photo(item);
+    }
+    if (_owned(item)) return _equip(item);
+    final unlockedNow = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      backgroundColor: NorieColors.background,
+      builder: (_) => _UnlockSheet(item: item, level: ownedLevel),
+    );
+    if (unlockedNow == true && mounted) _equip(item);
+  }
+
+  Future<void> _photo(NorieCosmetic item) async {
+    final photos = NorieProfilePhotoStore.instance;
+    final has = photos.photoFor(norieLearnerKey()) != null;
+    if (has) {
+      final choice = await showModalBottomSheet<String>(
+        context: context,
+        showDragHandle: true,
+        backgroundColor: NorieColors.background,
+        builder: (context) => SafeArea(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            ListTile(
+                leading: const Icon(Icons.check_circle_rounded),
+                title: const Text('Use my photo'),
+                onTap: () => Navigator.pop(context, 'use')),
+            ListTile(
+                leading: const Icon(Icons.photo_library_rounded),
+                title: const Text('Choose another photo'),
+                onTap: () => Navigator.pop(context, 'pick')),
+            ListTile(
+                leading: const Icon(Icons.delete_outline_rounded),
+                title: const Text('Remove my photo'),
+                onTap: () => Navigator.pop(context, 'remove')),
+            const SizedBox(height: 8),
+          ]),
+        ),
+      );
+      if (!mounted || choice == null) return;
+      if (choice == 'use') return _equip(item);
+      if (choice == 'remove') {
+        await photos.clear();
+        if (!mounted) return;
+        if (draft.avatarId == NorieCosmetics.photoId) {
+          setState(() => draft = draft.copyWith(avatarId: 'norie'));
+        }
+        return;
+      }
+    }
+    try {
+      final file = await FilePicker.pickFile(type: FileType.image);
+      if (file == null) return;
+      final size = file.lengthSync() ?? await file.length();
+      if (size == null || size > NorieProfilePhotoStore.maxInputBytes) {
+        throw const FormatException('Choose an image smaller than 15 MB.');
+      }
+      final bytes = await file.readAsBytes();
+      if (!mounted) return;
+      await photos.save(norieLearnerKey(), bytes);
+      if (mounted) _equip(item);
+    } on FormatException catch (e) {
+      if (mounted) setState(() => message = e.message);
+    } catch (_) {
+      if (mounted) {
+        setState(() => message = 'Could not use that photo. Try another one.');
+      }
+    }
+  }
+
   Future<void> save() async {
     setState(() {
       saving = true;
@@ -64,6 +186,7 @@ class _NorieAppearanceStudioState extends State<NorieAppearanceStudio> {
           expectedRevision: revision,
           level: level,
           trophyIds: trophies,
+          unlocked: unlocked,
           presets: presets,
           stillCurrent: _sessionCurrent);
       if (!mounted) return;
@@ -94,373 +217,772 @@ class _NorieAppearanceStudioState extends State<NorieAppearanceStudio> {
   Widget build(BuildContext context) {
     final current = NorieAppearanceCatalog.bundleForLevel(ownedLevel);
     return Scaffold(
-      appBar: AppBar(title: const Text('Appearance studio')),
-      body: Center(
-          child: ConstrainedBox(
+      body: Stack(children: [
+        const Positioned.fill(
+          child: NorieAmbientBackdrop(
+              primary: NorieColors.violet, secondary: NorieColors.cyan),
+        ),
+        SafeArea(
+          child: Center(
+            child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 760),
-              child: ListView(padding: const EdgeInsets.all(16), children: [
-                const Text('MAKE IT YOURS',
-                    style: TextStyle(
-                        color: NorieColors.cyan,
-                        letterSpacing: 2,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w900)),
-                const SizedBox(height: 8),
-                const Text('A little more you.',
-                    style:
-                        TextStyle(fontSize: 27, fontWeight: FontWeight.w900)),
-                const SizedBox(height: 8),
-                const Text(
-                    'Preview your look below. Cosmetics are permanent rewards; they never change lesson access, XP or league points.'),
-                const SizedBox(height: 16),
-                NorieAppearancePreview(
-                    value: draft,
-                    rankLevel: ownedLevel,
-                    displayName: widget.displayName,
-                    subtitle: 'Preview · ${current.title}',
-                    trophyLabels: draft.showcase.map(trophyLabel).toList()),
-                const SizedBox(height: 20),
-                NorieExplorerEditor(
-                    value: draft.explorer,
-                    enabled: !saving,
-                    onChanged: (value) =>
-                        change(draft.copyWith(explorer: value))),
-                const SizedBox(height: 6),
-                _section('Bundled avatars',
-                    'Original Norie symbols, ready offline. Photo upload is not available in this release.'),
-                Wrap(spacing: 8, runSpacing: 8, children: [
-                  for (final entry in NorieAppearanceCatalog.avatars.entries)
-                    _choice(
-                        entry.value,
-                        draft.avatarId == entry.key,
-                        NorieAppearanceCatalog.avatarLevel(entry.key),
-                        () => change(draft.copyWith(avatarId: entry.key)),
-                        icon: avatarIcon(entry.key))
-                ]),
-                _section('Profile frame',
-                    'Each rank brings a new frame. Owned frames stay in your collection.'),
-                Wrap(spacing: 8, runSpacing: 8, children: [
-                  for (final b in NorieAppearanceCatalog.bundles)
-                    _choice(b.title, draft.frameId == b.id, b.level,
-                        () => change(draft.copyWith(frameId: b.id)),
-                        icon: Icons.filter_frames_rounded)
-                ]),
-                _section('Frame effect',
-                    'Rank-earned visual effects decorate your profile only. They never affect learning rewards.'),
-                Wrap(spacing: 8, runSpacing: 8, children: [
-                  _choice('None', draft.frameEffectId == 'none', 1,
-                      () => change(draft.copyWith(frameEffectId: 'none')),
-                      icon: Icons.circle_outlined),
-                  _choice('Glow', draft.frameEffectId == 'glow', 5,
-                      () => change(draft.copyWith(frameEffectId: 'glow')),
-                      icon: Icons.flare_rounded),
-                  _choice('Orbit halo', draft.frameEffectId == 'orbit', 30,
-                      () => change(draft.copyWith(frameEffectId: 'orbit')),
-                      icon: Icons.blur_circular_rounded),
-                  _choice('Prismatic aura', draft.frameEffectId == 'prism', 50,
-                      () => change(draft.copyWith(frameEffectId: 'prism')),
-                      icon: Icons.auto_awesome_rounded)
-                ]),
-                _section('Profile background',
-                    'Choose an offline background treatment for your profile card.'),
-                Wrap(spacing: 8, runSpacing: 8, children: [
-                  _choice('Classic navy', draft.backgroundId == 'plain', 1,
-                      () => change(draft.copyWith(backgroundId: 'plain')),
-                      icon: Icons.crop_square_rounded),
-                  _choice('Star field', draft.backgroundId == 'stars', 5,
-                      () => change(draft.copyWith(backgroundId: 'stars')),
-                      icon: Icons.star_border_rounded),
-                  _choice('Aurora', draft.backgroundId == 'aurora', 15,
-                      () => change(draft.copyWith(backgroundId: 'aurora')),
-                      icon: Icons.gradient_rounded),
-                  _choice(
-                      'Constellation',
-                      draft.backgroundId == 'constellation',
-                      30,
-                      () =>
-                          change(draft.copyWith(backgroundId: 'constellation')),
-                      icon: Icons.hub_outlined)
-                ]),
-                _section('Nameplate',
-                    'Choose how your learner name is presented on the profile card.'),
-                Wrap(spacing: 8, runSpacing: 8, children: [
-                  for (final b in NorieAppearanceCatalog.bundles)
-                    _choice(
-                        b.nameplateStyle,
-                        draft.nameplateId == b.id,
-                        b.level,
-                        () => change(draft.copyWith(nameplateId: b.id)),
-                        icon: Icons.badge_outlined)
-                ]),
-                _section('Theme & accent',
-                    'Choose a palette, then edit its accent using one of three readable colors.'),
-                Wrap(spacing: 8, runSpacing: 8, children: [
-                  for (final b in NorieAppearanceCatalog.bundles)
-                    _choice(
-                        b.title,
-                        draft.paletteId == b.id,
-                        b.level,
-                        () => change(
-                            draft.copyWith(paletteId: b.id, accentIndex: 0)),
-                        icon: Icons.palette_outlined)
-                ]),
-                const SizedBox(height: 12),
-                Wrap(spacing: 12, runSpacing: 8, children: [
-                  for (var i = 0; i < 3; i++)
-                    ChoiceChip(
-                        label: Text('Accent ${i + 1}'),
-                        avatar: CircleAvatar(
-                            backgroundColor:
-                                NorieAppearanceCatalog.bundle(draft.paletteId)
-                                    .colors[i],
-                            radius: 9),
-                        selected: draft.accentIndex == i,
-                        onSelected: saving
-                            ? null
-                            : (_) => change(draft.copyWith(accentIndex: i)))
-                ]),
-                _section('Norie pose',
-                    'Full-body artwork keeps Norie looking like Norie.'),
-                Wrap(spacing: 8, runSpacing: 8, children: [
-                  for (final entry in NorieAppearanceCatalog.poses.entries)
-                    _choice(
-                        entry.value,
-                        draft.poseId == entry.key,
-                        NorieAppearanceCatalog.poseLevel(entry.key),
-                        () => change(draft.copyWith(poseId: entry.key)),
-                        icon: Icons.auto_awesome_outlined)
-                ]),
-                _section('Achievement showcase',
-                    'Select up to ${current.showcaseCapacity} earned trophies. Only these selected awards appear in your display preview; learning difficulties and full history stay private.'),
-                if (trophies.isEmpty)
-                  const Text(
-                      'Complete a subject grade path to earn your first permanent trophy.')
-                else
-                  Wrap(spacing: 8, runSpacing: 8, children: [
-                    for (final id in trophies)
-                      FilterChip(
-                          label: Text(trophyLabel(id)),
-                          avatar:
-                              const Icon(Icons.emoji_events_outlined, size: 18),
-                          selected: draft.showcase.contains(id),
-                          onSelected: saving
-                              ? null
-                              : (selected) {
-                                  final selectedIds =
-                                      List<String>.of(draft.showcase);
-                                  if (selected) {
-                                    if (selectedIds.length >=
-                                        current.showcaseCapacity) {
-                                      setState(() {
-                                        message =
-                                            'Your ${current.title} showcase holds ${current.showcaseCapacity} trophies. Deselect one to choose another.';
-                                      });
-                                      return;
-                                    }
-                                    selectedIds.add(id);
-                                  } else {
-                                    selectedIds.remove(id);
-                                  }
-                                  change(draft.copyWith(showcase: selectedIds));
-                                })
+              child: Column(children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 16, 4),
+                  child: Row(children: [
+                    IconButton(
+                      tooltip: 'Back',
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      style: IconButton.styleFrom(
+                        backgroundColor: NorieColors.surface,
+                        side: const BorderSide(color: NorieColors.border),
+                      ),
+                      icon: const Icon(Icons.arrow_back_rounded),
+                    ),
+                    const SizedBox(width: 10),
+                    const Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text('Profile studio',
+                            style: TextStyle(
+                                fontSize: 21, fontWeight: FontWeight.w900)),
+                      ),
+                    ),
+                    AnimatedBuilder(
+                      animation: NorieProgression.instance,
+                      builder: (context, _) => _Pill(
+                        leading: const NorieCreditCoin(size: 16),
+                        text: '${NorieProgression.instance.credits}',
+                        color: NorieColors.magenta,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    _Pill(
+                      leading: const Icon(Icons.star_rounded,
+                          size: 16, color: NorieColors.cyan),
+                      text: 'Lv $ownedLevel',
+                      color: NorieColors.cyan,
+                    ),
                   ]),
-                _section('Saved looks',
-                    '${presets.length}/${current.presetCapacity} personal presets. Presets are saved together with your appearance.'),
-                for (var i = 0; i < presets.length; i++)
-                  Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            OutlinedButton.icon(
-                                onPressed:
-                                    saving ? null : () => change(presets[i]),
-                                icon: const Icon(Icons.bookmark_outline),
-                                label: Text('Use look ${i + 1}')),
-                            IconButton(
-                                tooltip: 'Delete look ${i + 1}',
-                                onPressed: saving
-                                    ? null
-                                    : () => setState(() {
-                                          presets.removeAt(i);
-                                        }),
-                                icon: const Icon(Icons.delete_outline))
-                          ])),
-                Align(
-                    alignment: Alignment.centerLeft,
-                    child: OutlinedButton.icon(
+                ),
+                Expanded(
+                  child: AnimatedBuilder(
+                    animation: Listenable.merge([
+                      NorieProgression.instance,
+                      NorieProfilePhotoStore.instance
+                    ]),
+                    builder: (context, _) => ListView(
+                      padding: const EdgeInsets.fromLTRB(0, 8, 0, 20),
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: NoriePopIn(
+                            child: NorieAppearancePreview(
+                                value: draft,
+                                rankLevel: ownedLevel,
+                                displayName: widget.displayName,
+                                subtitle:
+                                    'Level $ownedLevel · ${current.title}',
+                                trophyLabels:
+                                    draft.showcase.map(trophyLabel).toList()),
+                          ),
+                        ),
+                        if (message != null)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                            child: Text(message!,
+                                style: const TextStyle(
+                                    color: Color(0xFFFBBF24),
+                                    fontWeight: FontWeight.w700)),
+                          ),
+                        for (var i = 0; i < _rows.length; i++)
+                          NoriePopIn(
+                            index: i + 1,
+                            child: _CollectionRow(
+                              title: _rows[i].$2,
+                              icon: _rows[i].$3,
+                              items: NorieCosmetics.of(_rows[i].$1),
+                              equippedId: _equippedId(_rows[i].$1),
+                              owned: _owned,
+                              level: ownedLevel,
+                              accent: NorieAppearanceCatalog.accent(draft),
+                              onTap: _tap,
+                            ),
+                          ),
+                        const Padding(
+                          padding: EdgeInsets.fromLTRB(16, 18, 16, 0),
+                          child: Text(
+                              'Collection items are permanent once unlocked. They never change lesson access or XP.',
+                              style: TextStyle(
+                                  color: NorieColors.textSecondary,
+                                  fontSize: 12)),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 14),
+                  child: Row(children: [
+                    TextButton(
                         onPressed:
-                            saving || presets.length >= current.presetCapacity
-                                ? null
-                                : () => setState(() {
-                                      presets.add(draft);
-                                    }),
-                        icon: const Icon(Icons.add),
-                        label: const Text('Keep this look as a preset'))),
-                _section('Rank collection',
-                    'All benefits are permanent cosmetics. Future bundles can be inspected below.'),
-                for (final b in NorieAppearanceCatalog.bundles)
-                  Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: Card(
-                          child: Padding(
-                              padding: const EdgeInsets.all(14),
-                              child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Wrap(
-                                        spacing: 8,
-                                        runSpacing: 4,
-                                        crossAxisAlignment:
-                                            WrapCrossAlignment.center,
-                                        children: [
-                                          NorieAnimatedRankBadge(
-                                              level: b.level,
-                                              size: 48,
-                                              animate: false),
-                                          Icon(
-                                              b.level <= ownedLevel
-                                                  ? Icons.check_circle_outline
-                                                  : Icons.lock_outline,
-                                              color: b.colors.first),
-                                          Text('${b.title} · Level ${b.level}',
-                                              style: const TextStyle(
-                                                  fontWeight: FontWeight.w900)),
-                                          Text(b.level <= ownedLevel
-                                              ? 'Owned · permanent'
-                                              : 'Locked · reach level ${b.level}')
-                                        ]),
-                                    const SizedBox(height: 8),
-                                    Text(
-                                        '${NorieAppearanceCatalog.avatars[b.avatar]} avatar · ${b.title} frame & palette · ${NorieAppearanceCatalog.poses[b.pose]} pose'),
-                                    const SizedBox(height: 6),
-                                    Text(
-                                        '${b.showcaseCapacity} showcase slots · ${b.presetCapacity} saved looks'),
-                                    const SizedBox(height: 6),
-                                    Text(
-                                        '${b.mapTrailStyle} / ${b.celebrationStyle} / ${b.nameplateStyle} \u00b7 ${b.profileEffect}',
-                                        style: const TextStyle(
-                                            color: NorieColors.textSecondary,
-                                            height: 1.35)),
-                                    const SizedBox(height: 8),
-                                    OutlinedButton(
-                                        onPressed: () => showModalBottomSheet<
-                                                void>(
-                                            context: context,
-                                            isScrollControlled: true,
-                                            builder: (_) => SafeArea(
-                                                child: SingleChildScrollView(
-                                                    padding:
-                                                        const EdgeInsets.all(
-                                                            20),
-                                                    child: Column(
-                                                        mainAxisSize:
-                                                            MainAxisSize.min,
-                                                        children: [
-                                                          Text(
-                                                              '${b.title} reward preview',
-                                                              style: const TextStyle(
-                                                                  fontSize: 20,
-                                                                  fontWeight:
-                                                                      FontWeight
-                                                                          .w900)),
-                                                          const SizedBox(
-                                                              height: 12),
-                                                          NorieAppearancePreview(
-                                                              value: NorieProfileAppearance(
-                                                                  avatarId: b.avatar,
-                                                                  frameId: b.id,
-                                                                  paletteId: b.id,
-                                                                  poseId: b.pose,
-                                                                  nameplateId: b.id,
-                                                                  backgroundId: b.level >= 30
-                                                                      ? 'constellation'
-                                                                      : b.level >= 15
-                                                                          ? 'aurora'
-                                                                          : b.level >= 5
-                                                                              ? 'stars'
-                                                                              : 'plain',
-                                                                  frameEffectId: b.level >= 50
-                                                                      ? 'prism'
-                                                                      : b.level >= 30
-                                                                          ? 'orbit'
-                                                                          : b.level >= 5
-                                                                              ? 'glow'
-                                                                              : 'none'),
-                                                              displayName: widget.displayName,
-                                                              subtitle: 'Unlocks at level ${b.level}'),
-                                                          const SizedBox(
-                                                              height: 12),
-                                                          const Text(
-                                                              'Preview only. Keep learning to unlock this permanent cosmetic bundle.'),
-                                                          TextButton(
-                                                              onPressed: () =>
-                                                                  Navigator.pop(
-                                                                      context),
-                                                              child: const Text(
-                                                                  'Close preview'))
-                                                        ])))),
-                                        child: const Text('Preview bundle'))
-                                  ])))),
-                if (message != null)
-                  Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      child: Semantics(
-                          liveRegion: true,
-                          child: Text(message!,
-                              style:
-                                  const TextStyle(color: NorieColors.orange)))),
-                const SizedBox(height: 10),
-                Wrap(spacing: 10, runSpacing: 10, children: [
-                  FilledButton.icon(
-                      onPressed: saving ? null : save,
-                      icon: const Icon(Icons.check),
-                      label: Text(saving ? 'Saving…' : 'Save appearance')),
-                  OutlinedButton(
-                      onPressed: saving ? null : () => Navigator.pop(context),
-                      child: const Text('Cancel')),
-                  TextButton(
-                      onPressed: saving
-                          ? null
-                          : () => setState(() {
-                                draft = const NorieProfileAppearance();
-                                presets = [];
-                                message =
-                                    'Default look previewed. Save to apply, or Cancel to keep your current look.';
-                              }),
-                      child: const Text('Reset preview'))
-                ]),
-                const SizedBox(height: 12),
-                const Text(
-                    'Saved on this device first. Signed-in account backup handles sync; cross-device changes are available after sync succeeds.',
-                    style: TextStyle(
-                        color: NorieColors.textSecondary, fontSize: 12)),
-                const SizedBox(height: 30),
-              ]))),
+                            saving ? null : () => Navigator.of(context).pop(),
+                        child: const Text('Cancel')),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: NorieLedge(
+                        color: NorieColors.cyan,
+                        child: FilledButton.icon(
+                          onPressed: saving ? null : save,
+                          icon: const Icon(Icons.check_rounded),
+                          label: Text(saving ? 'Saving…' : 'Save look'),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: NorieColors.cyan,
+                            foregroundColor: NorieColors.background,
+                            minimumSize: const Size.fromHeight(50),
+                            textStyle: const TextStyle(
+                                fontWeight: FontWeight.w900, fontSize: 15),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16)),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ]),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      ]),
     );
   }
+}
 
-  Widget _section(String title, String help) => Padding(
-      padding: const EdgeInsets.only(top: 22, bottom: 10),
+class _Pill extends StatelessWidget {
+  const _Pill({required this.leading, required this.text, required this.color});
+  final Widget leading;
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: .12),
+          borderRadius: BorderRadius.circular(99),
+          border: Border.all(color: color.withValues(alpha: .45)),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          leading,
+          const SizedBox(width: 5),
+          Text(text,
+              style: TextStyle(
+                  color: color, fontWeight: FontWeight.w900, fontSize: 12)),
+        ]),
+      );
+}
+
+/// One collection category as a sideways-scrolling row that fades at both
+/// edges.
+class _CollectionRow extends StatelessWidget {
+  const _CollectionRow({
+    required this.title,
+    required this.icon,
+    required this.items,
+    required this.equippedId,
+    required this.owned,
+    required this.level,
+    required this.accent,
+    required this.onTap,
+  });
+
+  final String title;
+  final IconData icon;
+  final List<NorieCosmetic> items;
+  final String equippedId;
+  final bool Function(NorieCosmetic) owned;
+  final int level;
+  final Color accent;
+  final ValueChanged<NorieCosmetic> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final count = items.where(owned).length;
+    return Padding(
+      padding: const EdgeInsets.only(top: 20),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-        const SizedBox(height: 5),
-        Text(help,
-            style:
-                const TextStyle(color: NorieColors.textSecondary, height: 1.4))
-      ]));
-  Widget _choice(
-      String label, bool selected, int requiredLevel, VoidCallback select,
-      {required IconData icon}) {
-    final owned = requiredLevel <= ownedLevel;
-    return ChoiceChip(
-        label: Text(owned ? label : '$label · Level $requiredLevel'),
-        avatar: Icon(owned ? icon : Icons.lock_outline, size: 18),
-        selected: selected,
-        onSelected: saving || !owned ? null : (_) => select());
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(children: [
+            Icon(icon, color: accent, size: 20),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(title,
+                  style: const TextStyle(
+                      fontSize: 17, fontWeight: FontWeight.w900)),
+            ),
+            Text('$count/${items.length} owned',
+                style: const TextStyle(
+                    color: NorieColors.textSecondary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700)),
+          ]),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          // Room for larger text sizes, which the tiles use as-is.
+          height: 176 +
+              110 *
+                  (MediaQuery.textScalerOf(context).scale(10) / 10 - 1)
+                      .clamp(0.0, 1.5),
+          child: ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: (rect) => const LinearGradient(
+              colors: [
+                Colors.transparent,
+                Colors.white,
+                Colors.white,
+                Colors.transparent
+              ],
+              stops: [0, .07, .93, 1],
+            ).createShader(rect),
+            child: ListView.separated(
+              key: PageStorageKey('collection:$title'),
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 4),
+              itemCount: items.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 10),
+              itemBuilder: (context, i) => _CosmeticTile(
+                item: items[i],
+                equipped: items[i].id == equippedId,
+                owned: owned(items[i]),
+                level: level,
+                accent: accent,
+                onTap: () => onTap(items[i]),
+              ),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+class _CosmeticTile extends StatelessWidget {
+  const _CosmeticTile({
+    required this.item,
+    required this.equipped,
+    required this.owned,
+    required this.level,
+    required this.accent,
+    required this.onTap,
+  });
+
+  final NorieCosmetic item;
+  final bool equipped;
+  final bool owned;
+  final int level;
+  final Color accent;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final rarity = item.rarity;
+    final levelMet = level >= item.level;
+    final status = equipped
+        ? 'Equipped'
+        : owned
+            ? 'Owned'
+            : levelMet
+                ? '${item.price} credits'
+                : 'Level ${item.level}';
+    return SizedBox(
+      width: 112,
+      child: NorieChunkyCard(
+        accent: equipped ? const Color(0xFF34D399) : rarity.color,
+        ledge: 4,
+        radius: 18,
+        padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
+        onTap: onTap,
+        semanticLabel:
+            '${item.title}, ${rarity.label}, ${owned ? (equipped ? 'equipped' : 'owned') : 'locked, $status'}',
+        child: ExcludeSemantics(
+          child: Column(children: [
+            Text(rarity.label.toUpperCase(),
+                style: TextStyle(
+                    color: rarity.color,
+                    fontSize: 9,
+                    letterSpacing: .8,
+                    fontWeight: FontWeight.w900)),
+            const SizedBox(height: 4),
+            SizedBox(
+              width: 64,
+              height: 64,
+              child: Stack(fit: StackFit.expand, children: [
+                NorieCosmeticArt(item: item, accent: accent),
+                if (!owned)
+                  Container(
+                    decoration: BoxDecoration(
+                      color: const Color(0xCC060B1A),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Icon(Icons.lock_rounded,
+                        color:
+                            levelMet ? const Color(0xFFFBBF24) : Colors.white70,
+                        size: 26),
+                  ),
+                if (equipped)
+                  const Align(
+                    alignment: Alignment.topRight,
+                    child: CircleAvatar(
+                      radius: 10,
+                      backgroundColor: Color(0xFF34D399),
+                      child: Icon(Icons.check_rounded,
+                          size: 14, color: NorieColors.background),
+                    ),
+                  ),
+              ]),
+            ),
+            const SizedBox(height: 6),
+            Text(item.title,
+                maxLines: 2,
+                textAlign: TextAlign.center,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                    fontSize: 11.5, fontWeight: FontWeight.w800, height: 1.15)),
+            const Spacer(),
+            FittedBox(
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                if (!owned && levelMet) ...[
+                  const NorieCreditCoin(size: 12, animate: false),
+                  const SizedBox(width: 3),
+                ],
+                Text(status,
+                    style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w900,
+                        color: equipped
+                            ? const Color(0xFF34D399)
+                            : owned
+                                ? NorieColors.textSecondary
+                                : levelMet
+                                    ? const Color(0xFFFBBF24)
+                                    : Colors.white70)),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Details for a locked item, with the level and credit requirements and an
+/// unlock button. Pops `true` when the item was unlocked.
+class _UnlockSheet extends StatefulWidget {
+  const _UnlockSheet({required this.item, required this.level});
+  final NorieCosmetic item;
+  final int level;
+
+  @override
+  State<_UnlockSheet> createState() => _UnlockSheetState();
+}
+
+class _UnlockSheetState extends State<_UnlockSheet> {
+  String? error;
+
+  @override
+  Widget build(BuildContext context) {
+    final item = widget.item;
+    final progression = NorieProgression.instance;
+    final levelMet = widget.level >= item.level;
+    final enough = progression.credits >= item.price;
+    final rarity = item.rarity;
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          SizedBox(
+              width: 96,
+              height: 96,
+              child: NorieCosmeticArt(item: item, accent: rarity.color)),
+          const SizedBox(height: 10),
+          NorieBadge(rarity.label.toUpperCase(), color: rarity.color),
+          const SizedBox(height: 6),
+          Text(item.title,
+              textAlign: TextAlign.center,
+              style:
+                  const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 14),
+          _Requirement(
+            met: levelMet,
+            icon: Icons.star_rounded,
+            text: 'Reach Level ${item.level}',
+            detail: 'You are Level ${widget.level}',
+          ),
+          const SizedBox(height: 8),
+          _Requirement(
+            met: enough,
+            icon: Icons.toll_rounded,
+            text: '${item.price} Norie Credits',
+            detail: 'You have ${progression.credits}',
+          ),
+          if (error != null) ...[
+            const SizedBox(height: 10),
+            Text(error!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                    color: Color(0xFFFBBF24), fontWeight: FontWeight.w700)),
+          ],
+          const SizedBox(height: 16),
+          NorieLedge(
+            color: rarity.color,
+            child: FilledButton.icon(
+              onPressed: levelMet && enough
+                  ? () {
+                      final reason = progression.unlockCosmetic(
+                          unlockId: item.unlockId,
+                          title: item.title,
+                          price: item.price,
+                          level: item.level);
+                      if (reason == null) {
+                        Navigator.pop(context, true);
+                      } else {
+                        setState(() => error = reason);
+                      }
+                    }
+                  : null,
+              icon:
+                  Icon(levelMet ? Icons.lock_open_rounded : Icons.lock_rounded),
+              label: Text(!levelMet
+                  ? 'Reach Level ${item.level} first'
+                  : enough
+                      ? 'Unlock for ${item.price} credits'
+                      : 'Need ${item.price - progression.credits} more credits'),
+              style: FilledButton.styleFrom(
+                backgroundColor: rarity.color,
+                foregroundColor: NorieColors.background,
+                minimumSize: const Size.fromHeight(50),
+                textStyle:
+                    const TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16)),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+              'Earn credits by finishing lessons, with a bonus for perfect ones.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: NorieColors.textSecondary, fontSize: 12)),
+        ]),
+      ),
+    );
+  }
+}
+
+class _Requirement extends StatelessWidget {
+  const _Requirement(
+      {required this.met,
+      required this.icon,
+      required this.text,
+      required this.detail});
+  final bool met;
+  final IconData icon;
+  final String text;
+  final String detail;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = met ? const Color(0xFF34D399) : const Color(0xFFFB7185);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: .1),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: color.withValues(alpha: .5)),
+      ),
+      child: Row(children: [
+        Icon(icon, color: color, size: 20),
+        const SizedBox(width: 10),
+        Expanded(
+          child:
+              Text(text, style: const TextStyle(fontWeight: FontWeight.w800)),
+        ),
+        Flexible(
+          child: Text(detail,
+              textAlign: TextAlign.right,
+              style: const TextStyle(
+                  color: NorieColors.textSecondary, fontSize: 12)),
+        ),
+        const SizedBox(width: 6),
+        Icon(met ? Icons.check_circle_rounded : Icons.cancel_rounded,
+            color: color, size: 18),
+      ]),
+    );
+  }
+}
+
+/// Art for a collection item: a picture, a frame ring, a background swatch,
+/// a nameplate or an effect.
+class NorieCosmeticArt extends StatelessWidget {
+  const NorieCosmeticArt({super.key, required this.item, required this.accent});
+  final NorieCosmetic item;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) => switch (item.kind) {
+        NorieCosmeticKind.picture =>
+          NoriePictureArt(avatarId: item.id, color: accent, round: false),
+        NorieCosmeticKind.frame => Center(
+            child: NoriePfp(
+                avatarId: 'norie',
+                frame: item,
+                effectId: 'none',
+                color: accent,
+                size: 60)),
+        NorieCosmeticKind.background => Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: item.colors),
+              border: Border.all(color: Colors.white24),
+            ),
+            child: CustomPaint(
+              painter: _NorieProfileSurfacePainter(item.id, 'none', accent,
+                  radius: 16, scale: .45),
+              child: Icon(item.icon, color: accent.withValues(alpha: .8)),
+            ),
+          ),
+        NorieCosmeticKind.nameplate => Center(
+            child: FittedBox(
+              child: _NorieNameplate(id: item.id, color: accent, name: 'Name'),
+            ),
+          ),
+        NorieCosmeticKind.effect => Center(
+            child: NoriePfp(
+                avatarId: 'norie',
+                frame: NorieCosmetics.frames.first,
+                effectId: item.id,
+                color: accent,
+                size: 52)),
+      };
+}
+
+/// A profile picture by id: bundled art, a drawn symbol or the learner's own
+/// photo (falls back to Norie when there is none).
+class NoriePictureArt extends StatelessWidget {
+  const NoriePictureArt(
+      {super.key,
+      required this.avatarId,
+      required this.color,
+      this.round = true});
+  final String avatarId;
+  final Color color;
+  final bool round;
+
+  @override
+  Widget build(BuildContext context) {
+    final item = NorieCosmetics.find(NorieCosmeticKind.picture, avatarId);
+    Widget art;
+    if (avatarId == NorieCosmetics.photoId) {
+      final photo = NorieProfilePhotoStore.instance.photoFor(norieLearnerKey());
+      art = photo == null
+          ? (round
+              ? Image.asset(NorieAssets.mascotBase,
+                  fit: BoxFit.contain, cacheWidth: 256)
+              : Container(
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: .12),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: color.withValues(alpha: .5)),
+                  ),
+                  child: Icon(Icons.add_a_photo_rounded, color: color),
+                ))
+          : Image.memory(photo, fit: BoxFit.cover, gaplessPlayback: true);
+    } else if (item?.asset != null) {
+      final crest = item!.asset!.contains('ranking/') ||
+          item.asset!.contains('achievements/');
+      art = Image.asset(item.asset!,
+          fit: crest ? BoxFit.cover : BoxFit.contain, cacheWidth: 256);
+    } else {
+      art = CustomPaint(painter: _NorieSymbolPainter(avatarId, color));
+    }
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(round ? 999 : 16),
+      child: ColoredBox(color: const Color(0xFF121B35), child: art),
+    );
+  }
+}
+
+/// The round profile picture inside its frame ring, with the chosen effect.
+class NoriePfp extends StatelessWidget {
+  const NoriePfp({
+    super.key,
+    required this.avatarId,
+    required this.frame,
+    required this.effectId,
+    required this.color,
+    this.size = 96,
+    this.frameOverride,
+  });
+
+  final String avatarId;
+  final NorieCosmetic frame;
+  final String effectId;
+  final Color color;
+  final double size;
+
+  /// A shop frame colour, when one is equipped.
+  final Color? frameOverride;
+
+  @override
+  Widget build(BuildContext context) {
+    final ring = size * (frame.level >= 30 ? .075 : .055);
+    final colors = frameOverride != null
+        ? [frameOverride!, frameOverride!]
+        : frame.colors.isEmpty
+            ? [color, color]
+            : [...frame.colors, frame.colors.first];
+    final glow = switch (effectId) {
+      'glow' => .45,
+      'orbit' => .55,
+      'prism' => .7,
+      _ => 0.0,
+    };
+    return Container(
+      width: size,
+      height: size,
+      padding: EdgeInsets.all(ring),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: SweepGradient(colors: colors),
+        boxShadow: [
+          BoxShadow(
+              color: NorieMotion.shade(colors.first, .6),
+              offset: Offset(0, size * .05)),
+          if (glow > 0)
+            BoxShadow(
+                color: colors.first.withValues(alpha: glow),
+                blurRadius: size * .35,
+                spreadRadius: effectId == 'prism' ? size * .04 : 0),
+        ],
+      ),
+      child: Container(
+        padding: EdgeInsets.all(size * .02),
+        decoration: const BoxDecoration(
+            shape: BoxShape.circle, color: NorieColors.background),
+        child: NoriePictureArt(avatarId: avatarId, color: color),
+      ),
+    );
+  }
+}
+
+/// The profile card: picture, nameplate, rank and background.
+class NorieAppearancePreview extends StatelessWidget {
+  const NorieAppearancePreview(
+      {super.key,
+      required this.value,
+      required this.displayName,
+      required this.subtitle,
+      this.trophyLabels = const [],
+      this.rankLevel,
+      this.shopFrameId,
+      this.shopBadgeId,
+      this.shopThemeId});
+  final NorieProfileAppearance value;
+  final int? rankLevel;
+  final String? shopFrameId, shopBadgeId, shopThemeId;
+  final String displayName, subtitle;
+  final List<String> trophyLabels;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = NorieShopCosmetics.themeColor(shopThemeId) ??
+        NorieAppearanceCatalog.accent(value);
+    final shopBadge = NorieShopCosmetics.badgeLabel(shopBadgeId);
+    final frame = NorieCosmetics.find(NorieCosmeticKind.frame, value.frameId) ??
+        NorieCosmetics.frames.first;
+    final background =
+        NorieCosmetics.find(NorieCosmeticKind.background, value.backgroundId) ??
+            NorieCosmetics.backgrounds.first;
+    final picture =
+        NorieCosmetics.find(NorieCosmeticKind.picture, value.avatarId);
+    return Semantics(
+      label:
+          '$displayName profile card: ${picture?.title ?? 'Norie'} picture, ${frame.title}',
+      child: NorieChunkyCard(
+        accent: color,
+        radius: 26,
+        ledge: 6,
+        padding: EdgeInsets.zero,
+        colors: [
+          Color.alphaBlend(
+              color.withValues(alpha: .16), background.colors.first),
+          NorieShopCosmetics.themeTail(shopThemeId) ?? background.colors.last,
+        ],
+        child: CustomPaint(
+          painter: _NorieProfileSurfacePainter(
+              value.backgroundId, value.frameEffectId, color),
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                NorieBob(
+                  cycles: 1,
+                  height: 4,
+                  child: NoriePfp(
+                    avatarId: value.avatarId,
+                    frame: frame,
+                    effectId: value.frameEffectId,
+                    color: color,
+                    size: 96,
+                    frameOverride: NorieShopCosmetics.frameColor(shopFrameId),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _NorieNameplate(
+                            id: value.nameplateId,
+                            color: color,
+                            name: displayName),
+                        const SizedBox(height: 6),
+                        Text(subtitle,
+                            style: const TextStyle(
+                                color: Color(0xFFD8E6FF),
+                                fontWeight: FontWeight.w700)),
+                      ]),
+                ),
+                if (rankLevel != null)
+                  NorieAnimatedRankBadge(
+                      level: rankLevel!, size: 56, animate: false),
+              ]),
+              if (shopBadge != null || trophyLabels.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Wrap(spacing: 6, runSpacing: 6, children: [
+                  if (shopBadge != null)
+                    NorieBadge(shopBadge,
+                        color: color,
+                        icon: NorieShopCosmetics.badgeIcon(shopBadgeId)),
+                  for (final label in trophyLabels)
+                    NorieBadge(label,
+                        color: const Color(0xFFFBBF24),
+                        icon: Icons.emoji_events_rounded),
+                ]),
+              ],
+            ]),
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -512,161 +1034,6 @@ IconData avatarIcon(String id) => switch (id) {
       _ => Icons.face_rounded,
     };
 
-class NorieAppearancePreview extends StatelessWidget {
-  const NorieAppearancePreview(
-      {super.key,
-      required this.value,
-      required this.displayName,
-      required this.subtitle,
-      this.trophyLabels = const [],
-      this.rankLevel,
-      this.shopFrameId,
-      this.shopBadgeId,
-      this.shopThemeId});
-  final NorieProfileAppearance value;
-  final int? rankLevel;
-  final String? shopFrameId, shopBadgeId, shopThemeId;
-  final String displayName, subtitle;
-  final List<String> trophyLabels;
-  @override
-  Widget build(BuildContext context) {
-    final color = NorieShopCosmetics.themeColor(shopThemeId) ??
-        NorieAppearanceCatalog.accent(value);
-    final shopFrame = NorieShopCosmetics.frameColor(shopFrameId);
-    final shopBadge = NorieShopCosmetics.badgeLabel(shopBadgeId);
-    final frame = NorieAppearanceCatalog.bundle(value.frameId);
-    final backgroundTail = switch (value.backgroundId) {
-      'stars' => const Color(0xFF202A55),
-      'aurora' => const Color(0xFF173D46),
-      'constellation' => const Color(0xFF2A2148),
-      _ => const Color(0xFF171632),
-    };
-    final effectStrength = switch (value.frameEffectId) {
-      'glow' => .28,
-      'orbit' => .38,
-      'prism' => .5,
-      _ => .16,
-    };
-    final poseAsset = switch (value.poseId) {
-      'study' => NorieAssets.mascotStudying,
-      'celebrate' => NorieAssets.mascotCelebrating,
-      _ => NorieAssets.mascotBase,
-    };
-    return Container(
-        decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(26),
-            gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  color.withValues(alpha: .18),
-                  NorieShopCosmetics.themeTail(shopThemeId) ?? backgroundTail,
-                  frame.colors.last.withValues(alpha: .12)
-                ]),
-            border: Border.all(color: color.withValues(alpha: .6)),
-            boxShadow: [
-              BoxShadow(
-                  color: frame.colors.first.withValues(alpha: effectStrength),
-                  blurRadius: value.frameEffectId == 'none' ? 8 : 28,
-                  spreadRadius: value.frameEffectId == 'prism' ? 2 : 0)
-            ]),
-        child: CustomPaint(
-            painter: _NorieProfileSurfacePainter(
-                value.backgroundId, value.frameEffectId, color),
-            child: Padding(
-                padding: const EdgeInsets.all(18),
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                          spacing: 18,
-                          runSpacing: 12,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            NorieExplorerAvatar(appearance: value.explorer),
-                            Semantics(
-                                label:
-                                    '${NorieAppearanceCatalog.avatars[value.avatarId]} avatar, ${shopFrameId ?? frame.title} frame',
-                                child: Container(
-                                    width: 88,
-                                    height: 88,
-                                    padding: const EdgeInsets.all(5),
-                                    decoration: BoxDecoration(
-                                        shape: frame.level >= 15
-                                            ? BoxShape.rectangle
-                                            : BoxShape.circle,
-                                        borderRadius: frame.level >= 15
-                                            ? BorderRadius.circular(
-                                                frame.level >= 50 ? 16 : 28)
-                                            : null,
-                                        border: Border.all(
-                                            color:
-                                                shopFrame ?? frame.colors.first,
-                                            width: shopFrame != null
-                                                ? 4
-                                                : frame.level >= 30
-                                                    ? 4
-                                                    : 2),
-                                        boxShadow: [
-                                          BoxShadow(
-                                              color:
-                                                  color.withValues(alpha: .16),
-                                              blurRadius: 20)
-                                        ],
-                                        color: const Color(0xFF121B35)),
-                                    child: value.avatarId == 'norie'
-                                        ? Image.asset(NorieAssets.mascotBase,
-                                            fit: BoxFit.contain)
-                                        : CustomPaint(
-                                            painter: _NorieSymbolPainter(
-                                                value.avatarId, color)))),
-                            Semantics(
-                                label:
-                                    'Norie ${NorieAppearanceCatalog.poses[value.poseId]} pose',
-                                child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Image.asset(poseAsset,
-                                          width: 96,
-                                          height: 110,
-                                          fit: BoxFit.contain),
-                                      const Text('Norie companion',
-                                          style: TextStyle(fontSize: 12)),
-                                    ])),
-                          ]),
-                      const SizedBox(height: 12),
-                      if (rankLevel != null) ...[
-                        NorieAnimatedRankBadge(level: rankLevel!, size: 96),
-                        const SizedBox(height: 8),
-                      ],
-                      _NorieNameplate(
-                          id: value.nameplateId,
-                          color: color,
-                          name: displayName),
-                      const SizedBox(height: 4),
-                      if (shopBadge != null)
-                        Chip(
-                            avatar: Icon(
-                                NorieShopCosmetics.badgeIcon(shopBadgeId),
-                                color: color),
-                            label: Text(shopBadge)),
-                      Text(subtitle,
-                          style: const TextStyle(
-                              color: NorieColors.textSecondary)),
-                      if (trophyLabels.isNotEmpty) ...[
-                        const SizedBox(height: 12),
-                        Wrap(spacing: 6, runSpacing: 6, children: [
-                          for (final label in trophyLabels)
-                            Chip(
-                                avatar: Icon(Icons.emoji_events_outlined,
-                                    size: 18, color: color),
-                                label: Text(label))
-                        ]),
-                      ],
-                    ]))));
-  }
-}
-
 class _NorieNameplate extends StatelessWidget {
   const _NorieNameplate(
       {required this.id, required this.color, required this.name});
@@ -717,23 +1084,29 @@ class _NorieNameplate extends StatelessWidget {
 
 /// Static decorations remain offline and do not introduce motion behind text.
 class _NorieProfileSurfacePainter extends CustomPainter {
-  const _NorieProfileSurfacePainter(this.background, this.effect, this.color);
+  const _NorieProfileSurfacePainter(this.background, this.effect, this.color,
+      {this.radius = 26, this.scale = 1});
   final String background, effect;
   final Color color;
+  final double radius;
+
+  /// Shrinks the fixed-position decorations for small swatches.
+  final double scale;
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.save();
     canvas.clipRRect(
-        RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(26)));
+        RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius)));
+    final k = scale;
     final paint = Paint()..color = color.withValues(alpha: .24);
     if (background == 'stars' || background == 'constellation') {
       final points = <Offset>[
-        Offset(size.width * .72, 24),
-        Offset(size.width * .89, 51),
-        Offset(size.width * .78, 93),
-        Offset(size.width * .95, 123),
-        Offset(size.width * .64, 139),
+        Offset(size.width * .72, 24 * k),
+        Offset(size.width * .89, 51 * k),
+        Offset(size.width * .78, 93 * k),
+        Offset(size.width * .95, 123 * k),
+        Offset(size.width * .64, 139 * k),
       ];
       if (background == 'constellation') {
         paint
@@ -758,7 +1131,7 @@ class _NorieProfileSurfacePainter extends CustomPainter {
     } else if (background == 'aurora') {
       paint
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 14;
+        ..strokeWidth = 14 * k;
       for (var i = 0; i < 3; i++) {
         paint.color = [
           color,
@@ -766,12 +1139,12 @@ class _NorieProfileSurfacePainter extends CustomPainter {
           const Color(0xFFA6BCFF)
         ][i]
             .withValues(alpha: .10);
-        final y = 25.0 + i * 29;
+        final y = (25.0 + i * 29) * k;
         canvas.drawPath(
             Path()
               ..moveTo(size.width * .60, y)
-              ..cubicTo(size.width * .75, y - 30, size.width * .8, y + 45,
-                  size.width + 15, y - 8),
+              ..cubicTo(size.width * .75, y - 30 * k, size.width * .8,
+                  y + 45 * k, size.width + 15, y - 8 * k),
             paint);
       }
     }
@@ -805,7 +1178,9 @@ class _NorieProfileSurfacePainter extends CustomPainter {
   bool shouldRepaint(_NorieProfileSurfacePainter oldDelegate) =>
       background != oldDelegate.background ||
       effect != oldDelegate.effect ||
-      color != oldDelegate.color;
+      color != oldDelegate.color ||
+      radius != oldDelegate.radius ||
+      scale != oldDelegate.scale;
 }
 
 /// Original code-native avatar artwork, bundled with the app and usable offline.
