@@ -682,6 +682,37 @@ class NorieProgression extends ChangeNotifier {
     return true;
   }
 
+  /// Unlocks a profile collection item with credits. Returns null when the
+  /// item is unlocked (or already was), otherwise a short reason to show.
+  String? unlockCosmetic({
+    required String unlockId,
+    required String title,
+    required int price,
+    required int level,
+  }) {
+    if (_ownedShopItems.contains(unlockId)) return null;
+    if (snapshot.level < level) return 'Reach Level $level to unlock this.';
+    if (price <= 0) return null;
+    // Signed-in spending is checked by the server's price list, which does
+    // not list collection items yet (see NorieShopCatalog).
+    if (!NorieShopCatalog.accountPricingReady &&
+        (NorieAccountService.instance.isSignedIn ||
+            NorieEconomyStore.instance.active)) {
+      return 'Unlocking with credits on a signed-in account opens with the next server update.';
+    }
+    if (credits < price) return 'You need ${price - credits} more credits.';
+    if (!NorieEconomyStore.instance.spend(price,
+        itemId: unlockId,
+        requiresReservation: NorieAccountService.instance.isSignedIn)) {
+      return NorieEconomyStore.instance.lastMessage ??
+          'Could not unlock this right now.';
+    }
+    _applyEconomyProjection();
+    _recordCreditTransaction(-price, 'Unlocked $title');
+    _changed();
+    return null;
+  }
+
   bool equipShopItem(NorieShopItem item) {
     if (!_ownedShopItems.contains(item.id)) return false;
 

@@ -14,6 +14,7 @@ import 'core/progression/norie_lesson_journey.dart';
 import 'core/progression/norie_adventure_progress.dart';
 import 'core/progression/norie_startup_collections.dart';
 import 'features/profile/data/norie_profile_appearance_store.dart';
+import 'features/profile/data/norie_profile_photo_store.dart';
 import 'features/study/data/norie_study_service.dart';
 
 Future<void> main() async {
@@ -27,6 +28,7 @@ Future<void> main() async {
   await NorieLessonJourney.instance.load();
   await NorieAdventureProgress.instance.load();
   await NorieProfileAppearanceStore.instance.load();
+  unawaited(NorieProfilePhotoStore.instance.load());
   await prepareNorieStartupCollections();
   NorieLessonJourney.instance
       .addListener(NorieProgression.instance.recordJourneyChange);
