@@ -50,8 +50,45 @@ class AtlasQuizQuestion {
   }
 }
 
+/// What pressing Hint does for this learner.
+enum AtlasHintOutcome {
+  /// Guest mode: the answer is shown for free.
+  freeReveal,
+
+  /// Signed in: 5 Norie Credits were spent and the answer is shown.
+  paidReveal,
+
+  /// Signed in without enough credits (or spending allowance): nothing is
+  /// spent and nothing is shown.
+  insufficient,
+}
+
+class AtlasHint {
+  AtlasHint._();
+  static const cost = 5;
+
+  /// Decides and, when signed in, performs the charge. [spend] must debit
+  /// exactly once and return false without debiting when it cannot.
+  static AtlasHintOutcome charge({
+    required bool signedIn,
+    required bool Function(int amount) spend,
+  }) {
+    if (!signedIn) return AtlasHintOutcome.freeReveal;
+    return spend(cost)
+        ? AtlasHintOutcome.paidReveal
+        : AtlasHintOutcome.insufficient;
+  }
+}
+
 class AtlasQuizSession {
   static const questionCount = 20;
+
+  /// Counts the setup screen offers. 30 and 40 need Norie Pass.
+  static const offeredCounts = [20, 30, 40];
+  static const passCounts = {30, 40};
+  static const _allowedCounts = {5, 10, 20, 30, 40};
+
+  static bool needsPass(int count) => passCounts.contains(count);
   AtlasQuizSession._(
       this.questions, this.requestedCount, this.difficulty, this._stillCurrent);
   final List<AtlasQuizQuestion> questions;
@@ -64,8 +101,22 @@ class AtlasQuizSession {
   bool finished = false;
   bool _rewarded = false;
   final _answered = <int>{};
+  final _revealed = <int>{};
   AtlasQuizQuestion get current => questions[index];
   bool get checked => _answered.contains(index);
+
+  /// Whether the current item's answer was revealed by a hint.
+  bool get revealed => _revealed.contains(index);
+
+  /// Reveals the current answer. A revealed item can still be answered to move
+  /// on, but it never scores, so free or paid reveals cannot farm XP.
+  bool reveal() {
+    if (_stillCurrent?.call() == false || finished || checked || revealed) {
+      return false;
+    }
+    _revealed.add(index);
+    return true;
+  }
 
   static List<AtlasStructure> eligibleStructures(
           AnatomyAtlasCatalog catalog, String reference, Set<String> systems,
@@ -88,9 +139,9 @@ class AtlasQuizSession {
       AtlasQuizDifficulty difficulty = AtlasQuizDifficulty.standard,
       Set<AtlasQuestionKind> kinds = const {AtlasQuestionKind.identify},
       bool Function()? stillCurrent}) {
-    if (![5, 10, 20].contains(requestedCount)) {
+    if (!_allowedCounts.contains(requestedCount)) {
       throw ArgumentError.value(
-          requestedCount, 'requestedCount', 'Use 5, 10 or 20');
+          requestedCount, 'requestedCount', 'Use 5, 10, 20, 30 or 40');
     }
     if (kinds.isEmpty) {
       throw ArgumentError('Choose at least one question kind.');
@@ -148,7 +199,7 @@ class AtlasQuizSession {
     }
     _answered.add(index);
     final correct = option == current.answer;
-    if (correct) score++;
+    if (correct && !revealed) score++;
     return correct;
   }
 

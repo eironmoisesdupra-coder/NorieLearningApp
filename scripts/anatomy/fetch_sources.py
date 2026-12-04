@@ -8,6 +8,26 @@ import shutil
 import time
 from urllib.request import Request, urlopen
 
+
+class UpstreamChanged(Exception):
+    """The host now serves different bytes than the pinned file."""
+
+
+def check_upstream(entry):
+    # A cheap HEAD request turns silent upstream replacement into a clear error
+    # instead of a failed ranged download or checksum mismatch three retries later.
+    try:
+        with urlopen(Request(entry['url'], method='HEAD'), timeout=30) as response:
+            length = response.headers.get('Content-Length')
+    except Exception:
+        return  # Some hosts refuse HEAD; the checksum check below still applies.
+    if length and length.isdigit() and int(length) != entry['bytes']:
+        raise UpstreamChanged(
+            f"Upstream source changed: {entry['file']} at {entry['url']} is now "
+            f"{length} bytes, but sources.json pins {entry['bytes']}. Confirm the "
+            'built atlas is unchanged (compare atlas-catalog.json asset checksums '
+            'with the last green build), then update its bytes and sha256.')
+
 ROOT = Path(__file__).resolve().parents[2]
 CACHE = ROOT / 'build/anatomy-research'
 
@@ -23,6 +43,7 @@ def fetch(entry):
         print('Verified cached', entry['file'], flush=True)
         return
     print('Fetching', entry['file'], flush=True)
+    check_upstream(entry)
     pending = target.with_suffix(target.suffix + '.download')
     for attempt in range(3):
         try:
@@ -51,6 +72,8 @@ def fetch(entry):
                 raise ValueError('Anatomy source checksum mismatch: ' + entry['file'])
             pending.replace(target)
             return
+        except UpstreamChanged:
+            raise
         except Exception:
             if attempt == 2:
                 raise

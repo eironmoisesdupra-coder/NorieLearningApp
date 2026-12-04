@@ -99,20 +99,21 @@ async function main() {
     await page.getByText('Identify · 1/20', { exact: true }).waitFor();
     const quizFrame = page.frames().filter(frame => frame.url().includes('atlas-viewer.html')).at(-1);
     const beforeHintCredits = await page.evaluate(() => localStorage.getItem('flutter.norie.credits'));
-    await page.getByRole('button', { name: 'Need a hint?', exact: true }).first().click();
-    await page.getByText(/Examine the object.*overall proportions/).waitFor();
-    await answerClick(page.getByRole('button', { name: 'Structure clue · Free', exact: true }));
-    // The live-region announcement repeats the same words outside the app.
-    // Assert the visible rendered semantics span, preserving the announcement.
-    await page.getByText(/This structure.*clue is not ready/)
-      .and(page.locator('flt-semantics span')).waitFor();
-    assert.equal(await page.getByRole('button', { name: 'Detailed hint · Locked', exact: true }).isEnabled(), false);
+    // Every item shows Norie's clue: the system's definition and a fun fact.
+    await page.getByText(/Fun fact/).first().waitFor();
+    // Guest mode: Hint reveals the answer for free; a revealed item earns no point.
+    await quizFrame.waitForFunction(() => window.atlasCommands.some(c => c.type === 'configure'));
+    const firstTarget = await quizFrame.evaluate(() => window.atlasCommands.filter(c => c.type === 'configure').at(-1).payload.target);
+    const firstAnswer = catalog.structures.find(s => s.id === firstTarget).name;
+    await answerClick(page.getByRole('button', { name: 'Hint: reveal the answer, free in guest mode', exact: true }));
     assert.equal(await page.evaluate(() => localStorage.getItem('flutter.norie.credits')), beforeHintCredits);
+    await answerClick(page.getByRole('button', { name: 'Check answer', exact: true }));
+    await page.getByText(`Revealed: ${firstAnswer}`, { exact: true }).waitFor();
     await captureHiddenPage('windows-offline-anatomy-free-hints-phone.png');
-    await page.getByRole('button', { name: 'Hide hint', exact: true }).click();
-    console.log('PASS: phone-sized free general help and missing-content fallback; detailed hint locked, Credits unchanged');
+    await answerClick(page.getByRole('button', { name: 'Next structure', exact: true }));
+    console.log('PASS: phone-sized clue on every item; guest Hint revealed the answer free, Credits unchanged, no point');
 
-    for (let item = 0; item < 20; item++) {
+    for (let item = 1; item < 20; item++) {
       await page.getByText(`Identify · ${item + 1}/20`, { exact: true }).waitFor();
       await quizFrame.waitForFunction(index => window.atlasCommands.filter(c => c.type === 'configure').length >= index + 1, item);
       const target = await quizFrame.evaluate(() => window.atlasCommands.filter(c => c.type === 'configure').at(-1).payload.target);
@@ -123,10 +124,11 @@ async function main() {
       await answerClick(page.getByRole('button', { name: item === 19 ? 'Finish quiz' : 'Next structure', exact: true }));
     }
     await page.getByRole('button', { name: 'Continue', exact: true }).waitFor();
-    await page.waitForFunction(xp => Number(localStorage.getItem('flutter.norie.totalXp')) === xp + 200, beforeXp);
+    // 19 correct answers; the revealed first item scores nothing.
+    await page.waitForFunction(xp => Number(localStorage.getItem('flutter.norie.totalXp')) === xp + 190, beforeXp);
     await page.getByRole('button', { name: 'Continue', exact: true }).click();
-    assert.equal(await page.evaluate(() => Number(localStorage.getItem('flutter.norie.totalXp'))), beforeXp + 200);
-    console.log('PASS: phone-sized atlas quiz completed offline and awarded exactly 200 XP once');
+    assert.equal(await page.evaluate(() => Number(localStorage.getItem('flutter.norie.totalXp'))), beforeXp + 190);
+    console.log('PASS: phone-sized atlas quiz completed offline and awarded exactly 190 XP once');
     await page.getByText('Atlas quiz setup', { exact: true }).waitFor();
     await page.getByRole('button', { name: 'Back', exact: true }).click();
     let referenceLabel = 'Adult male · BodyParts3D';
