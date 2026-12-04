@@ -5,12 +5,11 @@ import '../../../core/assets/norie_assets.dart';
 import '../../../core/mascot/tutorial/norie_tutorial_models.dart';
 import '../../../core/mascot/tutorial/norie_tutorial_overlay.dart';
 import '../../../core/progression/norie_progression.dart';
-import '../../../core/progression/norie_lesson_journey.dart';
-import '../../content/presentation/norie_lesson_screen.dart';
-import '../../content/data/norie_foundation_curriculum.dart';
 import 'norie_welcome_card.dart';
 import '../../../core/theme/norie_theme.dart';
 import '../../../core/widgets/norie_credit_coin.dart';
+import '../../../core/widgets/norie_fun.dart';
+import '../../learning/presentation/learn_continue_card.dart';
 import '../../../core/widgets/norie_logo_mark.dart';
 import '../../../core/widgets/norie_mentor_card.dart';
 import '../../accessibility/presentation/norie_accessibility_scope.dart';
@@ -74,26 +73,37 @@ class HomeScreen extends StatelessWidget {
                                   ),
                                 ),
                                 const SizedBox(height: 18),
-                                NorieTutorialTarget(
-                                  id: 'home.learn',
-                                  child: _HomeHero(
-                                    onLearnTap: () => _openLearning(context),
+                                NoriePopIn(
+                                  child: NorieTutorialTarget(
+                                    id: 'home.learn',
+                                    child: _HomeHero(
+                                      onLearnTap: () => _openLearning(context),
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(height: 18),
                                 NorieWelcomeCard(
                                     onLearnTap: () => _openLearning(context)),
-                                _ContinueLearningCard(
-                                    onLearnTap: () => _openLearning(context)),
-                                const SizedBox(height: 16),
-                                const NorieMentorCard(),
-                                const SizedBox(height: 16),
-                                _HomeActionGrid(
-                                  onChallengeTap: () => onTabSelected?.call(2),
-                                  onStudyTap: () => onTabSelected?.call(1),
+                                NoriePopIn(
+                                  index: 1,
+                                  child: LearnContinueCard(
+                                      onChooseSubject: () =>
+                                          _openLearning(context)),
                                 ),
                                 const SizedBox(height: 16),
-                                const _LevelCard(),
+                                const NoriePopIn(
+                                    index: 2, child: NorieMentorCard()),
+                                const SizedBox(height: 16),
+                                NoriePopIn(
+                                  index: 3,
+                                  child: _HomeActionGrid(
+                                    onChallengeTap: () =>
+                                        onTabSelected?.call(2),
+                                    onStudyTap: () => onTabSelected?.call(1),
+                                  ),
+                                ),
+                                const SizedBox(height: 16),
+                                const NoriePopIn(index: 4, child: _LevelCard()),
                               ],
                             ),
                           ),
@@ -332,32 +342,21 @@ class _HomeHero extends StatelessWidget {
         final progression = NorieProgression.instance;
         final snapshot = progression.snapshot;
 
-        return Container(
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(30),
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Color(0xFF102956),
-                Color(0xFF1C285D),
-                Color(0xFF3B1D63),
-              ],
-            ),
-            border: Border.all(
-              color: NorieColors.cyan.withValues(alpha: .28),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: NorieColors.primary.withValues(alpha: .14),
-                blurRadius: 34,
-                offset: const Offset(0, 16),
-              ),
-            ],
-          ),
+        return NorieChunkyCard(
+          accent: NorieColors.cyan,
+          radius: 30,
+          ledge: 7,
+          padding: EdgeInsets.zero,
+          colors: const [
+            Color(0xFF123A73),
+            Color(0xFF26307A),
+            Color(0xFF4A2177),
+          ],
           child: Stack(
             children: [
+              const Positioned.fill(
+                child: NorieSparkleField(color: Color(0xFF9BF6FF), seed: 3),
+              ),
               Positioned(
                 right: -32,
                 top: -42,
@@ -443,36 +442,42 @@ class _HomeHero extends StatelessWidget {
                             ],
                           ),
                           const SizedBox(height: 14),
-                          FilledButton.icon(
-                            onPressed: onLearnTap,
-                            icon: const Icon(
-                              Icons.explore_rounded,
-                              size: 17,
-                            ),
-                            label: const Text('Explore Learning'),
-                            style: FilledButton.styleFrom(
-                              backgroundColor: NorieColors.cyan,
-                              foregroundColor: NorieColors.background,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 11,
+                          NorieLedge(
+                            color: NorieColors.cyan,
+                            radius: 20,
+                            child: FilledButton.icon(
+                              onPressed: onLearnTap,
+                              icon: const Icon(
+                                Icons.explore_rounded,
+                                size: 17,
                               ),
-                              textStyle: const TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w900,
+                              label: const Text('Explore Learning'),
+                              style: FilledButton.styleFrom(
+                                backgroundColor: NorieColors.cyan,
+                                foregroundColor: NorieColors.background,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 11,
+                                ),
+                                textStyle: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w900,
+                                ),
                               ),
                             ),
                           ),
                         ],
                       ),
                     ),
-                    SizedBox(
-                      width: 132,
-                      height: 170,
-                      child: Image.asset(
-                        NorieAssets.mascotCelebrating,
-                        fit: BoxFit.contain,
-                        alignment: Alignment.bottomCenter,
+                    NorieBob(
+                      child: SizedBox(
+                        width: 132,
+                        height: 170,
+                        child: Image.asset(
+                          NorieAssets.mascotCelebrating,
+                          fit: BoxFit.contain,
+                          alignment: Alignment.bottomCenter,
+                        ),
                       ),
                     ),
                   ],
@@ -589,98 +594,15 @@ class _StudyLabCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return _InfoCard(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: const _InfoCard(
-        icon: Icons.auto_awesome_rounded,
-        iconColor: NorieColors.cyan,
-        title: 'Norie AI Study Lab',
-        subtitle: 'Turn your notes and files into grounded practice sets.',
-        trailing: 'CREATE',
-      ),
+      icon: Icons.auto_awesome_rounded,
+      iconColor: NorieColors.cyan,
+      title: 'Norie AI Study Lab',
+      subtitle: 'Turn your notes and files into grounded practice sets.',
+      trailing: 'CREATE',
     );
   }
-}
-
-class _ContinueLearningCard extends StatelessWidget {
-  const _ContinueLearningCard({required this.onLearnTap});
-  final VoidCallback onLearnTap;
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-        animation: Listenable.merge(
-            [NorieLessonJourney.instance, NorieProgression.instance]),
-        builder: (context, _) {
-          final topic = NorieLessonJourney.instance.lastTopic;
-          final completed = topic != null &&
-              NorieProgression.instance.isTopicCompleted(topic.id);
-          final grade = topic == null
-              ? null
-              : NorieFoundationCurriculum.gradeLevels
-                  .where((grade) => grade.id == topic.gradeLevel)
-                  .firstOrNull;
-          return Container(
-            padding: const EdgeInsets.all(22),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(26),
-              gradient: const LinearGradient(colors: [
-                Color(0xFF103B88),
-                Color(0xFF182C73),
-                Color(0xFF351D6C)
-              ]),
-              border: Border.all(color: const Color(0xFF3374D9)),
-            ),
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(topic == null ? 'START LEARNING' : 'CONTINUE LEARNING',
-                  style: const TextStyle(
-                      fontSize: 11,
-                      letterSpacing: 1.6,
-                      color: Color(0xFFAED8FF),
-                      fontWeight: FontWeight.w700)),
-              const SizedBox(height: 10),
-              Text(topic?.title ?? 'Your first lesson awaits',
-                  style: const TextStyle(
-                      fontSize: 25, height: 1.1, fontWeight: FontWeight.w900)),
-              const SizedBox(height: 8),
-              Text(
-                  topic == null
-                      ? 'Choose a subject and grade to start learning offline.'
-                      : '${topic.subject} · ${grade?.label ?? topic.category}',
-                  style:
-                      const TextStyle(color: Color(0xFFD8E6FF), height: 1.4)),
-              if (topic != null) ...[
-                const SizedBox(height: 12),
-                Text(
-                    completed
-                        ? 'Lesson completed · Review anytime'
-                        : 'Reading saved · Practice to complete this lesson',
-                    style: const TextStyle(
-                        color: Color(0xFFD8E6FF), fontSize: 12)),
-              ],
-              const SizedBox(height: 18),
-              FilledButton.icon(
-                onPressed: topic == null
-                    ? onLearnTap
-                    : () => Navigator.of(context).push(MaterialPageRoute<void>(
-                        builder: (_) => NorieLessonScreen(topic: topic))),
-                icon: const Icon(Icons.play_arrow_rounded),
-                label: Text(topic == null
-                    ? 'Choose a lesson'
-                    : completed
-                        ? 'Review Lesson'
-                        : 'Resume Lesson'),
-                style: FilledButton.styleFrom(
-                    backgroundColor: NorieColors.cyan,
-                    foregroundColor: NorieColors.background,
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 18, vertical: 14)),
-              ),
-            ]),
-          );
-        },
-      );
 }
 
 class _DailyChallengeCard extends StatelessWidget {
@@ -691,18 +613,15 @@ class _DailyChallengeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final progression = NorieProgression.instance;
-    return InkWell(
+    return _InfoCard(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: _InfoCard(
-        icon: Icons.track_changes_rounded,
-        iconColor: NorieColors.magenta,
-        title: 'Daily Challenge',
-        subtitle: progression.dailyChallengeCompletedToday
-            ? 'Completed today · replay available in Challenge.'
-            : 'Solve 5 mixed questions and earn today’s bonus.',
-        trailing: progression.dailyChallengeCompletedToday ? 'DONE' : '+100 XP',
-      ),
+      icon: Icons.track_changes_rounded,
+      iconColor: NorieColors.magenta,
+      title: 'Daily Challenge',
+      subtitle: progression.dailyChallengeCompletedToday
+          ? 'Completed today · replay available in Challenge.'
+          : 'Solve 5 mixed questions and earn today’s bonus.',
+      trailing: progression.dailyChallengeCompletedToday ? 'DONE' : '+100 XP',
     );
   }
 }
@@ -717,20 +636,18 @@ class _LevelCard extends StatelessWidget {
       builder: (context, _) {
         final progression = NorieProgression.instance.snapshot;
 
-        return Container(
+        return NorieChunkyCard(
+          accent: NorieColors.violet,
           padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: NorieColors.surface,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: NorieColors.border),
-          ),
           child: Column(
             children: [
               Row(
                 children: [
-                  const Icon(
-                    Icons.workspace_premium_rounded,
+                  const NorieSticker(
+                    icon: Icons.workspace_premium_rounded,
                     color: NorieColors.orange,
+                    size: 40,
+                    wiggles: 0,
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -754,10 +671,10 @@ class _LevelCard extends StatelessWidget {
               const SizedBox(height: 12),
               LinearProgressIndicator(
                 value: progression.progress,
-                minHeight: 8,
+                minHeight: 12,
                 borderRadius: const BorderRadius.all(Radius.circular(99)),
                 color: NorieColors.violet,
-                backgroundColor: NorieColors.surfaceElevated,
+                backgroundColor: Colors.black.withValues(alpha: .3),
               ),
               if (!progression.isMaxLevel &&
                   progression.nextRankTitle != null &&
@@ -798,6 +715,7 @@ class _InfoCard extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.trailing,
+    this.onTap,
   });
 
   final IconData icon;
@@ -805,28 +723,24 @@ class _InfoCard extends StatelessWidget {
   final String title;
   final String subtitle;
   final String trailing;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        gradient: const LinearGradient(
-          colors: [Color(0xFF18203D), Color(0xFF351660)],
-        ),
-        border: Border.all(color: const Color(0xFF6636AA)),
-      ),
+    return NorieChunkyCard(
+      accent: iconColor,
+      onTap: onTap,
       child: Row(
         children: [
-          Icon(icon, color: iconColor, size: 34),
+          NorieSticker(icon: icon, color: iconColor, size: 48, wiggles: 1),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(title,
-                    style: const TextStyle(fontWeight: FontWeight.w800)),
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w900, fontSize: 15)),
                 const SizedBox(height: 3),
                 Text(
                   subtitle,
@@ -838,13 +752,8 @@ class _InfoCard extends StatelessWidget {
               ],
             ),
           ),
-          Text(
-            trailing,
-            style: const TextStyle(
-              color: NorieColors.orange,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
+          const SizedBox(width: 8),
+          NorieBadge(trailing, color: NorieColors.orange),
         ],
       ),
     );
