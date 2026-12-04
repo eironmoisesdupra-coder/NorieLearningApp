@@ -22,7 +22,7 @@ abstract final class NorieMotion {
       Color.lerp(color, Colors.black, amount)!;
 }
 
-/// Fades, lifts and pops a child in, staggered by [index].
+/// Fades and pops a child in from slightly smaller, staggered by [index].
 class NoriePopIn extends StatefulWidget {
   const NoriePopIn({super.key, required this.child, this.index = 0});
 
@@ -71,13 +71,11 @@ class _NoriePopInState extends State<NoriePopIn>
         child: widget.child,
         builder: (context, child) {
           final t = _t.value;
+          // Scale about the centre (no sliding), so a tap aimed at the
+          // middle of a card lands on it even mid-entrance.
           return Opacity(
             opacity: t.clamp(0.0, 1.0),
-            child: Transform.translate(
-              offset: Offset(0, 22 * (1 - t)),
-              child: Transform.scale(
-                  scale: .94 + .06 * t.clamp(0.0, 1.2), child: child),
-            ),
+            child: Transform.scale(scale: .94 + .06 * t, child: child),
           );
         },
       );

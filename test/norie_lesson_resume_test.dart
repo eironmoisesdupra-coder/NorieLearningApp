@@ -34,6 +34,9 @@ void main() {
             .autoStart,
         isFalse);
     await tester.scrollUntilVisible(find.text('Choose a lesson'), 250);
+    // Built is not the same as on screen: bring the button fully into view.
+    await tester.ensureVisible(find.text('Choose a lesson'));
+    await tester.pump();
     expect(find.text('72%'), findsNothing);
     await tester.tap(find.text('Choose a lesson'));
     expect(selected, 1);
@@ -67,6 +70,8 @@ void main() {
     await tester
         .pumpWidget(const MaterialApp(home: HomeScreen(embedded: true)));
     await tester.scrollUntilVisible(find.text('Resume Lesson'), 250);
+    await tester.ensureVisible(find.text('Resume Lesson'));
+    await tester.pump();
     expect(find.text(topic.title), findsOneWidget);
     await tester.tap(find.text('Resume Lesson'));
     // The lesson screen includes continuously animated mascot/background UI,

@@ -182,7 +182,7 @@ class _LearnScreenState extends State<LearnScreen> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                NoriePopIn(index: 1, child: _HubGrid(doors: _subjectDoors)),
+                _HubGrid(doors: _subjectDoors),
                 const SizedBox(height: 22),
                 const _SectionTitle(
                   title: 'Labs & study tools',
@@ -190,7 +190,7 @@ class _LearnScreenState extends State<LearnScreen> {
                       'Explore the body in 3D, or turn your own material into practice.',
                 ),
                 const SizedBox(height: 12),
-                NoriePopIn(index: 2, child: _HubGrid(doors: _toolDoors)),
+                _HubGrid(doors: _toolDoors),
               ],
             ),
           ))),
@@ -269,14 +269,14 @@ class _HubGrid extends StatelessWidget {
                     columns == 2 && i == doors.length - 1 && doors.length.isOdd
                         ? c.maxWidth
                         : width,
-                child: _wrapTarget(doors[i]),
+                child: _wrapTarget(doors[i], i),
               ),
           ],
         );
       });
 
-  Widget _wrapTarget(_HubDoor door) {
-    final tile = _HubTile(door: door);
+  Widget _wrapTarget(_HubDoor door, int index) {
+    final tile = NoriePopIn(index: index + 1, child: _HubTile(door: door));
     return door.tutorialId == null
         ? tile
         : NorieTutorialTarget(id: door.tutorialId!, child: tile);

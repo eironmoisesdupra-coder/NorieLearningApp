@@ -218,11 +218,11 @@ class _Shell extends StatelessWidget {
                   wiggles: 1),
               const SizedBox(width: 10),
               Flexible(
-                child: Text(eyebrow.toUpperCase(),
+                child: Text(eyebrow,
                     style: TextStyle(
                         color: accent,
-                        letterSpacing: 1.2,
-                        fontSize: 12,
+                        letterSpacing: .4,
+                        fontSize: 13,
                         fontWeight: FontWeight.w900)),
               ),
               if (badge != null) ...[
