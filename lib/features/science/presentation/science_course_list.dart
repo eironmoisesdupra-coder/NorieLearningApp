@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/progression/norie_progression.dart';
 import '../../../core/theme/norie_theme.dart';
 import '../domain/science_lesson.dart';
+import 'science_cheat_sheet.dart';
 import 'science_lesson_player.dart';
 
 /// Courses → units → lessons for one level of a Science field.
@@ -101,7 +102,9 @@ class _UnitCard extends StatelessWidget {
           Text(
               unit.available
                   ? '$done/${unit.lessons.length} lessons done'
-                  : 'Coming soon',
+                  : unit.planned.isEmpty
+                      ? 'Coming soon'
+                      : 'Coming soon · ${unit.planned.length} lessons planned',
               style: TextStyle(
                   fontSize: 12,
                   color: unit.available ? accent : NorieColors.textSecondary)),
@@ -145,7 +148,24 @@ class _UnitCard extends StatelessWidget {
                   ],
                 ),
               )
-            : Padding(padding: const EdgeInsets.all(12), child: header),
+            : unit.planned.isEmpty
+                ? Padding(padding: const EdgeInsets.all(12), child: header)
+                : Theme(
+                    data: Theme.of(context)
+                        .copyWith(dividerColor: Colors.transparent),
+                    child: ExpansionTile(
+                      key: PageStorageKey('planned:${unit.title}'),
+                      tilePadding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+                      childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                      iconColor: NorieColors.textSecondary,
+                      collapsedIconColor: NorieColors.textSecondary,
+                      title: header,
+                      children: [
+                        for (var i = 0; i < unit.planned.length; i++)
+                          _PlannedRow(index: i + 1, title: unit.planned[i]),
+                      ],
+                    ),
+                  ),
       ),
     );
   }
@@ -198,9 +218,49 @@ class _LessonRow extends StatelessWidget {
                 Text('${lesson.minutes} min',
                     style: const TextStyle(
                         color: NorieColors.textSecondary, fontSize: 12)),
+                if (lesson.cheatSheet != null)
+                  IconButton(
+                    tooltip: 'Cheat sheet: ${lesson.title}',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () =>
+                        showScienceCheatSheet(context, lesson, accent),
+                    icon: Icon(Icons.bookmark_rounded, color: accent, size: 20),
+                  ),
               ]),
             ),
           ),
         ),
+      );
+}
+
+class _PlannedRow extends StatelessWidget {
+  const _PlannedRow({required this.index, required this.title});
+
+  final int index;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.only(top: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: .02),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: NorieColors.border),
+        ),
+        child: Row(children: [
+          const Icon(Icons.lock_clock_rounded,
+              color: NorieColors.textSecondary, size: 20),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text('$index. $title',
+                style: const TextStyle(color: NorieColors.textSecondary)),
+          ),
+          const Text('Soon',
+              style: TextStyle(
+                  color: NorieColors.textSecondary,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800)),
+        ]),
       );
 }

@@ -141,6 +141,23 @@ class _ScienceTrackScreenState extends State<ScienceTrackScreen> {
                     ),
                 ]),
                 const SizedBox(height: 16),
+                if (t == ScienceTrack.chemistry && _level == 'College')
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 14),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: t.accent.withValues(alpha: .08),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: t.accent.withValues(alpha: .3)),
+                    ),
+                    child: Row(children: [
+                      Icon(Icons.workspace_premium_rounded, color: t.accent),
+                      const SizedBox(width: 10),
+                      const Expanded(
+                          child: Text(ChemistryCatalog.collegeNote,
+                              style: TextStyle(height: 1.35))),
+                    ]),
+                  ),
                 if (t == ScienceTrack.chemistry &&
                     ChemistryCatalog.forLevel(_level).isNotEmpty)
                   ScienceCourseList(

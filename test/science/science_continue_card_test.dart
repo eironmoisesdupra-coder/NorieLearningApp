@@ -115,6 +115,8 @@ void main() {
     expect(journey.scienceLesson?.lessonId, density.id);
     expect(journey.scienceLesson?.step, 0);
     expect(journey.scienceLesson?.steps, stepsOf(density));
+    await tester.tap(find.text(density.guess!.options.first));
+    await tester.pump();
     await tester.tap(find.text('Continue'));
     await tester.pump();
     expect(journey.scienceLesson?.step, 1);

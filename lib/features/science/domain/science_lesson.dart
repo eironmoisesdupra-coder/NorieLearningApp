@@ -1,8 +1,9 @@
 import 'numeric_answer.dart';
 
 /// A lesson in the Science curriculum, following the Norie lesson template:
-/// hook → goals → learn cards → worked example → your turn → common mistakes
-/// → recap → practice → mastery check.
+/// hook (with a guess) → goals → learn cards (with quick checks) → worked
+/// example → your turn → common mistakes → cheat sheet → practice → mastery
+/// check.
 class ScienceLesson {
   const ScienceLesson({
     required this.id,
@@ -17,6 +18,8 @@ class ScienceLesson {
     required this.recap,
     required this.practice,
     required this.mastery,
+    this.guess,
+    this.cheatSheet,
   });
 
   final String id;
@@ -32,18 +35,61 @@ class ScienceLesson {
   final List<PracticeItem> practice;
   final List<PracticeItem> mastery;
 
+  /// A quick, ungraded prediction on the hook screen.
+  final HookGuess? guess;
+
+  /// Formulas, tips and a fun fact shown before practice and from the lesson
+  /// list. [recap] is its summary.
+  final CheatSheet? cheatSheet;
+
   /// Mastery needs at least 80% on the mastery check.
   static bool isMastered(int correct, int total) =>
       total > 0 && correct * 5 >= total * 4;
 }
 
 class LearnCard {
-  const LearnCard(this.title, this.body, {this.visual});
+  const LearnCard(this.title, this.body, {this.visual, this.quickCheck});
   final String title;
   final String body;
 
   /// Key of a built-in illustration (see science_visuals.dart).
   final String? visual;
+
+  /// An optional tap-to-reveal question about this card.
+  final QuickCheck? quickCheck;
+}
+
+/// A one-line question with a tap-to-reveal answer. Not graded.
+class QuickCheck {
+  const QuickCheck(this.question, this.answer);
+  final String question;
+  final String answer;
+}
+
+/// "What's your guess?" on the hook screen. Every guess is fine: the reveal
+/// explains the answer, and nothing is scored.
+class HookGuess {
+  const HookGuess(this.question, this.options, this.reveal, {this.correct = 0});
+  final String question;
+  final List<String> options;
+  final int correct;
+  final String reveal;
+}
+
+/// The lesson on one screen: key formulas, tips and tricks, and a fun fact.
+class CheatSheet {
+  const CheatSheet({
+    required this.formulas,
+    required this.tips,
+    this.funFact,
+  });
+
+  /// Label and formula pairs, like ('Density', 'd = m ÷ V').
+  final List<(String, String)> formulas;
+
+  /// Shortcuts, memory tricks and exam tips.
+  final List<String> tips;
+  final String? funFact;
 }
 
 class WorkedExample {
@@ -89,10 +135,15 @@ class NumericItem extends PracticeItem {
 }
 
 class ScienceUnit {
-  const ScienceUnit(this.title, this.summary, {this.lessons = const []});
+  const ScienceUnit(this.title, this.summary,
+      {this.lessons = const [], this.planned = const []});
   final String title;
   final String summary;
   final List<ScienceLesson> lessons;
+
+  /// Titles of lessons that are planned but not written yet. They show as
+  /// locked "coming soon" placeholders.
+  final List<String> planned;
   bool get available => lessons.isNotEmpty;
 }
 
