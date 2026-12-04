@@ -6,6 +6,7 @@ import { AtlasState, isSelectionGesture, validPayload } from './state.mjs';
 import { FrameScheduler } from './render_scheduler.mjs';
 import { qualityPixelRatio } from './render_quality.mjs';
 import { RenderMetrics } from './render_metrics.mjs';
+import { loadModelBytes } from './model_cache.mjs';
 
 export class AtlasScene {
   constructor(canvas, catalog, emit) {
@@ -58,6 +59,7 @@ export class AtlasScene {
       this.scene.add(light);
     }
     this.loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    this.fetchModel = loadModelBytes;
     this.raycaster = new THREE.Raycaster();
     this.pointerCount = 0;
     this.onDown = event => {
@@ -145,7 +147,17 @@ export class AtlasScene {
     }
     this.updateVisibility();
     if (!wanted.size) { this.emit('error', { requestId, message: 'This reference has no modeled structures for the selected systems.' }); return; }
-    this.emit('loading', { requestId, completed: 0, total: wanted.size });
+    const pending = [...wanted].filter(id => !this.loaded.has(id)).map(id => this.assets.get(id));
+    const totalBytes = pending.reduce((sum, a) => sum + (a?.bytes ?? 0), 0);
+    let doneBytes = 0, lastEmit = 0, downloading = false, saving = false;
+    const progress = (completed, current = 0, force = false) => {
+      const now = performance.now();
+      if (!force && now - lastEmit < 120) return;
+      lastEmit = now;
+      this.emit('loading', { requestId, completed, total: wanted.size,
+        loadedBytes: Math.min(totalBytes, doneBytes + current), totalBytes, downloading, saving });
+    };
+    progress(0, 0, true);
     let completed = 0;
     for (const id of wanted) {
       if (this.disposed || !this.state.accepts(generation)) return;
@@ -153,7 +165,13 @@ export class AtlasScene {
         const asset = this.assets.get(id);
         if (!asset || !/^[\w-]+\.glb$/.test(asset.file)) throw Error('Invalid local anatomy asset');
         let gltf;
-        try { gltf = await this.loader.loadAsync(new URL(asset.file, location.href).href); }
+        try {
+          const { buffer } = await this.fetchModel(asset, { onProgress: received => progress(completed, received),
+            onDownload: cacheable => { downloading = true; saving = cacheable; progress(completed, 0, true); } });
+          if (this.disposed || !this.state.accepts(generation)) return;
+          gltf = await this.loader.parseAsync(buffer, new URL('.', location.href).href);
+          doneBytes += asset.bytes ?? 0;
+        }
         catch (error) { if (!this.state.accepts(generation) || this.disposed) return; throw error; }
         if (this.disposed || !this.state.accepts(generation)) { this.release(gltf.scene); return; }
         const originalMaterials = new Set();
@@ -174,7 +192,7 @@ export class AtlasScene {
         this.scene.add(gltf.scene);
         this.scheduler?.invalidate();
       }
-      this.emit('loading', { requestId, completed: ++completed, total: wanted.size });
+      progress(++completed, 0, true);
     }
     if (this.disposed || !this.state.accepts(generation)) return;
     this.updateVisibility();

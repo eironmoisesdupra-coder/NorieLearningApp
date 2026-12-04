@@ -7,15 +7,29 @@ const origin = 'https://example.test';
 const base = `${origin}/NorieLearningApp/`;
 const source = readFileSync(new URL('../branding/web/norie-sw.js', import.meta.url), 'utf8');
 
-function worker({failAsset = '', windowCount = 1, waiting = false} = {}) {
+const sha = 'ab'.repeat(32);
+const modelUrl = `${base}assets/assets/anatomy/female-reproductive.glb?v=${sha.slice(0, 16)}`;
+
+function worker({failAsset = '', windowCount = 1, waiting = false, store = new Map(), catalogSha = sha, requests = [], extras = []} = {}) {
   const handlers = new Map();
-  const entries = new Map();
   let online = true;
   const key = request => new URL(typeof request === 'string' ? request : request.url, base).href;
-  const cache = {
-    put: async (request, response) => entries.set(key(request), response.clone()),
-    match: async request => entries.get(key(request))?.clone(),
+  const open = name => {
+    if (!store.has(name)) store.set(name, new Map());
+    const entries = store.get(name);
+    return {
+      put: async (request, response) => entries.set(key(request), response.clone()),
+      match: async request => entries.get(key(request))?.clone(),
+      keys: async () => [...entries.keys()].map(url => ({url})),
+      delete: async request => entries.delete(key(request)),
+    };
   };
+  const cacheName = 'norie-offline-__NORIE_BUILD_SHA__';
+  const entries = new Proxy(new Map(), {get: (_, prop) => {
+    const map = store.get(cacheName) ?? new Map();
+    const value = map[prop];
+    return typeof value === 'function' ? value.bind(map) : value;
+  }});
   let skipped = 0;
   const deleted = [];
   const clients = Array.from({length: windowCount}, (_, index) => ({id: `client-${index}`, url: base, postMessage() {}}));
@@ -26,13 +40,15 @@ function worker({failAsset = '', windowCount = 1, waiting = false} = {}) {
     skipWaiting: async () => {skipped++;},
     addEventListener: (name, handler) => handlers.set(name, handler),
   };
-  vm.runInNewContext(source, {
+  const code = source.replace('/*__NORIE_EXTRA_ASSETS__*/', extras.map(path => JSON.stringify(path)).join(',\n'));
+  vm.runInNewContext(code, {
     self, URL, Request, console,
-    caches: {open: async () => cache, keys: async () => ['norie-offline-old', 'norie-offline-__NORIE_BUILD_SHA__'], delete: async name => {deleted.push(name); return true;}},
+    caches: {open: async name => open(name), keys: async () => ['norie-offline-old', cacheName], delete: async name => {deleted.push(name); return true;}},
     fetch: async request => {
+      requests.push(key(request));
       if (!online) throw new Error('offline');
-      if (key(request).endsWith(failAsset) && failAsset) return new Response('missing', {status: 404});
-      if (key(request).endsWith('atlas-catalog.json')) return new Response(JSON.stringify({schemaVersion: 1, assets: [{file: 'female-reproductive.glb'}]}));
+      if (key(request).includes(failAsset) && failAsset) return new Response('missing', {status: 404});
+      if (key(request).endsWith('atlas-catalog.json')) return new Response(JSON.stringify({schemaVersion: 1, assets: [{file: 'female-reproductive.glb', sha256: catalogSha}]}));
       return new Response(`asset:${key(request)}`, {status: 200});
     },
   });
@@ -63,10 +79,39 @@ test('detailed atlas models are mandatory before offline installation succeeds',
   const app = worker();
   await app.install();
   app.goOffline();
-  const response = await app.fetch(new Request(`${base}assets/assets/anatomy/female-reproductive.glb`));
+  const response = await app.fetch(new Request(modelUrl));
   assert.equal(response.status, 200);
   const broken = worker({failAsset: 'female-reproductive.glb'});
   await assert.rejects(broken.install(), /Offline prerequisite failed/);
+});
+
+test('an app update does not download unchanged anatomy models again', async () => {
+  const store = new Map();
+  await worker({store}).install();
+  const requests = [];
+  await worker({store, requests}).install();
+  assert.equal(requests.some(url => url.includes('.glb?v=')), false);
+  const changed = [];
+  await worker({store, requests: changed, catalogSha: 'cd'.repeat(32)}).install();
+  assert.equal(changed.filter(url => url.includes('female-reproductive.glb?v=')).length, 1);
+});
+
+test('the deploy asset list never downloads atlas models a second time', async () => {
+  const requests = [];
+  await worker({requests, extras: ['./assets/assets/anatomy/female-reproductive.glb', './assets/assets/fonts/extra.ttf']}).install();
+  assert.equal(requests.filter(url => url.includes('female-reproductive.glb')).length, 1);
+  assert.equal(requests.some(url => url.endsWith('fonts/extra.ttf')), true);
+});
+
+test('models the current build no longer uses are removed once the new client runs', async () => {
+  const store = new Map();
+  await worker({store}).install();
+  const updated = worker({store, catalogSha: 'cd'.repeat(32)});
+  await updated.install();
+  assert.equal(store.get('norie-anatomy-models-v1').size, 2);
+  await updated.message({type: 'NORIE_CLIENT_READY', build: '__NORIE_BUILD_SHA__'});
+  assert.deepEqual([...store.get('norie-anatomy-models-v1').keys()],
+    [`${base}assets/assets/anatomy/female-reproductive.glb?v=${'cd'.repeat(8)}`]);
 });
 
 test('organ atlas is cached before the learner opens Anatomy Lab', async () => {

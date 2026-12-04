@@ -5,6 +5,14 @@ const params = new URLSearchParams(location.search);
 const session = params.get('session') ?? '';
 const parentOrigin = params.get('parentOrigin') ?? location.origin;
 const status = document.getElementById('status');
+const bar = document.getElementById('bar');
+const mb = bytes => `${(bytes / 1e6).toFixed(bytes < 1e7 ? 1 : 0)} MB`;
+// Text changes only per model, so screen readers are not flooded; the bar shows the percent.
+function loadingText({ completed = 0, total = 0, totalBytes = 0, downloading = false, saving = false } = {}) {
+  const part = total > 1 ? ` (part ${Math.min(completed + 1, total)} of ${total})` : '';
+  if (!downloading || !(totalBytes > 0)) return `Opening 3D model${part}…`;
+  return `Downloading 3D model · ${mb(totalBytes)}${part}.${saving ? ' Saved for offline after this.' : ''}`;
+}
 let atlas;
 let closed = false;
 const catalogRequest = new AbortController();
@@ -13,10 +21,15 @@ function emit(type, payload = {}) {
   const message = { version: 1, session, type, payload };
   if (type === 'loading') {
     status.hidden = false;
-    status.textContent = `Loading anatomy ${payload.completed}/${payload.total}…`;
+    const text = loadingText(payload);
+    if (status.textContent !== text) status.textContent = text;
+    const percent = payload.totalBytes > 0 ? Math.round(100 * payload.loadedBytes / payload.totalBytes) : 0;
+    bar.hidden = !(payload.downloading && payload.totalBytes > 0);
+    bar.setAttribute('aria-valuenow', String(percent));
+    bar.firstElementChild.style.width = `${percent}%`;
   }
-  if (type === 'loaded') status.hidden = true;
-  if (type === 'error') { status.hidden = false; status.textContent = payload.message; }
+  if (type === 'loaded') { status.hidden = true; bar.hidden = true; }
+  if (type === 'error') { status.hidden = false; bar.hidden = true; status.textContent = payload.message; }
   if (window.NorieAtlas?.postMessage) window.NorieAtlas.postMessage(JSON.stringify(message));
   else if (parent !== window) parent.postMessage(JSON.stringify(message), parentOrigin);
   window.dispatchEvent(new CustomEvent('atlas-event', { detail: message }));
