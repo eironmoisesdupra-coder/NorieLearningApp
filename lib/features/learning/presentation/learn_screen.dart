@@ -7,18 +7,13 @@ import '../../../core/progression/norie_progression.dart';
 import '../../../core/theme/norie_theme.dart';
 import '../../../core/widgets/norie_fun.dart';
 import '../../common/presentation/coming_soon_screen.dart';
-import '../../content/presentation/norie_grade_select_screen.dart';
-import '../../content/presentation/norie_subject_world_map.dart';
 import '../../navigation/presentation/norie_drawer.dart';
 import '../../progress/presentation/progress_screen.dart';
 import '../../study/presentation/study_generator_screen.dart';
 import '../../study/presentation/study_hub_screen.dart';
-import '../../classroom/presentation/norie_classroom_hub_screen.dart';
-import '../../seasonal/presentation/norie_seasonal_hub_screen.dart';
 import 'anatomy_lab_placeholder_screen.dart';
 import 'learn_continue_card.dart';
 import 'science_tracks.dart';
-import '../../../core/product/norie_product_focus.dart';
 
 class LearnScreen extends StatefulWidget {
   const LearnScreen({
@@ -40,11 +35,6 @@ class _LearnScreenState extends State<LearnScreen> {
   void _push(Widget screen) => Navigator.of(context)
       .push(MaterialPageRoute<void>(builder: (_) => screen));
 
-  void _openSubject(String subject, IconData icon, Color accent) {
-    NorieProgression.instance.recordSubjectExplored(subject);
-    _push(NorieGradeSelectScreen(subject: subject, icon: icon, accent: accent));
-  }
-
   void _openScienceHub() {
     NorieProgression.instance.recordSubjectExplored('Science');
     _push(const ScienceHubScreen());
@@ -59,56 +49,8 @@ class _LearnScreenState extends State<LearnScreen> {
   }
 
   List<_HubDoor> get _subjectDoors => [
-        if (NorieProductFocus.showsSubject('Mathematics'))
-          _HubDoor(
-              'Mathematics',
-              'Grades 1 to College',
-              Icons.calculate_rounded,
-              NorieColors.primary,
-              () => _openSubject(
-                  'Mathematics', Icons.calculate_rounded, NorieColors.primary)),
-        _HubDoor(
-            'Science',
-            NorieProductFocus.scienceOnly
-                ? 'Physics · Chemistry · Biology · Earth & Space'
-                : 'Chemistry | Biology | Physics | Earth Science',
-            Icons.science_rounded,
-            NorieColors.green,
-            NorieProductFocus.scienceOnly
-                ? _openScienceHub
-                : () => _openSubject(
-                    'Science', Icons.science_rounded, NorieColors.green)),
-        if (NorieProductFocus.showsSubject('English'))
-          _HubDoor(
-              'English',
-              'Grades 1 to College',
-              Icons.menu_book_rounded,
-              NorieColors.orange,
-              () => _openSubject(
-                  'English', Icons.menu_book_rounded, NorieColors.orange)),
-        if (NorieProductFocus.showsSubject('Filipino'))
-          _HubDoor(
-              'Filipino',
-              'Grade 1 pilot',
-              Icons.translate_rounded,
-              NorieColors.violet,
-              () => _openSubject(
-                  'Filipino', Icons.translate_rounded, NorieColors.violet)),
-        if (NorieProductFocus.showsSubject('Araling Panlipunan'))
-          _HubDoor(
-              'Araling Panlipunan',
-              'Grade 1 pilot',
-              Icons.public_rounded,
-              NorieColors.cyan,
-              () => _openSubject('Araling Panlipunan', Icons.public_rounded,
-                  NorieColors.cyan)),
-        if (NorieProductFocus.showsSubjectWorldMap)
-          _HubDoor(
-              'Subject World Map',
-              'Five islands · pick a grade',
-              Icons.map_rounded,
-              NorieColors.cyan,
-              () => _push(const NorieSubjectWorldMap())),
+        _HubDoor('Science', 'Physics · Chemistry · Biology · Earth & Space',
+            Icons.science_rounded, NorieColors.green, _openScienceHub),
       ];
 
   List<_HubDoor> get _toolDoors => [
@@ -127,20 +69,6 @@ class _LearnScreenState extends State<LearnScreen> {
             Icons.library_books_rounded,
             NorieColors.magenta,
             () => _push(const StudyHubScreen())),
-        if (NorieProductFocus.showsClassroom)
-          _HubDoor(
-              'Classroom',
-              'Build, share and complete assignments offline',
-              Icons.school_rounded,
-              NorieColors.cyan,
-              () => _push(const NorieClassroomHubScreen())),
-        if (NorieProductFocus.showsSeasonal)
-          _HubDoor(
-              'Seasonal Learning',
-              'Optional missions and keepsakes',
-              Icons.celebration_outlined,
-              NorieColors.violet,
-              () => _push(const NorieSeasonalHubScreen())),
       ];
 
   @override
@@ -173,12 +101,8 @@ class _LearnScreenState extends State<LearnScreen> {
                   id: 'learn.subjects',
                   child: _SectionTitle(
                     key: _subjectsKey,
-                    title: NorieProductFocus.scienceOnly
-                        ? 'Your subject'
-                        : 'Subjects',
-                    subtitle: NorieProductFocus.scienceOnly
-                        ? 'Grade 11 STEM to college. Works offline.'
-                        : 'Choose a subject and grade. Lessons work offline.',
+                    title: 'Your subject',
+                    subtitle: 'Grade 11 STEM to college. Works offline.',
                   ),
                 ),
                 const SizedBox(height: 12),

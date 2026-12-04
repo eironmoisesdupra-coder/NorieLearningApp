@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../learning/presentation/science_tracks.dart';
+
 import '../../../core/account/norie_account_service.dart';
 import '../../../core/audio/norie_reward_sound.dart';
 import '../../../core/cloud/norie_cloud_sync.dart';
@@ -13,7 +15,6 @@ import '../../profile/presentation/norie_appearance_studio.dart';
 import '../domain/norie_shop_models.dart';
 import 'norie_shop_activity.dart';
 import 'norie_commerce_art.dart';
-import '../../content/presentation/norie_subject_world_map.dart';
 
 class NorieShopPlaceholderScreen extends StatefulWidget {
   const NorieShopPlaceholderScreen({super.key});
@@ -238,7 +239,7 @@ class _NorieShopState extends State<NorieShopPlaceholderScreen> {
             ));
     if (explore == true && mounted && current()) {
       await Navigator.of(context).push(MaterialPageRoute<void>(
-          builder: (_) => const NorieSubjectWorldMap()));
+          builder: (_) => const ScienceHubScreen()));
     }
   }
 

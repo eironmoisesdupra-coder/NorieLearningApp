@@ -8,7 +8,7 @@ import 'package:fsrs/fsrs.dart' as fsrs;
 
 import '../domain/norie_study_models.dart';
 import '../domain/study_source_review.dart';
-import '../../curriculum/domain/curriculum_fingerprint.dart';
+import '../../../core/integrity/curriculum_fingerprint.dart';
 
 /// Each account has its own private cache and durable upload queue.
 class NorieStudyOfflineStore {

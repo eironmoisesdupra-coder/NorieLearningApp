@@ -17,18 +17,14 @@ void main() {
             child: child!),
         home: const NorieSetupScreen()));
     expect(find.text('Preview configuration'), findsOneWidget);
-    for (final title in [
-      'Offline Classroom',
-      'Cloud Classroom',
-      'Paid memberships',
-      'Store release'
-    ]) {
+    for (final title in ['Paid memberships', 'Store release', 'Lessons']) {
       await tester.scrollUntilVisible(find.text(title), 180,
           scrollable: find.byType(Scrollable).first);
       expect(tester.takeException(), isNull);
     }
     expect(find.textContaining('Not certified'), findsOneWidget);
     expect(find.byType(TextField), findsNothing);
+    expect(find.textContaining('Classroom'), findsNothing);
     expect(find.text('Activate payments'), findsNothing);
   });
 }

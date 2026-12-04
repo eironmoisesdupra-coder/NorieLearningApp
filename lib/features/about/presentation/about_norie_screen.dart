@@ -74,7 +74,7 @@ class AboutNorieScreen extends StatelessWidget {
       Icons.toll_rounded,
       Color(0xFFEC4899),
       'Norie Credits',
-      'Credits are a separate balance from XP, used for extras inside the app.'
+      'Credits are a separate balance from XP. You earn them the first time you finish a lesson, with a bonus for a perfect lesson.'
     ),
   ];
 

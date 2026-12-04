@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:norie_learning/core/product/norie_product_focus.dart';
 import 'package:norie_learning/core/progression/norie_lesson_journey.dart';
 import 'package:norie_learning/core/progression/norie_progression.dart';
 import 'package:norie_learning/core/theme/norie_theme.dart';
-import 'package:norie_learning/features/content/data/norie_foundation_curriculum.dart';
 import 'package:norie_learning/features/learning/presentation/learn_continue_card.dart';
 import 'package:norie_learning/features/science/data/chemistry1_measurement.dart';
 import 'package:norie_learning/features/science/data/chemistry_catalog.dart';
@@ -90,8 +88,7 @@ void main() {
       await journey.reset();
       journey.openScienceLesson(density.id, step: 2, steps: 20);
       expect(journey.scienceIsNewest, isTrue);
-      final topic = NorieFoundationCurriculum.topicsFor('Science', 'g1').first;
-      journey.openTopic(topic.id);
+      journey.openTopic('science.g1.retired-sample');
       expect(journey.scienceIsNewest, isFalse);
       expect(journey.scienceLesson?.step, 2);
       await journey.flush();
@@ -208,37 +205,11 @@ void main() {
     expect(ChemistryCatalog.locate(last.id)!.next, isNull);
   });
 
-  testWidgets('store build hides the old reading bookmark', (tester) async {
-    final topic = NorieFoundationCurriculum.topicsFor('Science', 'g1').first;
-    await seed(tester, {'last_topic_id': topic.id});
+  testWidgets('an old reading bookmark is never shown', (tester) async {
+    await seed(tester, {'last_topic_id': 'science.g1.retired-sample'});
     await showCard(tester);
-    expect(find.text(topic.title), findsNothing);
     expect(find.text('Your first lesson awaits'), findsOneWidget);
     expect(
         find.text('Start with ${density.title} · Chemistry 1'), findsOneWidget);
-  }, skip: !NorieProductFocus.scienceOnly);
-
-  testWidgets('full build shows whichever lesson was opened last',
-      (tester) async {
-    final topic = NorieFoundationCurriculum.topicsFor('Science', 'g1').first;
-    await seed(tester, {
-      'last_topic_id': topic.id,
-      'science': {
-        'lesson_id': density.id,
-        'step': 2,
-        'steps': stepsOf(density)
-      },
-      'science_newest': false,
-    });
-    await showCard(tester);
-    expect(find.text(topic.title), findsOneWidget);
-    await tester.runAsync(() {
-      NorieLessonJourney.instance
-          .openScienceLesson(density.id, step: 2, steps: stepsOf(density));
-      return NorieLessonJourney.instance.flush();
-    });
-    await tester.pump();
-    expect(find.text(density.title), findsOneWidget);
-    await drain(tester);
-  }, skip: NorieProductFocus.scienceOnly);
+  });
 }

@@ -1,5 +1,5 @@
 import 'dart:convert';
-import '../../../curriculum/domain/curriculum_fingerprint.dart';
+import '../../../../core/integrity/curriculum_fingerprint.dart';
 import '../norie_study_models.dart';
 import 'math_question_evidence.dart';
 

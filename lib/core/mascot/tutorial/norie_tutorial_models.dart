@@ -97,7 +97,7 @@ abstract final class NorieTutorialCatalog {
         targetId: 'learn.subjects',
         mascotState: NorieMascotState.guiding,
         message:
-            'Continue where you left off at the top, or open a subject and choose a grade or topic. Grade pathways lead to lesson lists; topic hubs can also lead to activities such as Atomic Structure. Read the topic description before starting. A preview or coming-soon label means that area is not a finished lesson.',
+            'Continue where you left off at the top, or open Science and pick a field and level. Units list their lessons; a locked or coming-soon label means that lesson is not written yet.',
         preferredPosition: NorieTutorialPosition.top,
       ),
       NorieTutorialStep(
@@ -282,7 +282,7 @@ abstract final class NorieTutorialCatalog {
         id: 'start-first-session',
         title: 'Your first study session',
         message:
-            'Choose Learn, select a subject and grade or topic, read a lesson, then choose practice. Answer and check each question, read the explanations, and finish at results. Afterwards, open Progress to see recorded learning and find weak topics to review.'),
+            'Choose Learn, open Science, pick a field and your level, then start a lesson. Work through its cards, check the cheat sheet, then answer the practice and mastery questions. Afterwards, open Progress to see recorded learning and find weak topics to review.'),
     NorieTutorialStep(
         id: 'start-guest',
         title: 'Local learning and accounts',
@@ -298,17 +298,17 @@ abstract final class NorieTutorialCatalog {
             id: 'lesson-read',
             title: 'Work through a lesson',
             message:
-                'Open a lesson from its subject or grade list. Read the objectives, explanation, examples, and key concept. Scroll to reach the rest of the lesson. Where a guided question has Reveal answer, try it yourself first and then compare your reasoning.'),
+                'Open Learn > Science, pick a field and level, then a lesson. Make a quick guess, read the short cards, and tap Think, then reveal on quick checks. Step through the worked example before trying Your turn; hints are there if you need them.'),
         NorieTutorialStep(
             id: 'lesson-practice',
-            title: 'Choose practice and mastery',
+            title: 'Cheat sheet, practice and mastery',
             message:
-                'At the end, use Choose practice mode and pick an available activity. Practice builds recall; mastery activities check what you can answer independently. Available formats depend on the lesson and grade. A disabled practice button can mean that topic has no questions yet.'),
+                'Before the quiz, the cheat sheet sums up the lesson with key formulas and tips. Practice builds recall; the mastery check shows what you can do on your own. Score at least 80% on the mastery check to master the lesson.'),
         NorieTutorialStep(
-            id: 'lesson-atomic',
-            title: 'Atomic Structure and interactive activities',
+            id: 'lesson-review',
+            title: 'Review anytime',
             message:
-                'The Science/Chemistry path includes Atomic Structure lessons, quizzes, and the atom challenge. Read the activity prompt and use the supplied controls before submitting. Different activities ask for different actions; do not assume every illustrated scene is an interactive control. Return to the lesson when you need the underlying concept.'),
+                'Open a lesson\'s cheat sheet from the bookmark button in the lesson list without replaying it. Continue Learning on Home and Learn takes you back to the screen where you stopped.'),
       ]);
 
   static const library = NorieTutorialDefinition(
@@ -403,7 +403,7 @@ abstract final class NorieTutorialCatalog {
             id: 'progress-weak',
             title: 'Review weak topics',
             message:
-                'Open Mastery & Weak Topics from the menu or the available Progress action. Compare tracked, mastered, and weak topics, then choose a topic to review. Work through the review questions and explanations to address the gap rather than only repeating your strongest subject.'),
+                'Open Mastery & Weak Topics from the menu or the available Progress action. Compare tracked, mastered, and weak topics, then choose a topic to review. Reopen that unit’s lessons and cheat sheets to address the gap rather than only repeating your strongest topic.'),
         NorieTutorialStep(
             id: 'progress-streak',
             title: 'Streaks and unfinished pages',
@@ -579,8 +579,7 @@ abstract final class NorieTutorialCatalog {
       switch (_destination(chapter)) {
         NorieTutorialDestination.home => 'Home',
         NorieTutorialDestination.learn => 'Learn > Subjects',
-        NorieTutorialDestination.lesson =>
-          'Learn > Science > Chemistry > Atomic Structure',
+        NorieTutorialDestination.lesson => 'Learn > Science > Chemistry',
         NorieTutorialDestination.aiStudy => 'Learn > Create with Norie AI',
         NorieTutorialDestination.library =>
           'Learn > Saved Study Sets > ${chapter.title}',

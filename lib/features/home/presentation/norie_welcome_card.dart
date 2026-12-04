@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../../core/product/norie_product_focus.dart';
 import '../../../core/theme/norie_theme.dart';
 import '../../../core/widgets/norie_fun.dart';
 
@@ -38,17 +37,11 @@ class _NorieWelcomeCardState extends State<NorieWelcomeCard> {
     await prefs.setBool(NorieWelcomeCard.dismissedKey, true);
   }
 
-  static const _steps = NorieProductFocus.scienceOnly
-      ? [
-          (Icons.science_rounded, 'Pick a Science field'),
-          (Icons.school_rounded, 'Choose Grade 11, Grade 12 or College'),
-          (Icons.play_arrow_rounded, 'Start a lesson, then try its practice'),
-        ]
-      : [
-          (Icons.menu_book_rounded, 'Choose a subject'),
-          (Icons.school_rounded, 'Pick your grade'),
-          (Icons.play_arrow_rounded, 'Open a lesson, then try its practice'),
-        ];
+  static const _steps = [
+    (Icons.science_rounded, 'Pick a Science field'),
+    (Icons.school_rounded, 'Choose Grade 11, Grade 12 or College'),
+    (Icons.play_arrow_rounded, 'Start a lesson, then try its practice'),
+  ];
 
   @override
   Widget build(BuildContext context) {

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../core/account/norie_account_service.dart';
+import 'norie_account_service.dart';
 
 /// A generation guard remains invalid after A -> B -> A account switches.
 mixin CurriculumSessionGuard<T extends StatefulWidget> on State<T> {

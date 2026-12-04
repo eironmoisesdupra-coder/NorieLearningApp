@@ -1,22 +1,16 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/account/norie_account_service.dart';
-import '../../../core/product/norie_product_focus.dart';
 import '../../../core/progression/norie_lesson_journey.dart';
 import '../../../core/progression/norie_progression.dart';
 import '../../../core/theme/norie_theme.dart';
 import '../../../core/widgets/norie_fun.dart';
-import '../../content/data/norie_foundation_curriculum.dart';
-import '../../content/presentation/norie_lesson_screen.dart';
 import '../../science/data/chemistry_catalog.dart';
 import '../../science/presentation/science_lesson_player.dart';
 import 'science_tracks.dart';
 
-/// Shows the lesson the learner opened most recently.
-///
-/// Science lessons come first: the store build only offers the new Science
-/// lessons, so an old reading bookmark is not shown there. Reading bookmarks
-/// stay separate from mastery and assessment completion.
+/// Shows the Science lesson the learner opened most recently, or the first
+/// lesson for a new learner.
 class LearnContinueCard extends StatelessWidget {
   const LearnContinueCard({super.key, required this.onChooseSubject});
 
@@ -34,15 +28,8 @@ class LearnContinueCard extends StatelessWidget {
           final saved = journey.scienceLesson;
           final place =
               saved == null ? null : ChemistryCatalog.locate(saved.lessonId);
-          final legacyAllowed = !NorieProductFocus.scienceOnly;
-          if (place != null &&
-              (journey.scienceIsNewest ||
-                  !legacyAllowed ||
-                  journey.lastTopic == null)) {
+          if (place != null) {
             return _ScienceContinue(bookmark: saved!, place: place);
-          }
-          if (legacyAllowed && journey.lastTopic != null) {
-            return const _ReadingContinue();
           }
           return _FirstLesson(onChooseSubject: onChooseSubject);
         },
@@ -56,15 +43,13 @@ class _FirstLesson extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final first = NorieProductFocus.scienceOnly
-        ? ChemistryCatalog.allLessons.firstOrNull
-        : null;
+    final first = ChemistryCatalog.allLessons.firstOrNull;
     final place = first == null ? null : ChemistryCatalog.locate(first.id);
     return _Shell(
       accent: NorieColors.cyan,
       title: 'Your first lesson awaits',
       subtitle: place == null
-          ? 'Choose a subject and grade to start learning offline.'
+          ? 'Open Science to choose a lesson. Lessons work offline.'
           : 'Start with ${place.lesson.title} · ${place.course.title}',
       primaryLabel: place == null ? 'Choose a lesson' : 'Start lesson',
       onPrimary: place == null
@@ -138,34 +123,6 @@ void _openScience(BuildContext context, ScienceLessonPlace place,
           accent: ScienceTrack.chemistry.accent,
           category: 'Chemistry',
           resume: resume)));
-}
-
-class _ReadingContinue extends StatelessWidget {
-  const _ReadingContinue();
-
-  @override
-  Widget build(BuildContext context) {
-    final journey = NorieLessonJourney.instance;
-    final topic = journey.lastTopic!;
-    final owner = journey.ownershipRevision;
-    final guard = NorieAccountService.instance.captureLearnerGuard();
-    final completed = NorieProgression.instance.isTopicCompleted(topic.id);
-    final grade = NorieFoundationCurriculum.gradeLevels
-        .where((g) => g.id == topic.gradeLevel)
-        .firstOrNull;
-    return _Shell(
-      accent: NorieColors.cyan,
-      title: topic.title,
-      subtitle:
-          '${topic.subject} / ${grade?.label ?? topic.category}\n${completed ? 'Lesson completed. Review anytime.' : 'Reading saved. Complete the lesson practice to record completion.'}',
-      primaryLabel: completed ? 'Review Lesson' : 'Resume Lesson',
-      onPrimary: () {
-        if (!guard() || owner != journey.ownershipRevision) return;
-        Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => NorieLessonScreen(topic: topic)));
-      },
-    );
-  }
 }
 
 class _Shell extends StatelessWidget {

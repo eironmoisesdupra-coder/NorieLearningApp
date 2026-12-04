@@ -4,9 +4,6 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../features/content/data/norie_content_catalog.dart';
-import '../../features/content/data/norie_foundation_curriculum.dart';
-import '../../features/content/domain/norie_content_models.dart';
 
 /// Where the learner stopped in a step-by-step Science lesson.
 @immutable
@@ -28,7 +25,11 @@ class ScienceLessonBookmark {
       {'lesson_id': lessonId, 'step': step, 'steps': steps};
 }
 
-/// Reading bookmarks, deliberately separate from assessment completion and XP.
+/// Lesson bookmarks, deliberately separate from assessment completion and XP.
+///
+/// The reading-lesson fields (`last_topic_id`, offsets) belong to the retired
+/// Grade 1–12 curriculum. They are still validated and carried in backups so
+/// older saves load, but nothing in the app reads them any more.
 class NorieLessonJourney extends ChangeNotifier {
   NorieLessonJourney._();
   static final instance = NorieLessonJourney._();
@@ -55,7 +56,6 @@ class NorieLessonJourney extends ChangeNotifier {
   }
 
   String? get lastTopicId => _lastTopicId;
-  NorieTopicContent? get lastTopic => resolveTopic(_lastTopicId);
 
   /// The Science lesson opened most recently, if any.
   ScienceLessonBookmark? get scienceLesson => _science;
@@ -78,22 +78,6 @@ class NorieLessonJourney extends ChangeNotifier {
     _mapOffsets[mapId] = offset;
     _dirty = true;
     await flush();
-  }
-
-  static NorieTopicContent? resolveTopic(String? id) {
-    if (id == null) return null;
-    for (final subject in NorieFoundationCurriculum.supportedSubjects) {
-      for (final grade
-          in NorieFoundationCurriculum.availableGradeLevels(subject)) {
-        for (final topic
-            in NorieFoundationCurriculum.topicsFor(subject, grade.id)) {
-          if (topic.id == id && topic.available) return topic;
-        }
-      }
-    }
-    final legacy = NorieFoundationCurriculum.historicalTopicById(id) ??
-        NorieContentCatalog.topicById(id);
-    return legacy?.available == true ? legacy : null;
   }
 
   Future<void> load() async {

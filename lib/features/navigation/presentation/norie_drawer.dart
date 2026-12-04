@@ -4,7 +4,6 @@ import '../../about/presentation/about_norie_screen.dart';
 import '../../../core/account/norie_account_service.dart';
 import '../../../core/release/norie_app_progress_screen.dart';
 import '../../../core/release/norie_setup_screen.dart';
-import '../../curriculum/presentation/norie_curriculum_library_screen.dart';
 import '../../../core/mascot/norie_mascot_scope.dart';
 import '../../../core/mascot/tutorial/norie_tutorial_models.dart';
 import '../../../core/audio/norie_audio_settings_screen.dart';
@@ -16,13 +15,11 @@ import '../../challenge/presentation/challenge_screen.dart';
 import '../../commerce/presentation/norie_shop_placeholder_screen.dart';
 import '../../commerce/presentation/subscription_placeholder_screen.dart';
 import '../../common/presentation/coming_soon_screen.dart';
-import '../../learning/presentation/atomic_structure_lesson_screen.dart';
-import '../../learning/presentation/chemistry_screen.dart';
 import '../../learning/presentation/learn_screen.dart';
+import '../../learning/presentation/science_tracks.dart';
 import '../../profile/presentation/profile_screen.dart';
 import '../../progress/presentation/progress_screen.dart';
 import '../../progress/presentation/weak_topics_screen.dart';
-import '../../content/presentation/norie_review_quest_screen.dart';
 import '../../leaderboards/presentation/norie_leaderboards_screen.dart';
 import '../../../core/product/norie_product_focus.dart';
 
@@ -84,21 +81,9 @@ class NorieDrawer extends StatelessWidget {
                       icon: Icons.route_rounded,
                       label: 'My Learning Path',
                       color: NorieColors.green,
-                      onTap: () => _open(context, const ChemistryScreen()),
+                      onTap: () => _open(context, const ScienceHubScreen()),
                     ),
                     const SizedBox(height: 14),
-                    _MenuItem(
-                      icon: Icons.library_books_rounded,
-                      label: 'Curriculum workspace',
-                      color: NorieColors.cyan,
-                      onTap: () => _open(
-                          context,
-                          Builder(
-                              builder: (_) => NorieCurriculumLibraryScreen(
-                                  ownerId:
-                                      NorieAccountService.instance.user?.id ??
-                                          'guest'))),
-                    ),
                     const _SectionLabel('AI TOOLS'),
                     _MenuItem(
                       icon: Icons.auto_awesome_rounded,
@@ -109,12 +94,6 @@ class NorieDrawer extends StatelessWidget {
                     ),
                     const SizedBox(height: 14),
                     const _SectionLabel('PROGRESS'),
-                    _MenuItem(
-                        icon: Icons.explore_rounded,
-                        label: 'Review quests',
-                        color: NorieColors.green,
-                        onTap: () =>
-                            _open(context, const NorieReviewQuestsHub())),
                     if (NorieProductFocus.showsLeagues)
                       _MenuItem(
                           icon: Icons.leaderboard_rounded,
@@ -664,7 +643,7 @@ class _QuickActions extends StatelessWidget {
             color: NorieColors.cyan,
             onTap: () => NorieDrawer._open(
               context,
-              const AtomicStructureLessonScreen(),
+              const ScienceTrackScreen(track: ScienceTrack.chemistry),
             ),
           ),
           _QuickAction(
