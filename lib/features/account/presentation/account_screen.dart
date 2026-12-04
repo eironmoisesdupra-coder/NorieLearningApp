@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/account/norie_account_service.dart';
 import '../../../core/cloud/norie_cloud_sync.dart';
+import '../../../core/release/norie_app_info.dart';
 import '../../../core/theme/norie_theme.dart';
 
 class AccountScreen extends StatefulWidget {
@@ -899,35 +901,67 @@ class _LocalFirstNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        color: NorieColors.surface,
-        borderRadius: BorderRadius.circular(17),
-        border: Border.all(color: NorieColors.border),
-      ),
-      child: const Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            Icons.offline_bolt_rounded,
-            color: NorieColors.orange,
-            size: 20,
+    return Column(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(15),
+          decoration: BoxDecoration(
+            color: NorieColors.surface,
+            borderRadius: BorderRadius.circular(17),
+            border: Border.all(color: NorieColors.border),
           ),
-          SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              'Norie is local-first. Learning continues when cloud sync is unavailable, and local progress remains stored on this device.',
-              style: TextStyle(
-                color: NorieColors.textSecondary,
-                fontSize: 10,
-                height: 1.4,
+          child: const Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                Icons.offline_bolt_rounded,
+                color: NorieColors.orange,
+                size: 20,
               ),
-            ),
+              SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Norie is local-first. Learning continues when cloud sync is unavailable, and local progress remains stored on this device.',
+                  style: TextStyle(
+                    color: NorieColors.textSecondary,
+                    fontSize: 10,
+                    height: 1.4,
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          alignment: WrapAlignment.center,
+          children: [
+            TextButton(
+              key: const ValueKey('privacy-policy-link'),
+              onPressed: () => _open(context, NorieAppInfo.privacyPolicy),
+              child: const Text('Privacy policy'),
+            ),
+            TextButton(
+              onPressed: () => _open(
+                context,
+                Uri(scheme: 'mailto', path: NorieAppInfo.supportEmail),
+              ),
+              child: const Text('Contact support'),
+            ),
+          ],
+        ),
+      ],
     );
+  }
+
+  static Future<void> _open(BuildContext context, Uri uri) async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!opened) {
+      messenger?.showSnackBar(SnackBar(
+          content: Text(
+              'Could not open ${uri.scheme == 'mailto' ? NorieAppInfo.supportEmail : uri}.')));
+    }
   }
 }
 
