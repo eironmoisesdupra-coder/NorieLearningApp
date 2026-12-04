@@ -9,6 +9,7 @@ import '../../../core/theme/norie_theme.dart';
 import '../domain/numeric_answer.dart';
 import '../domain/science_lesson.dart';
 import 'science_cheat_sheet.dart';
+import 'science_figure.dart';
 import 'science_visuals.dart';
 
 enum _Kind {
@@ -339,6 +340,10 @@ class _ScienceLessonPlayerState extends State<ScienceLessonPlayer> {
               if (card.visual != null) ...[
                 const SizedBox(height: 16),
                 ScienceVisual(card.visual!, accent: a),
+              ],
+              if (card.figure case final figure?) ...[
+                const SizedBox(height: 16),
+                ScienceFigure(figure, accent: a),
               ],
               if (card.quickCheck case final check?) ...[
                 const SizedBox(height: 16),

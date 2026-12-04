@@ -30,9 +30,11 @@ class Chemistry1Measurement {
     ],
     cards: [
       LearnCard('Mass',
-          'Mass is the amount of matter in an object. Measure it with a balance, in grams (g) or kilograms (kg). Mass does not change with location: 1 kg of rice is still 1 kg on the Moon.'),
+          'Mass is the amount of matter in an object. Measure it with a balance, in grams (g) or kilograms (kg). Mass does not change with location: 1 kg of rice is still 1 kg on the Moon.',
+          figure: _balanceFigure),
       LearnCard('Volume',
           'Volume is the space an object takes up. For a box-shaped solid, multiply length × width × height (cm³). Liquids use mL, and 1 mL = 1 cm³. For an irregular solid, use water displacement: the rise in water level is its volume.',
+          figure: _meniscusFigure,
           quickCheck: QuickCheck(
               'A pebble makes the water rise from 40 mL to 46 mL. What is its volume?',
               '6 mL, which is the same as 6 cm³.')),
@@ -44,6 +46,7 @@ class Chemistry1Measurement {
               'Cube A: more mass packed into the same volume.')),
       LearnCard('Float or sink?',
           'Water has a density of about 1.00 g/mL. Anything less dense than water floats; anything denser sinks. That’s why the ice in your halo-halo (0.92 g/cm³) bobs on top, while a steel nail (about 7.8 g/cm³) drops straight down.',
+          figure: _densityColumnFigure,
           quickCheck: QuickCheck(
               'Cooking oil is about 0.92 g/mL. Does it float or sink on water?',
               'It floats, which is why oil sits on top of water in a pan.')),
@@ -190,9 +193,11 @@ class Chemistry1Measurement {
               'Darts land in a tight cluster in the top corner, far from the bullseye. Accurate, precise, or both?',
               'Precise but not accurate: they agree with each other, not with the target.')),
       LearnCard('Random error',
-          'Random errors scatter readings unpredictably, such as reading a scale from a slightly different angle each time or air drafts on a balance. Repeat the measurement and average to reduce them.'),
+          'Random errors scatter readings unpredictably, such as reading a scale from a slightly different angle each time or air drafts on a balance. Repeat the measurement and average to reduce them.',
+          figure: _draftShieldFigure),
       LearnCard('Systematic error',
           'Systematic errors shift every reading the same way, such as a balance that was not zeroed or a worn ruler. Averaging does not fix them: calibrate or zero the instrument.',
+          figure: _zeroBalanceFigure,
           quickCheck: QuickCheck(
               'A balance shows 0.50 g with nothing on it. What should you do?',
               'Zero (tare) it before weighing. Otherwise every reading is 0.50 g too high.')),
@@ -371,10 +376,12 @@ class Chemistry1Measurement {
           visual: 'decimal-hops'),
       LearnCard('Large numbers',
           'Move the decimal point left until one non-zero digit is in front. The number of moves is a positive exponent: 602 000 = 6.02 × 10⁵.',
+          figure: _earthFigure,
           quickCheck: QuickCheck('Write 45 000 in scientific notation.',
               '4.5 × 10⁴ (the point hops 4 places left).')),
       LearnCard('Small numbers',
           'Move the decimal point right until one non-zero digit is in front. The exponent is negative: 0.00072 = 7.2 × 10⁻⁴.',
+          figure: _bloodCellFigure,
           quickCheck: QuickCheck('Write 0.0081 in scientific notation.',
               '8.1 × 10⁻³ (the point hops 3 places right).')),
       LearnCard('Multiply and divide',
@@ -503,7 +510,8 @@ class Chemistry1Measurement {
     ],
     cards: [
       LearnCard('What they are',
-          'Significant figures are the digits you know for sure, plus one estimated digit. More significant figures means a more precise measurement.'),
+          'Significant figures are the digits you know for sure, plus one estimated digit. More significant figures means a more precise measurement.',
+          figure: _rulerFigure),
       LearnCard('The counting rules',
           'Non-zero digits count. Zeros between them count (205 → 3). Leading zeros never count (0.0042 → 2). Trailing zeros count only with a decimal point (2.50 → 3, 2500 → 2).',
           visual: 'sigfig-highlight',
@@ -518,7 +526,8 @@ class Chemistry1Measurement {
           quickCheck: QuickCheck('1.2 + 3.41 = ?',
               '4.6. The sum is 4.61, but 1.2 has only one decimal place.')),
       LearnCard('Exact numbers',
-          'Counted numbers and defined conversions, like 3 beakers or 100 cm = 1 m, are exact. They never limit significant figures.'),
+          'Counted numbers and defined conversions, like 3 beakers or 100 cm = 1 m, are exact. They never limit significant figures.',
+          figure: _beakersFigure),
     ],
     worked: WorkedExample(
       problem:
@@ -659,10 +668,12 @@ class Chemistry1Measurement {
               '1000 g / 1 kg. kg goes on the bottom so it cancels.')),
       LearnCard('Squared and cubed units',
           'Square or cube the factor too. 1 m = 100 cm, so 1 m³ = (100 cm)³ = 1 000 000 cm³.',
+          figure: _litreCubeFigure,
           quickCheck: QuickCheck('How many cm³ are in 1 L?',
               '1000 cm³: 1 L = 1000 mL and 1 mL = 1 cm³.')),
       LearnCard('Combined units',
-          'Convert each unit in turn: 72 km/h × 1000 m/1 km × 1 h/3600 s = 20 m/s.'),
+          'Convert each unit in turn: 72 km/h × 1000 m/1 km × 1 h/3600 s = 20 m/s.',
+          figure: _speedometerFigure),
     ],
     worked: WorkedExample(
       problem: 'Convert 250 mg to grams.',
@@ -759,3 +770,127 @@ class Chemistry1Measurement {
     ],
   );
 }
+
+// Lesson photos and illustrations. Every file is bundled in
+// assets/science/figures/ and listed with its license in ATTRIBUTION.md there.
+const _commons = 'https://commons.wikimedia.org/wiki/File:';
+
+const _balanceFigure = LessonFigure(
+  asset: 'chem1-balance.jpg',
+  caption:
+      'An electronic balance measures mass. The beaker is on the pan, so this reading includes the beaker. Press TARE (zero) with the empty container on first, then add your sample to read its mass alone.',
+  alt: 'A red plastic beaker sitting on a small silver digital balance.',
+  author: 'Davidmimay',
+  license: 'CC BY 4.0',
+  source: '${_commons}Vaso_de_precipitados_y_balanza.jpg',
+);
+
+const _meniscusFigure = LessonFigure(
+  asset: 'chem1-meniscus.jpg',
+  caption:
+      'Water curves at its surface: this curve is the meniscus. Keep your eye level with it and read the bottom of the curve. This graduated cylinder holds 18 mL of water.',
+  alt:
+      'Close-up of a glass graduated cylinder with orange markings; the curved water surface sits at the 18 mL line.',
+  author: 'Leandro Maranghetti Lourenço',
+  license: 'CC BY-SA 3.0',
+  source: '${_commons}Menisco_18mL-2.jpg',
+);
+
+const _densityColumnFigure = LessonFigure(
+  asset: 'chem1-density-column.jpg',
+  caption:
+      'Liquids stack by density, the least dense on top. From the top: baby oil, rubbing alcohol (dyed red), vegetable oil, a piece of wax, water (dyed blue) and a piece of aluminum at the bottom. The wax sinks through the oils but floats on water, so its density is between theirs.',
+  alt:
+      'A tall test tube with stacked liquid layers, a red layer near the top, a blue layer near the bottom, a white piece of wax floating on the blue layer and a metal piece at the very bottom.',
+  author: 'PRHaney',
+  license: 'CC BY-SA 3.0',
+  source: '${_commons}Density_column.JPG',
+);
+
+const _draftShieldFigure = LessonFigure(
+  asset: 'chem2-draft-shield.jpg',
+  caption:
+      'Very sensitive balances sit inside a glass case. Closing the doors keeps air drafts from pushing on the pan, which would make each reading come out a little different: a random error.',
+  alt:
+      'A person in a lab coat working at an analytical balance inside a wooden cabinet with glass doors.',
+  author: 'Делфина (Delfina)',
+  license: 'CC BY-SA 4.0',
+  source:
+      '${_commons}Analytical_balance_in_biochemical_laboratory,_%D0%90%D0%BD%D0%B0%D0%BB%D0%B8%D1%82%D0%B8%D1%87%D0%BA%D0%B0_%D0%B2%D0%B0%D0%B3%D0%B0.jpg',
+);
+
+const _zeroBalanceFigure = LessonFigure(
+  asset: 'chem2-lab-balance.jpg',
+  caption:
+      'Before you weigh, the display must read zero with the pan empty (or with your empty container on it). If it starts at 0.50 g, every reading is 0.50 g too high. That steady offset is a systematic error, and the TARE or ZERO button removes it.',
+  alt:
+      'An electronic analytical balance with glass walls around a round metal pan and a digital display with buttons on the front.',
+  author: 'Raziel',
+  license: 'Public domain',
+  source: '${_commons}Balance_electronique(1).JPG',
+);
+
+const _earthFigure = LessonFigure(
+  asset: 'chem3-earth.jpg',
+  caption:
+      'Earth\'s mass is about 5 970 000 000 000 000 000 000 000 kg. Move the decimal point 24 places to the left and it becomes 5.97 × 10²⁴ kg, much easier to read and write.',
+  alt:
+      'Photo of the whole Earth from space, showing Africa, Antarctica and white swirls of cloud over blue oceans.',
+  author: 'NASA / Apollo 17 crew',
+  license: 'Public domain',
+  source: 'https://images.nasa.gov/details/as17-148-22727',
+);
+
+const _bloodCellFigure = LessonFigure(
+  asset: 'chem3-blood-cells.jpg',
+  caption:
+      'A red blood cell (left) is about 0.0000075 m across. Move the decimal point 6 places to the right: 7.5 × 10⁻⁶ m. The middle cell is a platelet and the right one is a white blood cell. This is a colored electron microscope image.',
+  alt:
+      'Electron microscope image of a red disc-shaped red blood cell, a small spiky yellow platelet and a round bumpy blue white blood cell.',
+  author: 'Electron Microscopy Facility, NCI-Frederick',
+  license: 'Public domain',
+  source: '${_commons}Red_White_Blood_cells.jpg',
+);
+
+const _rulerFigure = LessonFigure(
+  asset: 'chem4-ruler.jpg',
+  caption:
+      'This ruler is marked every millimeter (0.1 cm). If an object ends between the 4.3 cm and 4.4 cm marks, the 4 and the 3 are certain and you estimate one more digit, such as 4.36 cm. That reading has 3 significant figures, and only the last digit is estimated.',
+  alt:
+      'A clear plastic ruler with centimeter and millimeter marks on a wooden table.',
+  author: 'Douglas Perkins',
+  license: 'CC0',
+  source: '${_commons}Ruler_on_table.jpg',
+);
+
+const _beakersFigure = LessonFigure(
+  asset: 'chem4-beakers.jpg',
+  caption:
+      'There are exactly 3 beakers here. A counted number has no uncertainty, so it never limits significant figures. The volume marks printed on each beaker are different: any reading you take from them is a measurement.',
+  alt:
+      'Three glass beakers of different sizes; the small one on the left holds red liquid and the large one holds green liquid.',
+  author: 'Jaeger5432',
+  license: 'CC BY-SA 2.5',
+  source: '${_commons}Beakers.jpg',
+);
+
+const _litreCubeFigure = LessonFigure(
+  asset: 'chem5-litre-cube.png',
+  caption:
+      'A cube 1 dm (10 cm) on each edge holds exactly 1 L. Its volume is (10 cm)³ = 10 cm × 10 cm × 10 cm = 1000 cm³, so 1 L = 1000 cm³ = 1000 mL. Cubing the 10 is why the factor becomes 1000.',
+  alt:
+      'Drawing of a bottle labeled 1 liter above a cube filled with water, each edge labeled 1 dm.',
+  author: 'MikeRun, from drawings by H McKenna, Marcelo Reis and mazeo',
+  license: 'CC BY-SA 3.0',
+  source: '${_commons}Litre-cube-dm.svg',
+);
+
+const _speedometerFigure = LessonFigure(
+  asset: 'chem5-speedometer.jpg',
+  caption:
+      'A car speedometer shows km/h. Science formulas usually need m/s, so convert each unit in turn: 72 km/h × 1000 m/1 km × 1 h/3600 s = 20 m/s.',
+  alt: 'A car speedometer with a scale from 0 to 220 kilometers per hour.',
+  author: 'Bluescan',
+  license: 'Public domain',
+  source: '${_commons}Speedometer_(kmh).JPG',
+);

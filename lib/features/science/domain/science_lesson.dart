@@ -48,15 +48,48 @@ class ScienceLesson {
 }
 
 class LearnCard {
-  const LearnCard(this.title, this.body, {this.visual, this.quickCheck});
+  const LearnCard(this.title, this.body,
+      {this.visual, this.figure, this.quickCheck});
   final String title;
   final String body;
 
   /// Key of a built-in illustration (see science_visuals.dart).
   final String? visual;
 
+  /// A real photo or illustration, bundled with the app, with its source.
+  final LessonFigure? figure;
+
   /// An optional tap-to-reveal question about this card.
   final QuickCheck? quickCheck;
+}
+
+/// A photo or illustration shown under a lesson card. Every figure is bundled
+/// (lessons work offline) and credits its author, license and source page.
+/// Sources must allow reuse in a paid app: public domain, CC0, CC BY or
+/// CC BY-SA. Record each file in assets/science/figures/ATTRIBUTION.md.
+class LessonFigure {
+  const LessonFigure({
+    required this.asset,
+    required this.caption,
+    required this.alt,
+    required this.author,
+    required this.license,
+    required this.source,
+  });
+
+  /// Path under assets/science/figures/.
+  final String asset;
+
+  /// What the learner should notice, tied to the card's idea.
+  final String caption;
+
+  /// Screen-reader description of the picture itself.
+  final String alt;
+  final String author;
+  final String license;
+
+  /// The page the image comes from (license and full-size original).
+  final String source;
 }
 
 /// A one-line question with a tap-to-reveal answer. Not graded.
