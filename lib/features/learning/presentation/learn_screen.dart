@@ -5,6 +5,7 @@ import '../../../core/mascot/tutorial/norie_tutorial_models.dart';
 import '../../../core/mascot/tutorial/norie_tutorial_overlay.dart';
 import '../../../core/progression/norie_progression.dart';
 import '../../../core/theme/norie_theme.dart';
+import '../../../core/widgets/norie_fun.dart';
 import '../../common/presentation/coming_soon_screen.dart';
 import '../../content/presentation/norie_grade_select_screen.dart';
 import '../../content/presentation/norie_subject_world_map.dart';
@@ -164,7 +165,9 @@ class _LearnScreenState extends State<LearnScreen> {
                         onMenuPressed: () =>
                             Scaffold.of(drawerContext).openDrawer())),
                 const SizedBox(height: 14),
-                LearnContinueCard(onChooseSubject: _scrollToSubjects),
+                NoriePopIn(
+                    child:
+                        LearnContinueCard(onChooseSubject: _scrollToSubjects)),
                 const SizedBox(height: 22),
                 NorieTutorialTarget(
                   id: 'learn.subjects',
@@ -266,14 +269,14 @@ class _HubGrid extends StatelessWidget {
                     columns == 2 && i == doors.length - 1 && doors.length.isOdd
                         ? c.maxWidth
                         : width,
-                child: _wrapTarget(doors[i]),
+                child: _wrapTarget(doors[i], i),
               ),
           ],
         );
       });
 
-  Widget _wrapTarget(_HubDoor door) {
-    final tile = _HubTile(door: door);
+  Widget _wrapTarget(_HubDoor door, int index) {
+    final tile = NoriePopIn(index: index + 1, child: _HubTile(door: door));
     return door.tutorialId == null
         ? tile
         : NorieTutorialTarget(id: door.tutorialId!, child: tile);
@@ -288,66 +291,43 @@ class _HubTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = door.color;
-    return Semantics(
-      button: true,
-      label: door.title,
-      excludeSemantics: false,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: door.onTap,
-          borderRadius: BorderRadius.circular(22),
-          child: Ink(
-            padding: const EdgeInsets.all(15),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(22),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  color.withValues(alpha: .16),
-                  NorieColors.surface.withValues(alpha: .96),
-                ],
+    return NorieChunkyCard(
+      accent: color,
+      onTap: door.onTap,
+      semanticLabel: door.title,
+      radius: 22,
+      padding: const EdgeInsets.all(15),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 106),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(children: [
+              NorieSticker(icon: door.icon, color: color, size: 46, wiggles: 1),
+              const Spacer(),
+              Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: .2),
+                  shape: BoxShape.circle,
+                ),
+                child:
+                    Icon(Icons.arrow_forward_rounded, size: 16, color: color),
               ),
-              border: Border.all(color: color.withValues(alpha: .35)),
-            ),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 112),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(children: [
-                    Container(
-                      width: 42,
-                      height: 42,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(14),
-                        color: color.withValues(alpha: .18),
-                        border: Border.all(color: color.withValues(alpha: .35)),
-                      ),
-                      child: Icon(door.icon, color: color, size: 26),
-                    ),
-                    const Spacer(),
-                    const Icon(Icons.arrow_forward_rounded,
-                        size: 18, color: NorieColors.textSecondary),
-                  ]),
-                  const SizedBox(height: 12),
-                  Text(door.title,
-                      style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w900,
-                          height: 1.2)),
-                  const SizedBox(height: 4),
-                  Text(door.subtitle,
-                      style: const TextStyle(
-                          color: NorieColors.textSecondary,
-                          fontSize: 11,
-                          height: 1.35)),
-                ],
-              ),
-            ),
-          ),
+            ]),
+            const SizedBox(height: 12),
+            Text(door.title,
+                style: const TextStyle(
+                    fontSize: 15, fontWeight: FontWeight.w900, height: 1.2)),
+            const SizedBox(height: 4),
+            Text(door.subtitle,
+                style: const TextStyle(
+                    color: NorieColors.textSecondary,
+                    fontSize: 11,
+                    height: 1.35)),
+          ],
         ),
       ),
     );

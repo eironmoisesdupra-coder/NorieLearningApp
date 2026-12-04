@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../about/presentation/about_norie_screen.dart';
 import '../../../core/account/norie_account_service.dart';
 import '../../../core/release/norie_app_progress_screen.dart';
 import '../../../core/release/norie_setup_screen.dart';
@@ -294,13 +295,7 @@ class NorieDrawer extends StatelessWidget {
                       label: 'About Norie',
                       color: NorieColors.textSecondary,
                       compact: true,
-                      onTap: () => _openUpcoming(
-                        context,
-                        title: 'About Norie',
-                        subtitle:
-                            'Norie Learning · Play · Learn · Grow Further.',
-                        icon: Icons.info_outline_rounded,
-                      ),
+                      onTap: () => _open(context, const AboutNorieScreen()),
                     ),
                   ],
                 );

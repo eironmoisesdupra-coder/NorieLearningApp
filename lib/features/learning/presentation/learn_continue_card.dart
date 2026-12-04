@@ -5,6 +5,7 @@ import '../../../core/product/norie_product_focus.dart';
 import '../../../core/progression/norie_lesson_journey.dart';
 import '../../../core/progression/norie_progression.dart';
 import '../../../core/theme/norie_theme.dart';
+import '../../../core/widgets/norie_fun.dart';
 import '../../content/data/norie_foundation_curriculum.dart';
 import '../../content/presentation/norie_lesson_screen.dart';
 import '../../science/data/chemistry_catalog.dart';
@@ -195,70 +196,101 @@ class _Shell extends StatelessWidget {
   final VoidCallback? onSecondary;
 
   @override
-  Widget build(BuildContext context) => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(children: [
+  Widget build(BuildContext context) => NorieChunkyCard(
+        accent: accent,
+        radius: 26,
+        padding: const EdgeInsets.all(20),
+        colors: [
+          Color.alphaBlend(accent.withValues(alpha: .30), NorieColors.surface),
+          Color.alphaBlend(
+              NorieColors.primary.withValues(alpha: .22), NorieColors.surface),
+        ],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(children: [
+              NorieSticker(
+                  icon: progress == null
+                      ? Icons.rocket_launch_rounded
+                      : Icons.play_arrow_rounded,
+                  color: accent,
+                  size: 38,
+                  wiggles: 1),
+              const SizedBox(width: 10),
+              Flexible(
+                child: Text(eyebrow,
+                    style: TextStyle(
+                        color: accent,
+                        letterSpacing: .4,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w900)),
+              ),
+              if (badge != null) ...[
+                const SizedBox(width: 8),
                 Flexible(
-                  child: Text(eyebrow,
-                      style: TextStyle(
-                          color: accent, fontWeight: FontWeight.w900)),
+                    child: NorieBadge(badge!,
+                        color: const Color(0xFF34D399),
+                        icon: Icons.check_rounded)),
+              ],
+            ]),
+            const SizedBox(height: 12),
+            Text(title,
+                style: const TextStyle(
+                    fontSize: 24, height: 1.1, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 8),
+            Text(subtitle,
+                style: const TextStyle(color: Color(0xFFD8E6FF), height: 1.4)),
+            if (progress != null) ...[
+              const SizedBox(height: 14),
+              Container(
+                height: 14,
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: .3),
+                  borderRadius: BorderRadius.circular(99),
                 ),
-                if (badge != null) ...[
-                  const SizedBox(width: 8),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(
-                        color: accent.withValues(alpha: .16),
-                        borderRadius: BorderRadius.circular(999)),
-                    child: Text(badge!,
-                        style: TextStyle(
-                            color: accent,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800)),
-                  ),
-                ],
-              ]),
-              const SizedBox(height: 10),
-              Text(title,
-                  style: const TextStyle(
-                      fontSize: 24, fontWeight: FontWeight.w900)),
-              const SizedBox(height: 8),
-              Text(subtitle),
-              if (progress != null) ...[
-                const SizedBox(height: 14),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(99),
                   child: LinearProgressIndicator(
                     value: progress,
                     minHeight: 8,
                     color: accent,
-                    backgroundColor: Colors.white.withValues(alpha: .08),
+                    backgroundColor: Colors.transparent,
                   ),
                 ),
-                if (progressLabel != null) ...[
-                  const SizedBox(height: 6),
-                  Text(progressLabel!,
-                      style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.white.withValues(alpha: .7))),
-                ],
+              ),
+              if (progressLabel != null) ...[
+                const SizedBox(height: 6),
+                Text(progressLabel!,
+                    style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.white.withValues(alpha: .7))),
               ],
-              const SizedBox(height: 16),
-              FilledButton.icon(
+            ],
+            const SizedBox(height: 16),
+            NorieLedge(
+              color: accent,
+              radius: 16,
+              child: FilledButton.icon(
                 onPressed: onPrimary,
                 icon: const Icon(Icons.play_arrow_rounded),
                 label: Text(primaryLabel),
+                style: FilledButton.styleFrom(
+                  backgroundColor: accent,
+                  foregroundColor: NorieColors.background,
+                  minimumSize: const Size.fromHeight(50),
+                  textStyle: const TextStyle(
+                      fontWeight: FontWeight.w900, fontSize: 15),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16)),
+                ),
               ),
-              if (secondaryLabel != null)
-                TextButton(
-                    onPressed: onSecondary, child: Text(secondaryLabel!)),
+            ),
+            if (secondaryLabel != null) ...[
+              const SizedBox(height: 4),
+              TextButton(onPressed: onSecondary, child: Text(secondaryLabel!)),
             ],
-          ),
+          ],
         ),
       );
 }
