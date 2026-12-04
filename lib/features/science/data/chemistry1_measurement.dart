@@ -808,7 +808,7 @@ const _densityColumnFigure = LessonFigure(
 );
 
 const _draftShieldFigure = LessonFigure(
-  asset: 'chem1-draft-shield.jpg',
+  asset: 'chem2-draft-shield.jpg',
   caption:
       'Very sensitive balances sit inside a glass case. Closing the doors keeps air drafts from pushing on the pan, which would make each reading come out a little different: a random error.',
   alt:
@@ -820,7 +820,7 @@ const _draftShieldFigure = LessonFigure(
 );
 
 const _zeroBalanceFigure = LessonFigure(
-  asset: 'chem1-lab-balance.jpg',
+  asset: 'chem2-lab-balance.jpg',
   caption:
       'Before you weigh, the display must read zero with the pan empty (or with your empty container on it). If it starts at 0.50 g, every reading is 0.50 g too high. That steady offset is a systematic error, and the TARE or ZERO button removes it.',
   alt:
