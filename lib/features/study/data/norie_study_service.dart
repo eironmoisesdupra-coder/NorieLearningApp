@@ -21,20 +21,22 @@ class NorieStudyService {
 
   @visibleForTesting
   NorieStudyService.forTesting(SupabaseClient client)
-      : _clientOverride = client;
+    : _clientOverride = client;
 
   final SupabaseClient? _clientOverride;
 
   static final NorieStudyService instance = NorieStudyService._();
   static const localEnabled = bool.fromEnvironment('NORIE_LOCAL_AI');
-  static const localUrl = String.fromEnvironment('NORIE_LOCAL_AI_URL',
-      defaultValue: 'http://127.0.0.1:8752');
+  static const localUrl = String.fromEnvironment(
+    'NORIE_LOCAL_AI_URL',
+    defaultValue: 'http://127.0.0.1:8752',
+  );
   static bool supportsLocalMode(NorieStudyGenerationMode mode) => const [
-        NorieStudyGenerationMode.multipleChoice,
-        NorieStudyGenerationMode.identification,
-        NorieStudyGenerationMode.flashcards,
-        NorieStudyGenerationMode.mixed,
-      ].contains(mode);
+    NorieStudyGenerationMode.multipleChoice,
+    NorieStudyGenerationMode.identification,
+    NorieStudyGenerationMode.flashcards,
+    NorieStudyGenerationMode.mixed,
+  ].contains(mode);
 
   static const _bucket = 'study-sources';
   static const _setProjection =
@@ -46,10 +48,15 @@ class NorieStudyService {
   final _localJobs = NorieLocalJobClient(base: Uri.parse(localUrl));
 
   Future<Map<String, dynamic>> _localPost(
-      String path, Map<String, dynamic> payload,
-      {void Function(Map<String, dynamic>)? onProgress}) {
-    return _localJobs.run(path == '/api/ask' ? 'ask' : 'generate', payload,
-        onProgress: onProgress);
+    String path,
+    Map<String, dynamic> payload, {
+    void Function(Map<String, dynamic>)? onProgress,
+  }) {
+    return _localJobs.run(
+      path == '/api/ask' ? 'ask' : 'generate',
+      payload,
+      onProgress: onProgress,
+    );
   }
 
   bool _syncInProgress = false;
@@ -77,15 +84,17 @@ class NorieStudyService {
     return result;
   }
 
-  Future<NorieStudySet> generateNative(QuizGenerationRequest request,
-      {String title = '', QuizGenerationCancellation? cancellation}) {
+  Future<NorieStudySet> generateNative(
+    QuizGenerationRequest request, {
+    String title = '',
+    QuizGenerationCancellation? cancellation,
+  }) {
     final store = _offlineStore;
     final sameLearner = NorieAccountService.instance.captureLearnerGuard();
     return NativeQuizRepository(
-            store: store,
-            stillCurrent: () =>
-                sameLearner() && store.userId == _offlineStore.userId)
-        .create(request, title: title, cancellation: cancellation);
+      store: store,
+      stillCurrent: () => sameLearner() && store.userId == _offlineStore.userId,
+    ).create(request, title: title, cancellation: cancellation);
   }
 
   Future<Map<String, dynamic>?> loadQuizSession(NorieStudySet set) =>
@@ -101,8 +110,11 @@ class NorieStudyService {
     return review;
   }
 
-  Future<StudySourceReview> saveSourceReview(NorieStudySet set,
-      String questionId, SourceReviewDecision decision) async {
+  Future<StudySourceReview> saveSourceReview(
+    NorieStudySet set,
+    String questionId,
+    SourceReviewDecision decision,
+  ) async {
     final current = NorieAccountService.instance.captureLearnerGuard();
     final store = _storeFor(set);
     final review = await store.saveSourceReview(set, questionId, decision);
@@ -113,8 +125,9 @@ class NorieStudyService {
   }
 
   Future<void> saveQuizSession(
-          NorieStudySet set, Map<String, dynamic> snapshot) =>
-      _storeFor(set).saveQuizSession(set, snapshot);
+    NorieStudySet set,
+    Map<String, dynamic> snapshot,
+  ) => _storeFor(set).saveQuizSession(set, snapshot);
   Future<void> clearQuizSession(NorieStudySet set) =>
       _storeFor(set).clearQuizSession(set.id);
 
@@ -122,11 +135,15 @@ class NorieStudyService {
       _storeFor(studySet).reviewCards(studySet.id);
 
   Future<DateTime> reviewCard(
-          NorieStudySet studySet, String questionId, fsrs.Rating rating) =>
-      _storeFor(studySet).reviewCard(studySet.id, questionId, rating);
+    NorieStudySet studySet,
+    String questionId,
+    fsrs.Rating rating,
+  ) => _storeFor(studySet).reviewCard(studySet.id, questionId, rating);
 
   Future<int> rewardAnswer(
-      NorieStudySet studySet, NorieStudyAnswer answer) async {
+    NorieStudySet studySet,
+    NorieStudyAnswer answer,
+  ) async {
     final sameLearner = NorieAccountService.instance.captureLearnerGuard();
     final store = _storeFor(studySet);
     await store.claimAnswerReward(studySet.id, answer);
@@ -143,18 +160,20 @@ class NorieStudyService {
   }
 
   Future<Map<String, int>> _drainRewards(
-          NorieStudyOfflineStore store, bool Function() sameLearner) =>
-      store.drainRewardOutbox(
-        stillCurrent: () =>
-            sameLearner() && store.userId == _offlineStore.userId,
-        award: (claim, xp, credits) =>
-            NorieProgression.instance.reward(claim, xp: xp, credits: credits),
-        flushEconomy: () => NorieEconomyStore.instance.flush(retry: true),
-      );
+    NorieStudyOfflineStore store,
+    bool Function() sameLearner,
+  ) => store.drainRewardOutbox(
+    stillCurrent: () => sameLearner() && store.userId == _offlineStore.userId,
+    award: (claim, xp, credits) =>
+        NorieProgression.instance.reward(claim, xp: xp, credits: credits),
+    flushEconomy: () => NorieEconomyStore.instance.flush(retry: true),
+  );
 
   Future<NorieStudySet> editCard(
-      NorieStudySet studySet, NorieStudyQuestion question,
-      {bool deleted = false}) async {
+    NorieStudySet studySet,
+    NorieStudyQuestion question, {
+    bool deleted = false,
+  }) async {
     final store = _storeFor(studySet);
     await store.editCard(studySet, question, deleted: deleted);
     unawaited(syncPendingAttempts());
@@ -184,14 +203,16 @@ class NorieStudyService {
     unawaited(syncPendingAttempts());
     if (cached.isNotEmpty && !refresh) {
       unawaited(
-          _fetchStudySets(store).then<void>((_) {}, onError: (Object _) {}));
+        _fetchStudySets(store).then<void>((_) {}, onError: (Object _) {}),
+      );
       return cached;
     }
     return _fetchStudySets(store);
   }
 
   Future<List<NorieStudySet>> _fetchStudySets(
-      NorieStudyOfflineStore store) async {
+    NorieStudyOfflineStore store,
+  ) async {
     final client = _client;
     final user = client?.auth.currentUser;
     if (client == null || user == null || user.id != store.userId) {
@@ -208,8 +229,10 @@ class NorieStudyService {
 
       final sets = <NorieStudySet>[];
       for (final raw in rows) {
-        final set =
-            await _cacheRemoteSet(Map<String, dynamic>.from(raw), store);
+        final set = await _cacheRemoteSet(
+          Map<String, dynamic>.from(raw),
+          store,
+        );
         if (set.questions.isNotEmpty) sets.add(set);
       }
       final remoteIds = rows.map((row) => row['id'].toString()).toSet();
@@ -225,24 +248,32 @@ class NorieStudyService {
       final cached = await store.listSets();
       if (cached.isNotEmpty) return cached;
       throw StateError(
-          'Your study library could not be loaded. Check your connection or try again later.');
+        'Your study library could not be loaded. Check your connection or try again later.',
+      );
     }
   }
 
   Future<NorieStudySet> _cacheRemoteSet(
-      Map<String, dynamic> map, NorieStudyOfflineStore store) async {
-    final questions = (map['study_questions'] as List? ?? [])
-        .map((row) => NorieStudyQuestion.fromMap(
-              Map<String, dynamic>.from(row as Map),
-            ))
-        .toList()
-      ..sort((a, b) => a.position.compareTo(b.position));
+    Map<String, dynamic> map,
+    NorieStudyOfflineStore store,
+  ) async {
+    final questions =
+        (map['study_questions'] as List? ?? [])
+            .map(
+              (row) => NorieStudyQuestion.fromMap(
+                Map<String, dynamic>.from(row as Map),
+              ),
+            )
+            .toList()
+          ..sort((a, b) => a.position.compareTo(b.position));
     final set = NorieStudySet.fromMap(map, questions: questions);
     final attempts = map['study_attempts'] as List? ?? [];
-    if (attempts.any((row) =>
-        row is Map &&
-        ((row['xp_awarded'] as num? ?? 0) > 0 ||
-            (row['total_count'] as num? ?? 0) > 0))) {
+    if (attempts.any(
+      (row) =>
+          row is Map &&
+          ((row['xp_awarded'] as num? ?? 0) > 0 ||
+              (row['total_count'] as num? ?? 0) > 0),
+    )) {
       await store.markRewarded(set.id);
     }
     await store.saveSet(set);
@@ -265,7 +296,9 @@ class NorieStudyService {
   }
 
   Future<NorieStudySet?> _fetchStudySet(
-      String id, NorieStudyOfflineStore store) async {
+    String id,
+    NorieStudyOfflineStore store,
+  ) async {
     final client = _client;
     final user = client?.auth.currentUser;
     if (client == null || user == null || user.id != store.userId) {
@@ -301,7 +334,8 @@ class NorieStudyService {
     final user = client?.auth.currentUser;
     if (client == null || user == null) {
       throw StateError(
-          'Connect to the internet and sign in to upload AI study material.');
+        'Connect to the internet and sign in to upload AI study material.',
+      );
     }
     if (bytes.isEmpty) {
       throw StateError('The selected file is empty.');
@@ -322,15 +356,13 @@ class NorieStudyService {
           .uploadBinary(
             path,
             bytes,
-            fileOptions: FileOptions(
-              contentType: contentType,
-              upsert: false,
-            ),
+            fileOptions: FileOptions(contentType: contentType, upsert: false),
           )
           .timeout(const Duration(seconds: 30));
     } catch (_) {
       throw StateError(
-          'Uploading AI study material needs an internet connection. Try again when connected.');
+        'Uploading AI study material needs an internet connection. Try again when connected.',
+      );
     }
 
     return path;
@@ -349,20 +381,20 @@ class NorieStudyService {
     void Function(Map<String, dynamic>)? onLocalProgress,
   }) async {
     if (localEnabled) {
-      final data = await _localPost(
-          '/api/generate',
-          {
-            'title': title,
-            'source_type': sourceType,
-            'source_text': sourceText,
-            'mode': mode.wireValue,
-            'question_count': questionCount,
-            'topic_tag': topicTag,
-          },
-          onProgress: onLocalProgress);
+      final data = await _localPost('/api/generate', {
+        'title': title,
+        'source_type': sourceType,
+        'source_text': sourceText,
+        'mode': mode.wireValue,
+        'question_count': questionCount,
+        'topic_tag': topicTag,
+      }, onProgress: onLocalProgress);
       final questions = (data['questions'] as List)
-          .map((raw) =>
-              NorieStudyQuestion.fromMap(Map<String, dynamic>.from(raw as Map)))
+          .map(
+            (raw) => NorieStudyQuestion.fromMap(
+              Map<String, dynamic>.from(raw as Map),
+            ),
+          )
           .toList();
       final set = NorieStudySet.fromMap(data, questions: questions);
       await _offlineStore.saveSet(set);
@@ -371,28 +403,32 @@ class NorieStudyService {
     final client = _client;
     if (client == null || client.auth.currentUser == null) {
       throw StateError(
-          'Connect to the internet and sign in to generate an AI quiz. Built-in quizzes work offline.');
+        'Connect to the internet and sign in to generate an AI quiz. Built-in quizzes work offline.',
+      );
     }
 
     try {
-      final response = await client.functions.invoke(
-        'norie-ai-gateway',
-        body: {
-          'action': 'generate_study_set',
-          'payload': {
-            'title':
-                title.trim().isEmpty ? 'Generated Study Set' : title.trim(),
-            'source_type': sourceType,
-            'source_text': sourceText,
-            'source_path': sourcePath,
-            'source_name': sourceName,
-            'mime_type': mimeType,
-            'mode': mode.wireValue,
-            'question_count': questionCount,
-            'topic_tag': topicTag.trim(),
-          },
-        },
-      ).timeout(const Duration(seconds: 90));
+      final response = await client.functions
+          .invoke(
+            'norie-ai-gateway',
+            body: {
+              'action': 'generate_study_set',
+              'payload': {
+                'title': title.trim().isEmpty
+                    ? 'Generated Study Set'
+                    : title.trim(),
+                'source_type': sourceType,
+                'source_text': sourceText,
+                'source_path': sourcePath,
+                'source_name': sourceName,
+                'mime_type': mimeType,
+                'mode': mode.wireValue,
+                'question_count': questionCount,
+                'topic_tag': topicTag.trim(),
+              },
+            },
+          )
+          .timeout(const Duration(seconds: 90));
 
       final data = response.data;
       if (data is! Map) {
@@ -417,16 +453,20 @@ class NorieStudyService {
     } on FunctionException catch (error) {
       final details = error.details;
       if (details is Map) {
-        throw StateError(_friendlyAiError(
-          details['error']?.toString() ?? 'generation_failed',
-          details['message']?.toString(),
-        ));
+        throw StateError(
+          _friendlyAiError(
+            details['error']?.toString() ?? 'generation_failed',
+            details['message']?.toString(),
+          ),
+        );
       }
       throw StateError(
-          'The AI service returned an error (${error.status}). Try again later.');
+        'The AI service returned an error (${error.status}). Try again later.',
+      );
     } on TimeoutException {
       throw StateError(
-          'Generation is taking longer than expected. Check your saved study sets before retrying.');
+        'Generation is taking longer than expected. Check your saved study sets before retrying.',
+      );
     } catch (error) {
       final message = error.toString();
       if (message.contains('ai_not_configured')) {
@@ -446,8 +486,10 @@ class NorieStudyService {
     required String question,
   }) async {
     if (localEnabled) {
-      final data = await _localPost(
-          '/api/ask', {'study_set_id': studySetId, 'question': question});
+      final data = await _localPost('/api/ask', {
+        'study_set_id': studySetId,
+        'question': question,
+      });
       return data['answer'] as String;
     }
     final client = _client;
@@ -463,16 +505,18 @@ class NorieStudyService {
     }
 
     try {
-      final response = await client.functions.invoke(
-        'norie-ai-gateway',
-        body: {
-          'action': 'study_qa',
-          'payload': {
-            'study_set_id': studySetId,
-            'question': question.trim(),
-          },
-        },
-      ).timeout(const Duration(seconds: 45));
+      final response = await client.functions
+          .invoke(
+            'norie-ai-gateway',
+            body: {
+              'action': 'study_qa',
+              'payload': {
+                'study_set_id': studySetId,
+                'question': question.trim(),
+              },
+            },
+          )
+          .timeout(const Duration(seconds: 45));
       final data = response.data;
       if (data is Map && data['answer'] != null) {
         return data['answer'].toString();
@@ -487,7 +531,8 @@ class NorieStudyService {
     } catch (error) {
       if (error is StateError) rethrow;
       throw StateError(
-          'Ask Norie needs an internet connection. Check your connection and try again.');
+        'Ask Norie needs an internet connection. Check your connection and try again.',
+      );
     }
   }
 
@@ -499,7 +544,8 @@ class NorieStudyService {
     final store = _offlineStore;
     if (studySet.ownerId != null && studySet.ownerId != store.userId) {
       throw StateError(
-          'Sign back in to the account that owns this saved quiz to save your results.');
+        'Sign back in to the account that owns this saved quiz to save your results.',
+      );
     }
     final result = await store.recordAttempt(
       studySet: studySet,
@@ -553,7 +599,9 @@ class NorieStudyService {
             continue;
           }
           await store.acknowledgeCardChange(
-              change['id'] as String, change['revision'] as String);
+            change['id'] as String,
+            change['revision'] as String,
+          );
         } catch (_) {
           // Retain this edit, but do not block unrelated edits or results.
         }
@@ -564,11 +612,7 @@ class NorieStudyService {
         try {
           await client
               .from('study_attempts')
-              .upsert(
-                attempt,
-                onConflict: 'id',
-                ignoreDuplicates: true,
-              )
+              .upsert(attempt, onConflict: 'id', ignoreDuplicates: true)
               .timeout(const Duration(seconds: 8));
         } on PostgrestException catch (error) {
           // A quiz removed on another device cannot accept new attempts.
@@ -584,18 +628,27 @@ class NorieStudyService {
     }
   }
 
-  Future<void> _syncCardChange(SupabaseClient client, String ownerId,
-      NorieStudyOfflineStore store, Map<String, dynamic> original) async {
+  Future<void> _syncCardChange(
+    SupabaseClient client,
+    String ownerId,
+    NorieStudyOfflineStore store,
+    Map<String, dynamic> original,
+  ) async {
     var change = original;
     for (var attempt = 0; attempt < 2; attempt++) {
       if (client.auth.currentUser?.id != ownerId) return;
       try {
-        await client.from('study_questions').upsert({
-          ...Map<String, dynamic>.from(change['question'] as Map),
-          'study_set_id': change['study_set_id'],
-        }).timeout(const Duration(seconds: 8));
+        await client
+            .from('study_questions')
+            .upsert({
+              ...Map<String, dynamic>.from(change['question'] as Map),
+              'study_set_id': change['study_set_id'],
+            })
+            .timeout(const Duration(seconds: 8));
         await store.acknowledgeCardChange(
-            change['id'] as String, change['revision'] as String);
+          change['id'] as String,
+          change['revision'] as String,
+        );
         return;
       } on PostgrestException catch (error) {
         if (error.code != '23505' || attempt != 0) rethrow;
@@ -607,10 +660,14 @@ class NorieStudyService {
             .limit(1)
             .timeout(const Duration(seconds: 8));
         if (client.auth.currentUser?.id != ownerId) return;
-        final next =
-            rows.isEmpty ? 0 : (rows.first['position'] as num).toInt() + 1;
+        final next = rows.isEmpty
+            ? 0
+            : (rows.first['position'] as num).toInt() + 1;
         final updated = await store.repositionCardChange(
-            change['id'] as String, change['revision'] as String, next);
+          change['id'] as String,
+          change['revision'] as String,
+          next,
+        );
         if (updated == null) return;
         change = updated;
       }
@@ -636,7 +693,8 @@ class NorieStudyService {
     final user = client?.auth.currentUser;
     if (client == null || user == null) {
       throw StateError(
-          'Connect to the internet and sign in to delete this study set.');
+        'Connect to the internet and sign in to delete this study set.',
+      );
     }
 
     final setRow = await client
@@ -660,7 +718,8 @@ class NorieStudyService {
       try {
         await client.storage
             .from(_bucket)
-            .remove([path]).timeout(const Duration(seconds: 8));
+            .remove([path])
+            .timeout(const Duration(seconds: 8));
       } catch (_) {
         // The database record is already deleted; storage cleanup is best effort.
       }
@@ -680,8 +739,11 @@ class NorieStudyService {
         'The source did not contain enough supported material for a study set.',
       'source_download_failed' =>
         'Norie could not read the uploaded source file.',
+      'weekly_ai_limit_reached' => 'You have used your free AI study sets this week. They come back on Monday. Built-in quizzes stay free.',
       'daily_ai_limit_reached' =>
-        'Daily AI generation limit reached. Your free allowance resets tomorrow.',
+        'Daily AI generation limit reached. Your allowance resets tomorrow.',
+      'ai_busy' => "Norie's AI helpers are busy right now. You were not charged. Try again in a few minutes, or use the built-in quizzes.",
+      'source_type_unavailable' => 'This kind of file cannot be read right now. Paste the text from your notes instead.',
       'daily_qa_limit_reached' =>
         'Daily Ask Norie limit reached. Your allowance resets tomorrow.',
       'quota_check_failed' =>

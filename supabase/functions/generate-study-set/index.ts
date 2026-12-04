@@ -1,6 +1,15 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { normalizeQuestions } from "./questions.mjs";
+import {
+  ChainFailed,
+  RejectedOutput,
+  attemptRecorder,
+  explainFailure,
+  loadProviderState,
+  planChain,
+  runChain,
+} from "../_shared/ai_providers.mjs";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -12,18 +21,6 @@ const bucket = "study-sources";
 
 function reply(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: jsonHeaders });
-}
-
-function extractOutputText(data: any): string {
-  if (typeof data?.output_text === "string") return data.output_text;
-  for (const item of data?.output ?? []) {
-    for (const content of item?.content ?? []) {
-      if (content?.type === "output_text" && typeof content?.text === "string") {
-        return content.text;
-      }
-    }
-  }
-  return "";
 }
 
 function extractJsonObject(text: string): string {
@@ -66,82 +63,15 @@ async function sha256Hex(value: string): Promise<string> {
     .join("");
 }
 
-type AiProviderResult = {
-  provider: string;
-  model: string;
-  data: any;
-  inputUnits: number | null;
-  outputUnits: number | null;
-};
-
-async function callAiProvider({
-  systemPrompt,
-  userContent,
-}: {
-  systemPrompt: string;
-  userContent: any[];
-}): Promise<AiProviderResult> {
-  const provider = (Deno.env.get("NORIE_AI_PROVIDER") || "openai").trim().toLowerCase();
-
-  if (provider !== "openai") {
-    throw new Error("provider_not_configured:" + provider);
-  }
-
-  const apiKey = Deno.env.get("OPENAI_API_KEY");
-  if (!apiKey) throw new Error("ai_not_configured");
-
-  const model = Deno.env.get("OPENAI_MODEL")?.trim();
-  if (!model) throw new Error("ai_not_configured");
-  const response = await fetch("https://api.openai.com/v1/responses", {
-    method: "POST",
-    signal: AbortSignal.timeout(65000),
-    headers: {
-      "Authorization": "Bearer " + apiKey,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model,
-      text: { format: { type: "json_object" } },
-      input: [
-        { role: "system", content: [{ type: "input_text", text: systemPrompt }] },
-        { role: "user", content: userContent },
-      ],
-    }),
-  });
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    console.error("AI provider error", provider, response.status, errorText.slice(0, 1000));
-
-    let safeMessage = "The AI provider rejected the generation request.";
-    let safeCode = "ai_request_failed";
-    try {
-      const parsed = JSON.parse(errorText);
-      const apiMessage = parsed?.error?.message;
-      const apiCode = parsed?.error?.code;
-      if (typeof apiMessage === "string" && apiMessage.trim().length > 0) {
-        safeMessage = apiMessage.trim().slice(0, 500);
-      }
-      if (typeof apiCode === "string" && apiCode.trim().length > 0) {
-        safeCode = apiCode.trim().slice(0, 120);
-      }
-    } catch (_) {
-      // Keep generic provider error.
-    }
-
-    throw new Error("provider_error:" + safeCode + ":" + safeMessage);
-  }
-
-  const data = await response.json();
-  const inputRaw = Number(data?.usage?.input_tokens ?? 0);
-  const outputRaw = Number(data?.usage?.output_tokens ?? 0);
-
+function limitReply(creditResult: any) {
+  const weekly = creditResult?.period === "week";
+  const limit = Number(creditResult?.limit ?? 3);
   return {
-    provider,
-    model,
-    data,
-    inputUnits: Number.isFinite(inputRaw) && inputRaw > 0 ? inputRaw : null,
-    outputUnits: Number.isFinite(outputRaw) && outputRaw > 0 ? outputRaw : null,
+    code: weekly ? "weekly_ai_limit_reached" : "daily_ai_limit_reached",
+    log: weekly ? "Weekly AI generation limit reached." : "Daily AI generation limit reached.",
+    message: weekly
+      ? "You've used your " + limit + " free AI study sets this week. They reset on Monday. Built-in quizzes stay free."
+      : "Your daily AI generation limit has been reached. It resets tomorrow.",
   };
 }
 
@@ -316,6 +246,30 @@ Deno.serve(async (req: Request) => {
     });
   }
 
+  // Pick providers before charging: if none can read this source (photos and
+  // files need the paid tier) or all are out for the day, say so for free.
+  const needs = sourceType === "image"
+    ? "images"
+    : sourceType === "notes" || sourceType === "text"
+    ? "text"
+    : "files";
+  const providerState = await loadProviderState(admin);
+  const providerPlan = planChain({ env: Deno.env.toObject(), ...providerState, needs });
+  if (providerPlan.chain.length === 0) {
+    const failure = explainFailure({ skipped: providerPlan.skipped, needs, chainLength: 0 });
+    await admin.from("ai_generation_requests").insert({
+      user_id: user.id,
+      request_kind: "study_generation",
+      source_hash: sourceHash,
+      status: "rejected",
+      cache_hit: false,
+      error_code: failure.code,
+      error_message: failure.message,
+      latency_ms: Date.now() - requestStartedAt,
+    });
+    return reply({ error: failure.code, message: failure.message }, failure.status);
+  }
+
   const { data: creditResult, error: creditError } = await admin.rpc(
     "consume_ai_credit_for_user",
     {
@@ -330,20 +284,21 @@ Deno.serve(async (req: Request) => {
   }
 
   if (!creditResult?.allowed) {
+    const limit = limitReply(creditResult);
     await admin.from("ai_generation_requests").insert({
       user_id: user.id,
       request_kind: "study_generation",
       source_hash: sourceHash,
       status: "rejected",
       cache_hit: false,
-      error_code: "daily_ai_limit_reached",
-      error_message: "Daily AI generation limit reached.",
+      error_code: limit.code,
+      error_message: limit.log,
       latency_ms: Date.now() - requestStartedAt,
     });
 
     return reply({
-      error: "daily_ai_limit_reached",
-      message: "Your daily AI generation limit has been reached.",
+      error: limit.code,
+      message: limit.message,
       quota: creditResult,
     }, 429);
   }
@@ -484,49 +439,30 @@ Deno.serve(async (req: Request) => {
     }
   }
 
-    const providerResult = await callAiProvider({
-      systemPrompt,
-      userContent,
+    const chainResult = await runChain({
+      plan: providerPlan,
+      env: Deno.env.toObject(),
+      request: { systemPrompt, userContent, json: true },
+      record: attemptRecorder(admin),
+      accept: (text: string) => {
+        let parsed: any;
+        try {
+          parsed = JSON.parse(extractJsonObject(text.trim()));
+        } catch (_) {
+          throw new RejectedOutput("invalid_json");
+        }
+        const raw = Array.isArray(parsed?.questions) ? parsed.questions : [];
+        const valid = normalizeQuestions(raw, {
+          count: requestedCount, mode, sourceText: groundingText, topicTag,
+        });
+        if (valid.length === 0) throw new RejectedOutput("no_supported_questions");
+        return { generated: parsed, inputQuestions: raw, valid };
+      },
     });
-    const { provider, model, data, inputUnits, outputUnits } = providerResult;
-    const generated = JSON.parse(extractJsonObject(extractOutputText(data).trim()));
-    const inputQuestions = Array.isArray(generated?.questions) ? generated.questions : [];
-
-    const questions = normalizeQuestions(inputQuestions, {
-      count: requestedCount, mode, sourceText: groundingText, topicTag,
-    }).map(question => ({ ...question, study_set_id: studySetId }));
-
-    if (questions.length === 0) {
-      await admin.rpc("refund_ai_credit_for_user", {
-        p_user_id: user.id,
-        p_kind: "generation",
-        p_cost: 1,
-      });
-      await supabase.from("study_sets").update({
-        status: "failed",
-        error_message: "The source did not support usable questions.",
-        ai_model: model,
-      }).eq("id", studySetId);
-      await admin.from("ai_generation_requests").insert({
-        user_id: user.id,
-        request_kind: "study_generation",
-        source_hash: sourceHash,
-        provider,
-        model,
-        status: "failed",
-        cache_hit: false,
-        study_set_id: studySetId,
-        latency_ms: Date.now() - requestStartedAt,
-        input_units: inputUnits,
-        output_units: outputUnits,
-        error_code: "no_supported_questions",
-        error_message: "The source did not support enough grounded questions.",
-      });
-      return reply({
-        error: "no_supported_questions",
-        message: "The source did not support enough grounded questions.",
-      }, 422);
-    }
+    const { provider, model, inputUnits, outputUnits } = chainResult;
+    const { generated, inputQuestions } = chainResult.value;
+    const questions = chainResult.value.valid
+      .map((question: any) => ({ ...question, study_set_id: studySetId }));
 
     const { error: questionError } = await supabase.from("study_questions").insert(questions);
     if (questionError) {
@@ -574,7 +510,7 @@ Deno.serve(async (req: Request) => {
     const cachePayload = {
       title: finalTitle,
       topic_tag: finalTopicTag,
-      questions: questions.map((q) => ({
+      questions: questions.map((q: any) => ({
         kind: q.kind,
         prompt: q.prompt,
         options: q.options,
@@ -638,31 +574,30 @@ Deno.serve(async (req: Request) => {
     const rawMessage = error instanceof Error ? error.message : "Unknown error";
     let errorCode = "generation_failed";
     let safeMessage = "Generation could not be completed.";
-    let provider: string | null = null;
-    let model: string | null = null;
+    let status = 502;
+    const provider: string | null = null;
+    const model: string | null = null;
 
-    if (rawMessage === "invalid_source_size") {
+    if (error instanceof ChainFailed) {
+      const failure = explainFailure({
+        failures: error.failures,
+        skipped: error.skipped,
+        needs,
+        chainLength: providerPlan.chain.length,
+      });
+      errorCode = failure.code;
+      safeMessage = failure.message;
+      status = failure.status;
+    } else if (rawMessage === "invalid_source_size") {
       errorCode = rawMessage;
       safeMessage = "Upload a nonempty source file no larger than 10 MB.";
+      status = 422;
     } else if (rawMessage === "invalid_source_text") {
       errorCode = rawMessage;
       safeMessage = "Text files must contain between 80 and 60,000 characters.";
-    } else if (rawMessage === "ai_not_configured") {
-      errorCode = "ai_not_configured";
-      safeMessage = "The Norie AI provider is not configured yet.";
-    } else if (rawMessage.startsWith("provider_not_configured:")) {
-      errorCode = "provider_not_configured";
-      provider = rawMessage.split(":")[1] || null;
-      safeMessage = "The selected Norie AI provider is not configured yet.";
-    } else if (rawMessage.startsWith("provider_error:")) {
-      const parts = rawMessage.split(":");
-      errorCode = parts[1] || "ai_request_failed";
-      safeMessage = parts.slice(2).join(":").slice(0, 500) ||
-        "The AI provider rejected the generation request.";
-      provider = (Deno.env.get("NORIE_AI_PROVIDER") || "openai").trim().toLowerCase();
-      model = provider === "openai"
-        ? (Deno.env.get("OPENAI_MODEL") || null)
-        : null;
+      status = 422;
+    } else {
+      console.error("Study set generation failed", rawMessage);
     }
 
     await admin.rpc("refund_ai_credit_for_user", {
@@ -690,11 +625,6 @@ Deno.serve(async (req: Request) => {
       error_code: errorCode,
       error_message: safeMessage,
     });
-
-    const status = errorCode === "ai_not_configured" ||
-        errorCode === "provider_not_configured"
-      ? 503
-      : 502;
 
     return reply({
       error: errorCode,
