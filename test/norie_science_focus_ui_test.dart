@@ -1,20 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:norie_learning/core/product/norie_product_focus.dart';
 import 'package:norie_learning/core/progression/norie_progression.dart';
 import 'package:norie_learning/core/theme/norie_theme.dart';
-import 'package:norie_learning/features/content/presentation/norie_grade_select_screen.dart';
 import 'package:norie_learning/features/learning/presentation/anatomy_lab_placeholder_screen.dart';
 import 'package:norie_learning/features/learning/presentation/learn_screen.dart';
 import 'package:norie_learning/features/learning/presentation/science_tracks.dart';
 import 'package:norie_learning/features/onboarding/presentation/onboarding_flow.dart';
 
-// Runs against the store (science-focused) build. Skipped when the suite is
-// run with NORIE_SCIENCE_FOCUS=false.
+// The app is Science only in every build now that the retired curriculum is
+// gone, so these run in both the store and development builds.
 void main() {
-  const skip = !NorieProductFocus.scienceOnly;
-
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     await NorieProgression.instance.load();
@@ -37,9 +33,10 @@ void main() {
     ]) {
       expect(find.text(hidden), findsNothing, reason: hidden);
     }
-  }, skip: skip);
+  });
 
-  testWidgets('Learn hub puts continue, Science, anatomy and study tools on one page',
+  testWidgets(
+      'Learn hub puts continue, Science, anatomy and study tools on one page',
       (tester) async {
     await tester.pumpWidget(
         MaterialApp(theme: NorieTheme.dark, home: const LearnScreen()));
@@ -57,7 +54,7 @@ void main() {
       expect(find.text(door), findsOneWidget, reason: door);
     }
     expect(find.text('Seasonal Learning'), findsNothing);
-  }, skip: skip);
+  });
 
   testWidgets('Science opens four fields with no retired lessons',
       (tester) async {
@@ -71,8 +68,7 @@ void main() {
       expect(find.text(field), findsOneWidget, reason: field);
     }
     expect(find.byType(ScienceTrackIcon), findsNWidgets(4));
-    expect(find.byType(NorieGradeSelectScreen), findsNothing);
-  }, skip: skip);
+  });
 
   testWidgets('a field shows levels, a coming-soon state and no lessons',
       (tester) async {
@@ -86,7 +82,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('College Physics'), findsOneWidget);
     expect(find.text('3D Anatomy Lab'), findsNothing);
-  }, skip: skip);
+  });
 
   testWidgets('Biology links to the 3D Anatomy Lab', (tester) async {
     await tester.pumpWidget(MaterialApp(
@@ -103,7 +99,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(AnatomyLabPlaceholderScreen), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
-  }, skip: skip);
+  });
 
   testWidgets('Science fields fit a 320px phone at 160 percent text',
       (tester) async {
@@ -124,26 +120,7 @@ void main() {
     await tester.drag(find.byType(Scrollable).first, const Offset(0, -900));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-  }, skip: skip);
-
-  testWidgets('Science grade picker offers Grade 11, Grade 12 and College',
-      (tester) async {
-    await tester.pumpWidget(MaterialApp(
-      theme: NorieTheme.dark,
-      home: const NorieGradeSelectScreen(
-        subject: 'Science',
-        icon: Icons.science_rounded,
-        accent: NorieColors.green,
-      ),
-    ));
-    await tester.pumpAndSettle();
-    expect(find.text('Grade 11'), findsWidgets);
-    expect(find.text('Grade 1'), findsNothing);
-    expect(find.text('Grade 10'), findsNothing);
-    await tester.scrollUntilVisible(find.text('College').first, 250,
-        scrollable: find.byType(Scrollable).last);
-    expect(find.text('College'), findsWidgets);
-  }, skip: skip);
+  });
 
   testWidgets('onboarding asks for the launch audiences', (tester) async {
     await tester.pumpWidget(
@@ -158,5 +135,5 @@ void main() {
       expect(find.text(label), findsOneWidget, reason: label);
     }
     expect(find.text('Junior / Senior High'), findsNothing);
-  }, skip: skip);
+  });
 }

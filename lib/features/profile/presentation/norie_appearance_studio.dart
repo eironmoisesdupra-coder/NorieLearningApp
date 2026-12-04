@@ -11,7 +11,6 @@ import '../../../core/progression/norie_adventure_progress.dart';
 import '../../../core/theme/norie_theme.dart';
 import '../data/norie_profile_appearance_store.dart';
 import '../domain/norie_profile_appearance.dart';
-import '../../content/data/norie_foundation_curriculum.dart';
 
 /// Changes remain an isolated draft until Save; back and Cancel discard them.
 class NorieAppearanceStudio extends StatefulWidget {
@@ -476,12 +475,11 @@ String trophyLabel(String id) {
       _ => 'Earned trophy',
     };
   }
-  final subjectName = NorieFoundationCurriculum.supportedSubjects.firstWhere(
-    (name) =>
-        name.toLowerCase().replaceAll(' ', '-') == parts.first ||
-        name.toLowerCase() == parts.first,
-    orElse: () => parts.first,
-  );
+  // Trophies from the retired Grade 1–12 maps keep a readable label.
+  final subjectName = parts.first
+      .split('-')
+      .map((w) => w.isEmpty ? w : '${w[0].toUpperCase()}${w.substring(1)}')
+      .join(' ');
   final subject = subjectName.toLowerCase();
   final gradeId = parts[1].split(':').first;
   final grade = gradeId == 'college'
@@ -503,15 +501,6 @@ String trophyLabel(String id) {
   };
   final prefix =
       '$grade ${subjectName[0].toUpperCase()}${subjectName.substring(1)}';
-  if ((kind == 'mastery' || kind == 'improvement') &&
-      NorieFoundationCurriculum.supportsAdventureMap(subject) &&
-      NorieFoundationCurriculum.gradeLevels
-          .any((grade) => grade.id == gradeId)) {
-    final topicId = id.substring(id.indexOf(':') + 1);
-    for (final topic in NorieFoundationCurriculum.topicsFor(subject, gradeId)) {
-      if (topic.id == topicId) return '$prefix · ${topic.title} · $award';
-    }
-  }
   return '$prefix · $award';
 }
 

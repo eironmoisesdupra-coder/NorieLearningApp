@@ -7,7 +7,7 @@ import '../../account/presentation/account_screen.dart';
 import '../../commerce/presentation/norie_shop_placeholder_screen.dart';
 import '../../learning/domain/anatomy_models.dart';
 import '../../learning/presentation/anatomy_atlas_screen.dart';
-import '../../learning/presentation/atomic_structure_lesson_screen.dart';
+import '../../learning/presentation/science_tracks.dart';
 import '../../study/presentation/study_generator_screen.dart';
 import 'main_shell.dart';
 
@@ -57,7 +57,7 @@ class NorieTutorialNavigation {
               NorieTutorialDestination.profile =>
                 const MainShell(initialIndex: 4),
               NorieTutorialDestination.lesson =>
-                const AtomicStructureLessonScreen(),
+                const ScienceTrackScreen(track: ScienceTrack.chemistry),
               NorieTutorialDestination.aiStudy => const StudyGeneratorScreen(),
               NorieTutorialDestination.library =>
                 NorieTutorialStudyWorkspace(step: step!),

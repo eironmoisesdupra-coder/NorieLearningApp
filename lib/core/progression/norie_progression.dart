@@ -14,7 +14,6 @@ import 'norie_progress_backup.dart';
 import 'norie_adventure_progress.dart';
 import '../../features/profile/data/norie_profile_appearance_store.dart';
 import '../../features/profile/domain/norie_profile_appearance.dart';
-import '../../features/content/data/norie_foundation_curriculum.dart';
 
 class NorieLevelSnapshot {
   const NorieLevelSnapshot({
@@ -1060,38 +1059,6 @@ class NorieProgression extends ChangeNotifier {
     return claimed;
   }
 
-  void recordClassroomChange() {
-    if (_journeyRestores != 0) return;
-    NorieFeatureState.recordClassroomFacts();
-    _changed();
-  }
-
-  void recordSeasonalChange() {
-    if (_journeyRestores != 0) return;
-    NorieFeatureState.recordSeasonalFacts();
-    _changed();
-  }
-
-  void refreshGradeTrophies() {
-    for (final subject in NorieFoundationCurriculum.supportedSubjects) {
-      for (final grade
-          in NorieFoundationCurriculum.availableGradeLevels(subject)) {
-        final topics = NorieFoundationCurriculum.topicsFor(subject, grade.id);
-        NorieAdventureProgress.instance.registerGradeCompletions(
-            subject: subject,
-            gradeId: grade.id,
-            originalTopicIds:
-                (const ['Science', 'Mathematics', 'English'].contains(subject)
-                        ? topics.take(5)
-                        : topics)
-                    .map((t) => t.id)
-                    .toList(),
-            currentTopicIds: topics.map((t) => t.id).toList(),
-            completedTopicIds: _completedTopicIds);
-      }
-    }
-  }
-
   void _changed({bool touchModified = true}) {
     if (touchModified) {
       _lastModifiedAt = DateTime.now().toUtc();
@@ -1486,7 +1453,6 @@ class NorieProgression extends ChangeNotifier {
           }
           _applyEconomyProjection();
           _migrateLegacyTopicCompletion();
-          refreshGradeTrophies();
 
           _changed(touchModified: false);
         },

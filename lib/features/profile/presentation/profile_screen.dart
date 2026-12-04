@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../science/data/chemistry_catalog.dart';
+import '../../science/domain/science_lesson.dart';
+
 import '../../../core/account/norie_account_service.dart';
 import '../../../core/mascot/tutorial/norie_tutorial_models.dart';
 import '../../../core/mascot/tutorial/norie_tutorial_overlay.dart';
@@ -12,11 +15,7 @@ import '../../../core/theme/norie_theme.dart';
 import '../../../core/widgets/norie_ambient_backdrop.dart';
 import '../../commerce/presentation/norie_shop_placeholder_screen.dart';
 import '../../commerce/presentation/subscription_placeholder_screen.dart';
-import '../../content/data/norie_foundation_curriculum.dart';
-import '../../content/presentation/norie_collectibles_screen.dart';
 import '../../accessibility/presentation/norie_accessibility_screen.dart';
-import '../../seasonal/presentation/norie_seasonal_hub_screen.dart';
-import '../../seasonal/data/norie_seasonal_store.dart';
 import '../../account/presentation/account_screen.dart';
 import '../../navigation/presentation/norie_drawer.dart';
 import '../../../core/product/norie_product_focus.dart';
@@ -63,7 +62,6 @@ class ProfileScreen extends StatelessWidget {
                 NorieAccountService.instance,
                 NorieProfileAppearanceStore.instance,
                 NorieAdventureProgress.instance,
-                NorieSeasonalStore.instance
               ]),
               builder: (context, _) {
                 return AnimatedBuilder(
@@ -178,18 +176,6 @@ class ProfileScreen extends StatelessWidget {
                                 onPressed: () => Navigator.of(context).push(
                                     MaterialPageRoute<void>(
                                         builder: (_) =>
-                                            const NorieCollectiblesScreen())),
-                                icon: const Icon(Icons.auto_stories_outlined),
-                                label: const Text('Knowledge card collection'),
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: OutlinedButton.icon(
-                                onPressed: () => Navigator.of(context).push(
-                                    MaterialPageRoute<void>(
-                                        builder: (_) =>
                                             const NorieAccessibilityScreen())),
                                 icon:
                                     const Icon(Icons.accessibility_new_rounded),
@@ -197,19 +183,6 @@ class ProfileScreen extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(height: 10),
-                            if (NorieProductFocus.showsSeasonal)
-                              Align(
-                                alignment: Alignment.centerLeft,
-                                child: OutlinedButton.icon(
-                                  onPressed: () => Navigator.of(context).push(
-                                      MaterialPageRoute<void>(
-                                          builder: (_) =>
-                                              const NorieSeasonalHubScreen())),
-                                  icon: const Icon(Icons.auto_awesome_outlined),
-                                  label: Text(
-                                      'Seasonal keepsakes (${NorieSeasonalStore.instance.earnedRewards.length})'),
-                                ),
-                              ),
                             const SizedBox(height: 18),
                             LayoutBuilder(builder: (context, constraints) {
                               final columns =
@@ -296,17 +269,13 @@ class ProfileScreen extends StatelessWidget {
                             const SizedBox(height: 24),
                             _ScienceTrophyShelf(progression: progression),
                             const SizedBox(height: 18),
-                            const Text('Permanent reward collection',
-                                style: TextStyle(
-                                    fontSize: 20, fontWeight: FontWeight.w900)),
-                            const SizedBox(height: 8),
                             if (NorieAdventureProgress
-                                .instance.trophyIds.isEmpty)
-                              const Text(
-                                  'Complete a subject grade journey to earn your first trophy.',
+                                .instance.trophyIds.isNotEmpty) ...[
+                              const Text('Earlier trophies',
                                   style: TextStyle(
-                                      color: NorieColors.textSecondary))
-                            else
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w900)),
+                              const SizedBox(height: 8),
                               Wrap(spacing: 8, runSpacing: 8, children: [
                                 for (final id in NorieAdventureProgress
                                     .instance.trophyIds)
@@ -317,6 +286,7 @@ class ProfileScreen extends StatelessWidget {
                                           size: 18),
                                       label: Text(trophyLabel(id))),
                               ]),
+                            ],
                             const SizedBox(height: 24),
                             Row(
                               children: [
@@ -369,14 +339,18 @@ class _ScienceTrophyShelf extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final grades = NorieFoundationCurriculum.gradeLevels;
-    final completedGrades = grades.where((grade) {
-      final topics = NorieFoundationCurriculum.topicsFor('Science', grade.id);
-      return NorieAdventureProgress.instance.trophyIds
-              .contains('grade:science.${grade.id}') ||
-          topics.isNotEmpty &&
-              topics.every((topic) => progression.isTopicCompleted(topic.id));
-    }).toSet();
+    final units = [
+      for (final course in [
+        ...ChemistryCatalog.grade11,
+        ...ChemistryCatalog.grade12,
+        ...ChemistryCatalog.college,
+      ])
+        for (final unit in course.units)
+          if (unit.available) (course, unit),
+    ];
+    bool earned(ScienceUnit unit) =>
+        unit.lessons.every((l) => progression.isTopicCompleted(l.id));
+    final done = units.where((u) => earned(u.$2)).length;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -385,12 +359,12 @@ class _ScienceTrophyShelf extends StatelessWidget {
           children: [
             const Expanded(
               child: Text(
-                'Science journey trophies',
+                'Science unit trophies',
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
               ),
             ),
             Text(
-              '${completedGrades.length}/${grades.length}',
+              '$done/${units.length}',
               style: const TextStyle(
                 color: NorieColors.cyan,
                 fontSize: 12,
@@ -401,7 +375,7 @@ class _ScienceTrophyShelf extends StatelessWidget {
         ),
         const SizedBox(height: 5),
         const Text(
-          'Earned Science grade trophies are permanent. Expanding a path never removes the trophy for its original lessons, and trophies do not award duplicate XP.',
+          'Finish every lesson in a unit to earn its trophy. New units appear here as lessons are added.',
           style: TextStyle(
             color: NorieColors.textSecondary,
             fontSize: 10,
@@ -410,70 +384,75 @@ class _ScienceTrophyShelf extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         SizedBox(
-          height: 102,
+          height: 112,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            itemCount: grades.length,
+            itemCount: units.length,
             separatorBuilder: (_, __) => const SizedBox(width: 9),
             itemBuilder: (context, index) {
-              final grade = grades[index];
-              final topics =
-                  NorieFoundationCurriculum.topicsFor('Science', grade.id);
-              final completed = topics
-                  .where((topic) => progression.isTopicCompleted(topic.id))
+              final (course, unit) = units[index];
+              final completed = unit.lessons
+                  .where((l) => progression.isTopicCompleted(l.id))
                   .length;
-              final earned = completedGrades.contains(grade);
+              final got = earned(unit);
               return Semantics(
-                label: earned
-                    ? '${grade.label} Science Complete trophy earned'
-                    : '${grade.label} Science trophy, $completed of ${topics.length} lessons complete',
-                child: Container(
-                  width: 94,
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: earned
-                        ? NorieColors.cyan.withValues(alpha: .10)
-                        : NorieColors.surface,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(
-                      color: earned
-                          ? NorieColors.cyan.withValues(alpha: .55)
-                          : NorieColors.border,
+                label: got
+                    ? '${unit.title} trophy earned'
+                    : '${unit.title} trophy, $completed of ${unit.lessons.length} lessons complete',
+                child: ExcludeSemantics(
+                  child: Container(
+                    width: 120,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: got
+                          ? NorieColors.cyan.withValues(alpha: .10)
+                          : NorieColors.surface,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: got
+                            ? NorieColors.cyan.withValues(alpha: .55)
+                            : NorieColors.border,
+                      ),
                     ),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        earned
-                            ? Icons.emoji_events_rounded
-                            : Icons.emoji_events_outlined,
-                        color: earned
-                            ? NorieColors.orange
-                            : NorieColors.textSecondary,
-                        size: 30,
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        grade.shortLabel,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      Text(
-                        earned ? 'Complete' : '$completed/${topics.length}',
-                        style: TextStyle(
-                          color: earned
-                              ? NorieColors.green
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          got
+                              ? Icons.emoji_events_rounded
+                              : Icons.emoji_events_outlined,
+                          color: got
+                              ? NorieColors.orange
                               : NorieColors.textSecondary,
-                          fontSize: 9,
-                          fontWeight: FontWeight.w800,
+                          size: 30,
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 6),
+                        Text(
+                          unit.title,
+                          maxLines: 2,
+                          textAlign: TextAlign.center,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        Text(
+                          got
+                              ? 'Complete'
+                              : '${course.title} · $completed/${unit.lessons.length}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: got
+                                ? NorieColors.green
+                                : NorieColors.textSecondary,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               );

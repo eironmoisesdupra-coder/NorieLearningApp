@@ -9,7 +9,6 @@ import '../../../core/theme/norie_theme.dart';
 import '../../../core/widgets/norie_ambient_backdrop.dart';
 import '../../navigation/presentation/norie_drawer.dart';
 import 'weak_topics_screen.dart';
-import 'norie_mastery_dashboard_screen.dart';
 
 class ProgressScreen extends StatelessWidget {
   const ProgressScreen({
@@ -101,11 +100,10 @@ class ProgressScreen extends StatelessWidget {
                         FilledButton.icon(
                           onPressed: () => Navigator.of(context).push(
                             MaterialPageRoute<void>(
-                                builder: (_) =>
-                                    const NorieMasteryDashboardScreen()),
+                                builder: (_) => const WeakTopicsScreen()),
                           ),
                           icon: const Icon(Icons.insights_rounded),
-                          label: const Text('Open learning dashboard'),
+                          label: const Text('Mastery & weak topics'),
                         ),
                         const SizedBox(height: 14),
                         _CurrentRankCard(snapshot: snapshot),
