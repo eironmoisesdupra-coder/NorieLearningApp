@@ -17,7 +17,12 @@ class Chemistry1Measurement {
     title: 'Mass, Volume & Density',
     minutes: 12,
     hook:
-        'A bar of gold and a bar of aluminum can be exactly the same size, yet the gold one is about 7 times heavier. What makes them different?',
+        'Picture a 1-kilo bag of rice next to a 1-kilo pile of cotton. The cotton pile is huge, the rice bag is small, and they weigh exactly the same. That difference between “how much stuff” and “how much space” has a name: density.',
+    guess: HookGuess(
+      'Which has more mass: 1 kg of rice or 1 kg of cotton?',
+      ['They have the same mass', 'The rice', 'The cotton'],
+      'Same mass: both are 1 kg! The rice just packs it into a much smaller space, so rice is denser. That’s today’s lesson.',
+    ),
     goals: [
       'Tell mass, volume and density apart and use the right units.',
       'Calculate density from mass and volume.',
@@ -27,12 +32,21 @@ class Chemistry1Measurement {
       LearnCard('Mass',
           'Mass is the amount of matter in an object. Measure it with a balance, in grams (g) or kilograms (kg). Mass does not change with location: 1 kg of rice is still 1 kg on the Moon.'),
       LearnCard('Volume',
-          'Volume is the space an object takes up. For a box-shaped solid, multiply length × width × height (cm³). Liquids use mL, and 1 mL = 1 cm³. For an irregular solid, use water displacement: the rise in water level is its volume.'),
+          'Volume is the space an object takes up. For a box-shaped solid, multiply length × width × height (cm³). Liquids use mL, and 1 mL = 1 cm³. For an irregular solid, use water displacement: the rise in water level is its volume.',
+          quickCheck: QuickCheck(
+              'A pebble makes the water rise from 40 mL to 46 mL. What is its volume?',
+              '6 mL, which is the same as 6 cm³.')),
       LearnCard('Density',
           'Density is mass per unit volume: d = m ÷ V. Use g/cm³ for solids and g/mL for liquids. Density shows how tightly matter is packed, so it helps identify a substance.',
-          visual: 'density-cubes'),
+          visual: 'density-cubes',
+          quickCheck: QuickCheck(
+              'Two cubes are the same size, but cube A is heavier. Which is denser?',
+              'Cube A: more mass packed into the same volume.')),
       LearnCard('Float or sink?',
-          'Water has a density of about 1.00 g/mL. A solid less dense than water floats; a denser one sinks. Ice (0.92 g/cm³) floats; a steel nail (about 7.8 g/cm³) sinks.'),
+          'Water has a density of about 1.00 g/mL. Anything less dense than water floats; anything denser sinks. That’s why the ice in your halo-halo (0.92 g/cm³) bobs on top, while a steel nail (about 7.8 g/cm³) drops straight down.',
+          quickCheck: QuickCheck(
+              'Cooking oil is about 0.92 g/mL. Does it float or sink on water?',
+              'It floats, which is why oil sits on top of water in a pan.')),
     ],
     worked: WorkedExample(
       problem:
@@ -66,6 +80,23 @@ class Chemistry1Measurement {
     ],
     recap:
         'Density = mass ÷ volume. Mass in g, volume in cm³ or mL (1 mL = 1 cm³). Use water displacement for irregular solids. Anything less dense than water (1.00 g/mL) floats.',
+    cheatSheet: CheatSheet(
+      formulas: [
+        ('Density', 'd = m ÷ V'),
+        ('Mass', 'm = d × V'),
+        ('Volume', 'V = m ÷ d'),
+        ('Displacement', 'V = final level − initial level'),
+        ('Units', '1 mL = 1 cm³'),
+      ],
+      tips: [
+        'Triangle trick: draw a triangle with m on top and d, V on the bottom. Cover the one you want: m = d × V, d = m ÷ V, V = m ÷ d.',
+        'Float or sink? Compare with water: below 1.00 g/mL floats, above sinks.',
+        'Density doesn’t care about size. Cut a gold bar in half and each half is still 19.3 g/cm³.',
+        'Match units before dividing: g with cm³ or mL, never kg with cm³.',
+      ],
+      funFact:
+          'Osmium is the densest naturally occurring element, at about 22.6 g/cm³. A 1-liter carton filled with osmium would weigh about 22.6 kg!',
+    ),
     practice: [
       ChoiceItem(
           'Which instrument measures mass?',
@@ -138,7 +169,12 @@ class Chemistry1Measurement {
     title: 'Accuracy, Precision & Error',
     minutes: 12,
     hook:
-        'You weigh a 10.00 g reference mass three times and get 9.21 g, 9.20 g and 9.22 g. The readings agree closely. Are they correct?',
+        'Your bathroom scale says 52.0 kg every single morning. Super consistent! Then the clinic’s calibrated scale says 54.5 kg. So was your scale ever right?',
+    guess: HookGuess(
+      'Three readings agree perfectly. Does that prove they are correct?',
+      ['Not necessarily', 'Yes, they must be correct'],
+      'Not necessarily! Readings can agree with each other (precise) and still all miss the true value (not accurate). Today you’ll learn to tell the two apart.',
+    ),
     goals: [
       'Tell accuracy and precision apart.',
       'Identify random and systematic errors.',
@@ -149,13 +185,22 @@ class Chemistry1Measurement {
           'Accuracy is how close a measurement is to the true or accepted value.'),
       LearnCard('Precision',
           'Precision is how close repeated measurements are to each other. Readings can be precise but not accurate, like darts clustered far from the bullseye.',
-          visual: 'precision-targets'),
+          visual: 'precision-targets',
+          quickCheck: QuickCheck(
+              'Darts land in a tight cluster in the top corner, far from the bullseye. Accurate, precise, or both?',
+              'Precise but not accurate: they agree with each other, not with the target.')),
       LearnCard('Random error',
           'Random errors scatter readings unpredictably, such as reading a scale from a slightly different angle each time or air drafts on a balance. Repeat the measurement and average to reduce them.'),
       LearnCard('Systematic error',
-          'Systematic errors shift every reading the same way, such as a balance that was not zeroed or a worn ruler. Averaging does not fix them: calibrate or zero the instrument.'),
+          'Systematic errors shift every reading the same way, such as a balance that was not zeroed or a worn ruler. Averaging does not fix them: calibrate or zero the instrument.',
+          quickCheck: QuickCheck(
+              'A balance shows 0.50 g with nothing on it. What should you do?',
+              'Zero (tare) it before weighing. Otherwise every reading is 0.50 g too high.')),
       LearnCard('Percent error',
-          'Percent error = |measured − accepted| ÷ accepted × 100%. A smaller percent error means a more accurate result.'),
+          'Percent error = |measured − accepted| ÷ accepted × 100%. A smaller percent error means a more accurate result.',
+          quickCheck: QuickCheck(
+              'You measure 9.0 g; the accepted value is 10.0 g. Percent error?',
+              '|9.0 − 10.0| ÷ 10.0 × 100% = 10%.')),
     ],
     worked: WorkedExample(
       problem:
@@ -173,7 +218,7 @@ class Chemistry1Measurement {
         'Percent error = |9.21 − 10.00| ÷ 10.00 × 100%.',
       ],
       item: NumericItem(
-        'Back to the hook: the readings were 9.21 g, 9.20 g and 9.22 g for a 10.00 g mass. What is the percent error of their average?',
+        'A 10.00 g reference mass is weighed three times: 9.21 g, 9.20 g and 9.22 g. What is the percent error of their average?',
         NumericKey(7.9),
         'Average = 9.21 g. |9.21 − 10.00| ÷ 10.00 × 100% = 7.9%. Precise, but not accurate: likely a systematic error.',
         unit: '%',
@@ -189,6 +234,20 @@ class Chemistry1Measurement {
     ],
     recap:
         'Accuracy: close to the true value. Precision: close to each other. Random error scatters readings (repeat and average). Systematic error shifts all readings (calibrate). Percent error = |measured − accepted| ÷ accepted × 100%.',
+    cheatSheet: CheatSheet(
+      formulas: [
+        ('Percent error', '|measured − accepted| ÷ accepted × 100%'),
+        ('Average', 'sum of readings ÷ number of readings'),
+      ],
+      tips: [
+        'Accuracy = Aim: did you hit the true value? Precision = Pack: are the readings packed together?',
+        'Random error → repeat and average. Systematic error → calibrate or zero. Averaging can’t fix a shifted instrument.',
+        'Percent error always divides by the accepted value, never the measured one.',
+        'Tare first! Press zero on the balance before every weighing.',
+      ],
+      funFact:
+          'Until 2019, the official kilogram was a metal cylinder kept in a vault near Paris. Since 20 May 2019, it has been defined by a constant of nature, the Planck constant, so it can never drift.',
+    ),
     practice: [
       ChoiceItem(
           'An object is really 5.50 cm long. Readings of 5.01, 5.02 and 5.01 cm are:',
@@ -295,7 +354,12 @@ class Chemistry1Measurement {
     title: 'Scientific Notation',
     minutes: 12,
     hook:
-        'One drop of water holds about 1.7 × 10²¹ water molecules. Written in full, that number has 22 digits. Scientific notation keeps it short.',
+        'One drop of water holds about 1 700 000 000 000 000 000 000 molecules. Count those zeros… 20 of them. Scientists would rather write 1.7 × 10²¹ and get on with their day.',
+    guess: HookGuess(
+      'Which number is bigger: 2 × 10⁻⁴ or 3 × 10⁻⁵?',
+      ['2 × 10⁻⁴', '3 × 10⁻⁵'],
+      '2 × 10⁻⁴ = 0.0002 beats 3 × 10⁻⁵ = 0.00003. With negative exponents, the one closer to zero (−4) is the bigger number. Sneaky, right?',
+    ),
     goals: [
       'Write large and small numbers in scientific notation.',
       'Change scientific notation back to standard form.',
@@ -306,11 +370,17 @@ class Chemistry1Measurement {
           'Scientific notation is a × 10ⁿ, where 1 ≤ a < 10 and n is a whole number. Example: 4 500 = 4.5 × 10³.',
           visual: 'decimal-hops'),
       LearnCard('Large numbers',
-          'Move the decimal point left until one non-zero digit is in front. The number of moves is a positive exponent: 602 000 = 6.02 × 10⁵.'),
+          'Move the decimal point left until one non-zero digit is in front. The number of moves is a positive exponent: 602 000 = 6.02 × 10⁵.',
+          quickCheck: QuickCheck('Write 45 000 in scientific notation.',
+              '4.5 × 10⁴ (the point hops 4 places left).')),
       LearnCard('Small numbers',
-          'Move the decimal point right until one non-zero digit is in front. The exponent is negative: 0.00072 = 7.2 × 10⁻⁴.'),
+          'Move the decimal point right until one non-zero digit is in front. The exponent is negative: 0.00072 = 7.2 × 10⁻⁴.',
+          quickCheck: QuickCheck('Write 0.0081 in scientific notation.',
+              '8.1 × 10⁻³ (the point hops 3 places right).')),
       LearnCard('Multiply and divide',
-          'To multiply, multiply the a parts and add the exponents. To divide, divide the a parts and subtract the exponents. Then adjust so a is between 1 and 10.'),
+          'To multiply, multiply the a parts and add the exponents. To divide, divide the a parts and subtract the exponents. Then adjust so a is between 1 and 10.',
+          quickCheck: QuickCheck('(2 × 10³) × (3 × 10⁴) = ?',
+              '6 × 10⁷: 2 × 3 = 6, and 3 + 4 = 7.')),
     ],
     worked: WorkedExample(
       problem: 'Calculate (3.0 × 10⁴) × (5.0 × 10³).',
@@ -342,6 +412,21 @@ class Chemistry1Measurement {
     ],
     recap:
         'a × 10ⁿ with 1 ≤ a < 10. Big numbers: positive n. Small numbers: negative n. Multiply → add exponents. Divide → subtract exponents. Then tidy a.',
+    cheatSheet: CheatSheet(
+      formulas: [
+        ('Form', 'a × 10ⁿ, with 1 ≤ a < 10'),
+        ('Multiply', '(a × 10ᵐ)(b × 10ⁿ) = ab × 10ᵐ⁺ⁿ'),
+        ('Divide', '(a × 10ᵐ) ÷ (b × 10ⁿ) = (a ÷ b) × 10ᵐ⁻ⁿ'),
+      ],
+      tips: [
+        'Big number → positive exponent. Number smaller than 1 → negative exponent.',
+        'Count the hops: each place the decimal point moves is 1 in the exponent.',
+        'Tidy up last: 15 × 10⁷ becomes 1.5 × 10⁸. When a gets smaller, the exponent goes up.',
+        'On a calculator, use the EXP or ×10ˣ key: 6.02 EXP 23 is one number, which keeps division safe.',
+      ],
+      funFact:
+          'Since 2019, Avogadro’s number is defined as exactly 6.02214076 × 10²³. Written out, that’s 602 214 076 000 000 000 000 000.',
+    ),
     practice: [
       NumericItem(
           'Write 93 000 000 in scientific notation.',
@@ -405,7 +490,12 @@ class Chemistry1Measurement {
     title: 'Significant Figures',
     minutes: 15,
     hook:
-        'A kitchen scale reads 250 g. A lab balance reads 250.13 g. The extra digits are not decoration: they tell you how precise the measurement is.',
+        'Ask a friend how tall they are. “170 cm” and “170.4 cm” sound almost the same, but the second one says they measured to the millimeter. Every digit you write is a promise about how precisely you measured.',
+    guess: HookGuess(
+      'A kitchen scale reads 250 g. A lab balance reads 250.13 g. Which reading tells you more?',
+      ['The lab balance', 'The kitchen scale', 'They say the same thing'],
+      'The lab balance! 250.13 g has 5 significant figures; 250 g has only 2 (trailing zeros without a decimal point don’t count). More significant figures, more precise.',
+    ),
     goals: [
       'Count the significant figures in a measurement.',
       'Round answers to the right number of significant figures.',
@@ -416,11 +506,17 @@ class Chemistry1Measurement {
           'Significant figures are the digits you know for sure, plus one estimated digit. More significant figures means a more precise measurement.'),
       LearnCard('The counting rules',
           'Non-zero digits count. Zeros between them count (205 → 3). Leading zeros never count (0.0042 → 2). Trailing zeros count only with a decimal point (2.50 → 3, 2500 → 2).',
-          visual: 'sigfig-highlight'),
+          visual: 'sigfig-highlight',
+          quickCheck: QuickCheck('How many significant figures are in 0.0705?',
+              '3: the 7, the middle 0 and the 5. Leading zeros don’t count.')),
       LearnCard('× and ÷',
-          'Round the answer to the fewest significant figures of any measurement used: 4.56 × 1.4 = 6.384 → 6.4 (2 significant figures).'),
+          'Round the answer to the fewest significant figures of any measurement used: 4.56 × 1.4 = 6.384 → 6.4 (2 significant figures).',
+          quickCheck: QuickCheck('2.0 × 3.456 = ?',
+              '6.9. The calculator says 6.912, but 2.0 has only 2 significant figures.')),
       LearnCard('+ and −',
-          'Round the answer to the fewest decimal places of any measurement used: 12.11 + 18.0 = 30.11 → 30.1 (one decimal place).'),
+          'Round the answer to the fewest decimal places of any measurement used: 12.11 + 18.0 = 30.11 → 30.1 (one decimal place).',
+          quickCheck: QuickCheck('1.2 + 3.41 = ?',
+              '4.6. The sum is 4.61, but 1.2 has only one decimal place.')),
       LearnCard('Exact numbers',
           'Counted numbers and defined conversions, like 3 beakers or 100 cm = 1 m, are exact. They never limit significant figures.'),
     ],
@@ -456,6 +552,21 @@ class Chemistry1Measurement {
     ],
     recap:
         'Count: non-zero digits and middle zeros always; leading zeros never; trailing zeros only with a decimal point. × ÷ → fewest significant figures. + − → fewest decimal places. Exact numbers don’t limit.',
+    cheatSheet: CheatSheet(
+      formulas: [
+        ('× and ÷', 'round to the fewest significant figures'),
+        ('+ and −', 'round to the fewest decimal places'),
+        ('Exact numbers', 'never limit the answer'),
+      ],
+      tips: [
+        'Pacific–Atlantic trick: decimal point Present → start at the Pacific (left) side; decimal point Absent → start at the Atlantic (right) side. Skip zeros until the first non-zero digit, then count every digit from there.',
+        'Leading zeros are only placeholders: 0.0042 has 2.',
+        'Round once, at the very end. Keep the extra digits in your calculator until the final answer.',
+        'Scientific notation shows it plainly: 3.50 × 10³ has 3 significant figures.',
+      ],
+      funFact:
+          'In 2020, China and Nepal announced Mount Everest’s height as 8 848.86 m. Those two decimals mean it was reported to the nearest centimeter.',
+    ),
     practice: [
       NumericItem(
           'How many significant figures are in 0.00340?',
@@ -525,7 +636,12 @@ class Chemistry1Measurement {
     title: 'Unit Conversions',
     minutes: 12,
     hook:
-        'A jeepney ride is 4.5 km. A nurse gives 250 mg of medicine. To compare or calculate, you often need to change units first.',
+        'Jeepney ride: 4.5 km. Paracetamol tablet: 500 mg. Your milk tea: 500 mL. Every number in real life comes with a unit, and switching between units is a skill you’ll use everywhere from the pharmacy to the lab.',
+    guess: HookGuess(
+      'Which is faster: 36 km/h or 10 m/s?',
+      ['They are the same speed', '36 km/h', '10 m/s'],
+      'Same speed! 36 km/h × 1000 m/km ÷ 3600 s/h = 10 m/s. By the end of this lesson, you’ll do that in seconds.',
+    ),
     goals: [
       'Use the metric prefixes kilo, centi, milli and micro.',
       'Convert units with conversion factors.',
@@ -534,11 +650,17 @@ class Chemistry1Measurement {
     cards: [
       LearnCard('Metric prefixes',
           'kilo (k) = 10³, centi (c) = 10⁻², milli (m) = 10⁻³, micro (μ) = 10⁻⁶. So 1 km = 1000 m, 1 cm = 0.01 m and 1 mg = 0.001 g.',
-          visual: 'prefix-ladder'),
+          visual: 'prefix-ladder',
+          quickCheck: QuickCheck('How many milligrams are in 1 g?',
+              '1000 mg, because milli means one-thousandth.')),
       LearnCard('Conversion factors',
-          'A conversion factor is a ratio equal to 1, like 1000 g / 1 kg. Multiply by the factor that puts the unit you don’t want on the bottom, so it cancels.'),
+          'A conversion factor is a ratio equal to 1, like 1000 g / 1 kg. Multiply by the factor that puts the unit you don’t want on the bottom, so it cancels.',
+          quickCheck: QuickCheck('Which factor turns 3.0 kg into grams?',
+              '1000 g / 1 kg. kg goes on the bottom so it cancels.')),
       LearnCard('Squared and cubed units',
-          'Square or cube the factor too. 1 m = 100 cm, so 1 m³ = (100 cm)³ = 1 000 000 cm³.'),
+          'Square or cube the factor too. 1 m = 100 cm, so 1 m³ = (100 cm)³ = 1 000 000 cm³.',
+          quickCheck: QuickCheck('How many cm³ are in 1 L?',
+              '1000 cm³: 1 L = 1000 mL and 1 mL = 1 cm³.')),
       LearnCard('Combined units',
           'Convert each unit in turn: 72 km/h × 1000 m/1 km × 1 h/3600 s = 20 m/s.'),
     ],
@@ -573,6 +695,25 @@ class Chemistry1Measurement {
     ],
     recap:
         'k = 10³, c = 10⁻², m = 10⁻³, μ = 10⁻⁶. Multiply by a factor equal to 1 that cancels the old unit. Square or cube factors for area and volume. Convert every unit in a combined unit.',
+    cheatSheet: CheatSheet(
+      formulas: [
+        ('kilo (k)', '10³'),
+        ('centi (c)', '10⁻²'),
+        ('milli (m)', '10⁻³'),
+        ('micro (μ)', '10⁻⁶'),
+        ('Volume', '1 L = 1000 mL = 1000 cm³'),
+        ('Speed', 'km/h ÷ 3.6 = m/s'),
+      ],
+      tips: [
+        'King Henry Died By Drinking Chocolate Milk: kilo, hecto, deka, base unit, deci, centi, milli. Each step to the right multiplies the number by 10.',
+        'The unit you don’t want goes on the bottom of the factor, so it cancels.',
+        'Smaller unit → bigger number. 1 km becomes 1000 m.',
+        'Sanity check: 250 mg can’t be 250 000 g. If the answer looks wild, flip the factor.',
+        'Speed shortcut: km/h → m/s, divide by 3.6. m/s → km/h, multiply by 3.6.',
+      ],
+      funFact:
+          'In 1999, NASA lost the Mars Climate Orbiter: one team’s software reported thrust in pound-force seconds while the navigation team expected newton seconds. The probe flew far too low at Mars.',
+    ),
     practice: [
       NumericItem('Convert 4.5 km to meters.', NumericKey(4500),
           '4.5 km × 1000 m / 1 km = 4500 m.',

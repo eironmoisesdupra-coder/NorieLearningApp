@@ -125,6 +125,24 @@ void main() {
         expect(l.minutes, inInclusiveRange(8, 15));
       });
 
+      test('has a guess, quick checks and a full cheat sheet', () {
+        final guess = l.guess!;
+        expect(guess.options.length, inInclusiveRange(2, 4));
+        expect(guess.options.toSet(), hasLength(guess.options.length));
+        expect(guess.correct, inInclusiveRange(0, guess.options.length - 1));
+        expect(guess.reveal.trim(), isNotEmpty);
+        expect(l.cards.where((c) => c.quickCheck != null).length,
+            greaterThanOrEqualTo(2));
+        final sheet = l.cheatSheet!;
+        expect(sheet.formulas.length, greaterThanOrEqualTo(2));
+        expect(sheet.tips.length, inInclusiveRange(3, 5));
+        for (final tip in sheet.tips) {
+          expect(tip.split(RegExp(r'\s+')).length, lessThanOrEqualTo(45),
+              reason: tip);
+        }
+        expect(sheet.funFact?.trim(), isNotEmpty);
+      });
+
       test('learn cards stay short and use known visuals', () {
         for (final c in l.cards) {
           expect(c.body.split(RegExp(r'\s+')).length, lessThanOrEqualTo(60),
@@ -199,5 +217,37 @@ void main() {
             reason: 'exact half when rounding: ${item.prompt}');
       }
     }
+  });
+
+  test('numbers in guesses, quick checks and fun facts are right', () {
+    String spaced(BigInt n) =>
+        '$n'.replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ' ');
+    final drop = BigInt.from(17) * BigInt.from(10).pow(20);
+    // Notation hook: 1.7 × 10²¹ written out has 20 zeros.
+    expect(spaced(drop), '1 700 000 000 000 000 000 000');
+    expect(Chemistry1Measurement.notation.hook,
+        contains('1 700 000 000 000 000 000 000'));
+    expect(
+        '${BigInt.from(17) * BigInt.from(10).pow(20)}'
+            .replaceAll(RegExp('[^0]'), ''),
+        hasLength(20));
+    // Avogadro's number written out.
+    expect('${BigInt.from(602214076) * BigInt.from(10).pow(15)}',
+        '602214076000000000000000');
+    expect(Chemistry1Measurement.notation.cheatSheet!.funFact,
+        contains('602 214 076 000 000 000 000 000'));
+    // Guess and quick-check arithmetic.
+    expect(2e-4 > 3e-5, isTrue);
+    expect(46 - 40, 6);
+    expect(pctError(9.0, 10.0), closeTo(10, 1e-9));
+    expect(sig(2.0 * 3.456, 2), closeTo(6.9, 1e-9));
+    expect(((1.2 + 3.41) * 10).round() / 10, closeTo(4.6, 1e-9));
+    expect(36 * 1000 / 3600, closeTo(10, 1e-9));
+    expect(36 / 3.6, closeTo(10, 1e-9));
+    expect(45000, 4.5e4);
+    expect(0.0081, closeTo(8.1e-3, 1e-15));
+    expect(2e3 * 3e4, 6e7);
+    // Osmium: 22.6 g/cm³ × 1000 cm³ = 22.6 kg.
+    expect(22.6 * 1000 / 1000, closeTo(22.6, 1e-9));
   });
 }

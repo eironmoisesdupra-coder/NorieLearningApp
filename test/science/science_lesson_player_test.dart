@@ -5,6 +5,7 @@ import 'package:norie_learning/core/progression/norie_progression.dart';
 import 'package:norie_learning/core/theme/norie_theme.dart';
 import 'package:norie_learning/features/learning/presentation/science_tracks.dart';
 import 'package:norie_learning/features/science/data/chemistry1_measurement.dart';
+import 'package:norie_learning/features/science/data/chemistry_catalog.dart';
 import 'package:norie_learning/features/science/domain/numeric_answer.dart';
 import 'package:norie_learning/features/science/domain/science_lesson.dart';
 import 'package:norie_learning/features/science/presentation/science_lesson_player.dart';
@@ -19,10 +20,15 @@ String typed(NumericKey key) {
 
 Future<void> tapText(WidgetTester tester, String text) async {
   final f = find.text(text).last;
+  // A focused text field scrolls itself into view with a short animation;
+  // let it finish so the tap lands where the target ends up.
+  await tester.pump(const Duration(milliseconds: 400));
   await tester.ensureVisible(f);
   await tester.pump();
   await tester.tap(f);
   await tester.pump();
+  final e = tester.takeException();
+  if (e != null) throw StateError('after tapping $text: $e');
 }
 
 Future<void> answer(WidgetTester tester, PracticeItem item,
@@ -42,11 +48,25 @@ Future<void> answer(WidgetTester tester, PracticeItem item,
 
 Future<void> next(WidgetTester tester) => tapText(tester, 'Continue');
 
+/// Makes the hook-screen guess (any option is fine) and checks the reveal.
+Future<void> pickGuess(WidgetTester tester, ScienceLesson l) async {
+  final guess = l.guess!;
+  expect(find.text('Make a guess first'), findsOneWidget);
+  await tapText(tester, guess.options.last);
+  expect(find.text(guess.reveal), findsOneWidget);
+}
+
 Future<void> playLesson(WidgetTester tester, ScienceLesson l,
     {int masteryWrong = 0}) async {
+  await pickGuess(tester, l);
   await next(tester); // hook
   await next(tester); // goals
   for (var i = 0; i < l.cards.length; i++) {
+    final check = l.cards[i].quickCheck;
+    if (check != null) {
+      await tapText(tester, 'Think, then reveal');
+      expect(find.text(check.answer), findsOneWidget);
+    }
     await next(tester);
   }
   for (var i = 1; i < l.worked.steps.length; i++) {
@@ -59,10 +79,16 @@ Future<void> playLesson(WidgetTester tester, ScienceLesson l,
   await answer(tester, l.yourTurn.item);
   await next(tester);
   await next(tester); // mistakes
-  await next(tester); // recap
-  for (final item in l.practice) {
+  final sheet = l.cheatSheet!;
+  expect(find.text('Your cheat sheet'), findsOneWidget);
+  expect(find.text(sheet.tips.first), findsOneWidget);
+  await tapText(tester, 'I’m ready: start practice');
+  for (var i = 0; i < l.practice.length; i++) {
+    final item = l.practice[i];
     await answer(tester, item);
     expect(find.text('Correct!'), findsOneWidget, reason: item.prompt);
+    expect(find.text('+10 XP'), findsOneWidget);
+    if (i >= 1) expect(find.text('${i + 1} in a row'), findsOneWidget);
     await next(tester);
   }
   for (var i = 0; i < l.mastery.length; i++) {
@@ -92,6 +118,11 @@ void main() {
               accent: ScienceTrack.chemistry.accent)));
       await playLesson(tester, l);
       expect(find.text('Lesson mastered!'), findsOneWidget);
+      expect(find.byKey(const ValueKey('stars-3')), findsOneWidget);
+      expect(
+          find.text(
+              'Best streak: ${l.practice.length + l.mastery.length} in a row'),
+          findsOneWidget);
       final xp = (l.practice.length + l.mastery.length) * 10;
       expect(find.text('+$xp'), findsOneWidget);
       expect(NorieProgression.instance.totalXp, before + xp);
@@ -133,6 +164,7 @@ void main() {
             lesson: l,
             unitTitle: Chemistry1Measurement.unitTitle,
             accent: ScienceTrack.chemistry.accent)));
+    await pickGuess(tester, l);
     await next(tester);
     await next(tester);
     for (var i = 0; i < l.cards.length; i++) {
@@ -182,7 +214,13 @@ void main() {
         scrollable: find.byType(Scrollable).first);
     await tester.tap(find.text('College'));
     await tester.pumpAndSettle();
-    expect(find.text('New lessons coming soon'), findsOneWidget);
+    expect(find.text(ChemistryCatalog.collegeNote), findsOneWidget);
+    expect(find.text('Inorganic Chemistry'), findsOneWidget);
+    expect(find.text('Coming soon · 4 lessons planned'), findsWidgets);
+    await tester.tap(find.text('Atomic Structure & Periodicity'));
+    await tester.pumpAndSettle();
+    expect(find.text('1. Quantum numbers and electron configurations'),
+        findsOneWidget);
     await tester.pumpWidget(MaterialApp(
         theme: NorieTheme.dark,
         home: const ScienceTrackScreen(track: ScienceTrack.physics)));
@@ -212,12 +250,32 @@ void main() {
               lesson: l,
               unitTitle: Chemistry1Measurement.unitTitle,
               accent: ScienceTrack.chemistry.accent)));
-      for (var i = 0; i < 2 + l.cards.length; i++) {
-        expect(tester.takeException(), isNull, reason: 'screen $i');
-        await next(tester);
-      }
+      await playLesson(tester, l);
+      expect(tester.takeException(), isNull);
+      await tapText(tester, 'Open cheat sheet');
+      await tester.pumpAndSettle();
+      expect(find.text('Did you know?'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     });
   }
+
+  testWidgets('lesson list opens a cheat sheet without starting the lesson',
+      (tester) async {
+    await tester.runAsync(() {
+      NorieProgression.instance.resetAsyncQueuesForTesting();
+      return NorieProgression.instance.load();
+    });
+    await tester.pumpWidget(MaterialApp(
+        theme: NorieTheme.dark,
+        home: const ScienceTrackScreen(track: ScienceTrack.chemistry)));
+    await tester.pumpAndSettle();
+    const l = Chemistry1Measurement.density;
+    await tester.tap(find.byTooltip('Cheat sheet: ${l.title}'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ScienceLessonPlayer), findsNothing);
+    expect(find.text('Key formulas'), findsOneWidget);
+    expect(find.text('d = m ÷ V'), findsOneWidget);
+    expect(find.text(l.cheatSheet!.funFact!), findsOneWidget);
+  });
 }
