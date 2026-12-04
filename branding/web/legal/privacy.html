@@ -12,7 +12,7 @@
 <body><main>
 <p><a href="./">NorieLearning</a></p>
 <h1>Privacy policy</h1>
-<p><strong>Effective:</strong> December 1, 2026</p>
+<p><strong>Effective:</strong> December 5, 2026</p>
 <p>NorieLearning is a science learning app for senior high school students, college students and board exam reviewees in the Philippines. This policy explains what we collect, why, and the choices you have. We follow the Philippine Data Privacy Act of 2012 (Republic Act No. 10173).</p>
 
 <h2>The short version</h2>
@@ -39,7 +39,14 @@
 <h2>Who processes your data</h2>
 <ul>
 <li><strong>Supabase</strong> hosts our database, authentication and file storage.</li>
-<li><strong>OpenAI</strong> processes study sources and questions you send to AI features, to generate the response. We send only the content needed for that request. Under OpenAI's API terms, API data is not used to train their models by default.</li>
+<li><strong>AI providers</strong> turn your study material into study sets and answer Ask Norie questions. We send only the text needed for that request (your notes or file text and your question). We never send your name, email or account details. We use one provider at a time and move to the next if one is busy:
+  <ul>
+  <li><strong>Groq</strong>. Its terms do not allow it to train AI models on what we send.</li>
+  <li><strong>OpenRouter</strong>. We set it to use only model hosts that do not store or train on what we send.</li>
+  <li><strong>Cloudflare Workers AI</strong>. Cloudflare does not train AI models on this content or keep it after the request.</li>
+  <li><strong>OpenAI</strong>, if we turn on our paid AI tier (needed for photo, PDF and Word study sets). Under OpenAI's API terms, API data is not used to train their models by default.</li>
+  </ul>
+</li>
 <li><strong>GitHub</strong> hosts our website and app downloads.</li>
 </ul>
 <p>These providers may store data outside the Philippines. We use them under their standard data protection terms.</p>

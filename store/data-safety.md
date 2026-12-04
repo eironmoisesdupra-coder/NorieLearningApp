@@ -9,7 +9,7 @@ https://eironmoisesdupra-coder.github.io/NorieLearningApp/privacy.html
 | Question | Answer |
 |---|---|
 | Does the app collect or share user data? | Yes, collects. Does not share (processors acting for us don't count as sharing). |
-| Is all data encrypted in transit? | Yes (HTTPS to Supabase and OpenAI). |
+| Is all data encrypted in transit? | Yes (HTTPS to Supabase and the AI providers: Groq, OpenRouter, Cloudflare Workers AI, and OpenAI when the paid tier is on). |
 | Can users request deletion? | Yes, in-app (Account > Delete my account) and via https://eironmoisesdupra-coder.github.io/NorieLearningApp/delete-account.html |
 
 ## Data types collected
@@ -27,6 +27,22 @@ Not collected: location, contacts, photos/videos (camera QR scan stays on
 device), audio, health, financial info, device or other IDs, crash logs,
 diagnostics, web browsing.
 
+## AI providers (processors, not "sharing")
+
+Study material sent for AI study sets and Ask Norie goes to service providers
+that process it for us, so Play does not count it as shared:
+
+- Groq: services agreement bars training on inputs/outputs. May log
+  requests up to 30 days for troubleshooting or abuse checks; turn on Zero
+  Data Retention in Groq Console > Settings > Data Controls.
+- OpenRouter: requests send `data_collection: "deny"`, so only hosts that do
+  not store or train on prompts are used.
+- Cloudflare Workers AI: no training on customer content, no retention.
+- OpenAI (paid tier, off at launch): API data not used for training by default.
+
+Only the study text and question are sent; never name, email or user ID.
+If a provider is added or removed, update this list and privacy.html.
+
 ## Target audience and content
 
 - Target age group: 16-17 and 18+. Do **not** select under 13. Selecting 13-15
@@ -41,4 +57,5 @@ diagnostics, web browsing.
 - [ ] Replace placeholder support@norielearning.ph everywhere
 - [ ] Deploy `delete-account` edge function
 - [ ] Confirm Pages site is live at both URLs above
+- [ ] Turn on Zero Data Retention in the Groq console
 - [ ] Have someone familiar with the Data Privacy Act review privacy.html
