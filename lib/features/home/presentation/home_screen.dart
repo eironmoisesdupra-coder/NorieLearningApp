@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/assets/norie_assets.dart';
+import '../../../core/mascot/norie2d/norie_2d.dart';
 import '../../../core/mascot/tutorial/norie_tutorial_models.dart';
 import '../../../core/mascot/tutorial/norie_tutorial_overlay.dart';
 import '../../../core/progression/norie_progression.dart';
@@ -215,64 +215,64 @@ class _HomeBalancePill extends StatelessWidget {
       label: '$streak day streak, $xp XP, $credits credits',
       excludeSemantics: true,
       child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
-      decoration: BoxDecoration(
-        color: NorieColors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: NorieColors.border),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(
-            Icons.local_fire_department_rounded,
-            size: 16,
-            color: NorieColors.orange,
-          ),
-          const SizedBox(width: 3),
-          Text(
-            '$streak',
-            style: const TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w900,
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
+        decoration: BoxDecoration(
+          color: NorieColors.surface,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: NorieColors.border),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.local_fire_department_rounded,
+              size: 16,
+              color: NorieColors.orange,
             ),
-          ),
-          Container(
-            width: 1,
-            height: 16,
-            margin: const EdgeInsets.symmetric(horizontal: 7),
-            color: NorieColors.border,
-          ),
-          const Icon(
-            Icons.star_rounded,
-            size: 16,
-            color: NorieColors.cyan,
-          ),
-          const SizedBox(width: 4),
-          Text(
-            '$xp XP',
-            style: const TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
+            const SizedBox(width: 3),
+            Text(
+              '$streak',
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w900,
+              ),
             ),
-          ),
-          Container(
-            width: 1,
-            height: 16,
-            margin: const EdgeInsets.symmetric(horizontal: 7),
-            color: NorieColors.border,
-          ),
-          const NorieCreditCoin(size: 18),
-          const SizedBox(width: 4),
-          Text(
-            '$credits',
-            style: const TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w900,
+            Container(
+              width: 1,
+              height: 16,
+              margin: const EdgeInsets.symmetric(horizontal: 7),
+              color: NorieColors.border,
             ),
-          ),
-        ],
-      ),
+            const Icon(
+              Icons.star_rounded,
+              size: 16,
+              color: NorieColors.cyan,
+            ),
+            const SizedBox(width: 4),
+            Text(
+              '$xp XP',
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            Container(
+              width: 1,
+              height: 16,
+              margin: const EdgeInsets.symmetric(horizontal: 7),
+              color: NorieColors.border,
+            ),
+            const NorieCreditCoin(size: 18),
+            const SizedBox(width: 4),
+            Text(
+              '$credits',
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -364,17 +364,11 @@ class _Greeting extends StatelessWidget {
                 : 'Start with one short lesson. About 12 minutes.';
         return Row(
           children: [
-            NorieBob(
-              child: SizedBox(
-                width: 64,
-                height: 72,
-                child: Image.asset(
-                  NorieAssets.mascotCelebrating,
-                  fit: BoxFit.contain,
-                  excludeFromSemantics: true,
-                ),
-              ),
-            ),
+            // Norie waves once, then settles into a calm idle.
+            const Norie2D(
+                key: ValueKey('home-norie'),
+                action: Norie2DAction.wave,
+                size: 80),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -383,9 +377,7 @@ class _Greeting extends StatelessWidget {
                   Text(
                     returning ? 'Welcome back!' : "Hi, I'm Norie!",
                     style: const TextStyle(
-                        fontSize: 22,
-                        height: 1.1,
-                        fontWeight: FontWeight.w900),
+                        fontSize: 22, height: 1.1, fontWeight: FontWeight.w900),
                   ),
                   const SizedBox(height: 4),
                   Text(

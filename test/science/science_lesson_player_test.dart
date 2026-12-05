@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:norie_learning/core/mascot/norie2d/norie_2d.dart';
 import 'package:norie_learning/core/progression/norie_progression.dart';
 import 'package:norie_learning/core/theme/norie_theme.dart';
 import 'package:norie_learning/features/learning/presentation/science_tracks.dart';
@@ -131,6 +132,53 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     });
   }
+
+  testWidgets('Norie hops for a right answer and winces for a wrong one',
+      (tester) async {
+    await tester.runAsync(() {
+      NorieProgression.instance.resetAsyncQueuesForTesting();
+      return NorieProgression.instance.load();
+    });
+    const l = Chemistry1Measurement.density;
+    await tester.pumpWidget(MaterialApp(
+        theme: NorieTheme.dark,
+        home: ScienceLessonPlayer(
+            lesson: l,
+            unitTitle: Chemistry1Measurement.unitTitle,
+            accent: ScienceTrack.chemistry.accent)));
+    await pickGuess(tester, l);
+    await next(tester);
+    await next(tester);
+    for (var i = 0; i < l.cards.length; i++) {
+      if (l.cards[i].quickCheck != null) {
+        await tapText(tester, 'Think, then reveal');
+      }
+      await next(tester);
+    }
+    for (var i = 1; i < l.worked.steps.length; i++) {
+      await tapText(tester, 'Next step');
+    }
+    await next(tester);
+    await answer(tester, l.yourTurn.item, right: false);
+    await tester.pump(const Duration(milliseconds: 400));
+    Norie2D norie() => tester.widget<Norie2D>(
+        find.byKey(const ValueKey('lesson-check-norie')));
+    expect(norie().action, Norie2DAction.oops);
+    expect(
+        tester
+            .state<Norie2DState>(
+                find.byKey(const ValueKey('lesson-check-norie')))
+            .pose
+            .eyes,
+        Norie2DEyes.oops);
+    await next(tester);
+    await next(tester);
+    await tapText(tester, 'I’m ready: start practice');
+    await answer(tester, l.practice.first);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(norie().action, Norie2DAction.cheer);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 
   testWidgets('two mastery misses means complete but not mastered',
       (tester) async {
