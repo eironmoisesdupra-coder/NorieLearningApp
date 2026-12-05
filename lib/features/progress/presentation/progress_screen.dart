@@ -290,7 +290,7 @@ class _PulseTile extends StatelessWidget {
             label,
             style: const TextStyle(
               color: NorieColors.textSecondary,
-              fontSize: 8.5,
+              fontSize: 11,
             ),
           ),
         ],
@@ -307,6 +307,7 @@ class _CurrentRankCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return NorieChunkyCard(
+      emphasis: true,
       accent: NorieColors.violet,
       radius: 30,
       ledge: 7,
@@ -697,7 +698,7 @@ class _MasterySummaryCard extends StatelessWidget {
             'Accuracy plus repeated evidence determines mastery. Weak topics are detected automatically.',
             style: TextStyle(
               color: NorieColors.textSecondary,
-              fontSize: 10,
+              fontSize: 11.5,
               height: 1.4,
             ),
           ),
@@ -789,7 +790,7 @@ class _MasteryMiniStat extends StatelessWidget {
             label,
             style: const TextStyle(
               color: NorieColors.textSecondary,
-              fontSize: 9,
+              fontSize: 11,
             ),
           ),
         ],

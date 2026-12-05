@@ -339,7 +339,7 @@ class _Status extends StatelessWidget {
       child: Text(ready ? 'READY' : 'SOON',
           style: TextStyle(
               color: color,
-              fontSize: 10,
+              fontSize: 11.5,
               letterSpacing: .6,
               fontWeight: FontWeight.w900)),
     );

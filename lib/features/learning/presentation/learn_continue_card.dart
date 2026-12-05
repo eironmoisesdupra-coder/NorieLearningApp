@@ -154,6 +154,7 @@ class _Shell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => NorieChunkyCard(
+        emphasis: true,
         accent: accent,
         radius: 26,
         padding: const EdgeInsets.all(20),

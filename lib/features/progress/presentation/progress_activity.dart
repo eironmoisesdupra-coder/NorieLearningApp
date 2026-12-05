@@ -115,7 +115,7 @@ class ScienceTrophyShelf extends StatelessWidget {
           'Finish every lesson in a unit to earn its trophy. New units appear here as lessons are added.',
           style: TextStyle(
             color: NorieColors.textSecondary,
-            fontSize: 10,
+            fontSize: 11.5,
             height: 1.35,
           ),
         ),
@@ -170,7 +170,7 @@ class ScienceTrophyShelf extends StatelessWidget {
                             textAlign: TextAlign.center,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              fontSize: 10,
+                              fontSize: 11.5,
                               fontWeight: FontWeight.w900,
                             ),
                           ),
@@ -184,7 +184,7 @@ class ScienceTrophyShelf extends StatelessWidget {
                               color: got
                                   ? NorieColors.green
                                   : NorieColors.textSecondary,
-                              fontSize: 9,
+                              fontSize: 11,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
@@ -242,7 +242,7 @@ class _ActivityCard extends StatelessWidget {
                     subtitle!,
                     style: const TextStyle(
                       color: NorieColors.textSecondary,
-                      fontSize: 10,
+                      fontSize: 11.5,
                     ),
                   ),
                 ],

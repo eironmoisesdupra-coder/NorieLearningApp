@@ -335,7 +335,7 @@ class _CommerceTile extends StatelessWidget {
                       subtitle,
                       style: const TextStyle(
                         color: NorieColors.textSecondary,
-                        fontSize: 9.5,
+                        fontSize: 11,
                       ),
                     ),
                   ],
@@ -440,7 +440,7 @@ class _AccountSummaryCard extends StatelessWidget {
                           status,
                           style: TextStyle(
                             color: statusColor,
-                            fontSize: 10,
+                            fontSize: 11.5,
                             fontWeight: FontWeight.w700,
                           ),
                         ),

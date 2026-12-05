@@ -85,7 +85,7 @@ class ChallengeScreen extends StatelessWidget {
                                         'Train · score · earn XP',
                                         style: TextStyle(
                                           color: NorieColors.textSecondary,
-                                          fontSize: 10,
+                                          fontSize: 11.5,
                                         ),
                                       ),
                                     ],
@@ -303,7 +303,7 @@ class _WeeklyGoalCard extends StatelessWidget {
             '${progression.weeklyChallengeDays} / ${NorieChallengeRules.weeklyGoalDays} challenge days this week',
             style: const TextStyle(
               color: NorieColors.textSecondary,
-              fontSize: 10,
+              fontSize: 11.5,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -465,7 +465,7 @@ class _StatPill extends StatelessWidget {
             value,
             style: TextStyle(
               color: color,
-              fontSize: 10,
+              fontSize: 11.5,
               fontWeight: FontWeight.w900,
             ),
           ),
@@ -501,7 +501,7 @@ class _RewardRulesCard extends StatelessWidget {
               'Daily Challenge and Speed Quiz give their main XP reward once per day. You can replay either mode for practice without farming unlimited XP.',
               style: TextStyle(
                 color: NorieColors.textSecondary,
-                fontSize: 10,
+                fontSize: 11.5,
                 height: 1.4,
               ),
             ),
@@ -519,6 +519,7 @@ class _ChallengeHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return NorieChunkyCard(
+      emphasis: true,
       accent: NorieColors.magenta,
       radius: 30,
       ledge: 7,
