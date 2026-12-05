@@ -84,7 +84,16 @@ jobs:
           old = "minSdk = flutter.minSdkVersion"
           if old not in text:
               raise SystemExit("Could not find Flutter minSdk declaration")
-          gradle.write_text(text.replace(old, "minSdk = 24"))
+          text = text.replace(old, "minSdk = 24")
+          # Study reminders (flutter_local_notifications) need core library
+          # desugaring for scheduled notifications.
+          java = "targetCompatibility = JavaVersion.VERSION_17"
+          if java not in text:
+              raise SystemExit("Could not find compileOptions to enable desugaring")
+          text = text.replace(
+              java, java + "\n        isCoreLibraryDesugaringEnabled = true", 1)
+          text += '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n'
+          gradle.write_text(text)
           PY
 
       - name: Install dependencies

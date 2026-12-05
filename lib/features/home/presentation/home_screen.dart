@@ -14,6 +14,7 @@ import '../../common/presentation/coming_soon_screen.dart';
 import '../../learning/presentation/learn_screen.dart';
 import '../../navigation/presentation/norie_drawer.dart';
 import '../../progress/presentation/progress_screen.dart';
+import '../../goals/presentation/norie_exam_countdown.dart';
 import '../../study/presentation/study_generator_screen.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -77,7 +78,9 @@ class HomeScreen extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 14),
                                 const NoriePopIn(child: _Greeting()),
-                                const SizedBox(height: 12),
+                                const SizedBox(height: 8),
+                                const NorieExamCountdown(),
+                                const SizedBox(height: 10),
                                 NoriePopIn(
                                   index: 1,
                                   child: NorieTutorialTarget(

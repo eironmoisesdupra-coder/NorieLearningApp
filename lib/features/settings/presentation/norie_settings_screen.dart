@@ -5,6 +5,7 @@ import '../../../core/release/norie_app_progress_screen.dart';
 import '../../../core/theme/norie_theme.dart';
 import '../../../core/widgets/norie_ambient_backdrop.dart';
 import '../../../core/widgets/norie_fun.dart';
+import '../../goals/presentation/norie_exam_goal_screen.dart';
 import '../../about/presentation/about_norie_screen.dart';
 import '../../accessibility/presentation/norie_accessibility_screen.dart';
 
@@ -15,6 +16,13 @@ class NorieSettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final entries = [
+      (
+        Icons.flag_rounded,
+        NorieColors.cyan,
+        'Exam goal & reminder',
+        'Countdown to your exam, daily pace and a study reminder',
+        () => const NorieExamGoalScreen(),
+      ),
       (
         Icons.volume_up_rounded,
         NorieColors.cyan,

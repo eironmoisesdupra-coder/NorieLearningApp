@@ -13,6 +13,8 @@ import 'core/progression/norie_progression.dart';
 import 'core/progression/norie_lesson_journey.dart';
 import 'core/progression/norie_adventure_progress.dart';
 import 'core/progression/norie_startup_collections.dart';
+import 'features/goals/data/norie_exam_goal_store.dart';
+import 'features/goals/data/norie_study_reminders.dart';
 import 'features/profile/data/norie_profile_appearance_store.dart';
 import 'features/profile/data/norie_profile_photo_store.dart';
 import 'features/study/data/norie_study_service.dart';
@@ -28,6 +30,7 @@ Future<void> main() async {
   await NorieLessonJourney.instance.load();
   await NorieAdventureProgress.instance.load();
   await NorieProfileAppearanceStore.instance.load();
+  await NorieExamGoalStore.instance.load();
   unawaited(NorieProfilePhotoStore.instance.load());
   await prepareNorieStartupCollections();
   NorieLessonJourney.instance
@@ -39,6 +42,8 @@ Future<void> main() async {
 
   // Lessons and local progress must be available before any network work.
   runApp(const NorieApp());
+  // Plans study reminders (Android only); never blocks learning.
+  NorieStudyReminders.instance.start();
   unawaited(_initializeServices());
 }
 
