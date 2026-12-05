@@ -413,6 +413,9 @@ class NorieProgression extends ChangeNotifier {
     return _correctAnswers / _questionsAnswered;
   }
 
+  /// True once any study has been recorded today.
+  bool get studiedToday => _studyDates.contains(_dateKey(DateTime.now()));
+
   int get currentStreak {
     if (_studyDates.isEmpty) return 0;
 
