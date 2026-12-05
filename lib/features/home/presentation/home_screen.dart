@@ -133,8 +133,11 @@ class _Header extends StatelessWidget {
         final progression = NorieProgression.instance.snapshot;
 
         return LayoutBuilder(builder: (context, constraints) {
-          final compact = constraints.maxWidth < 400 ||
+          // Phones keep the pill in the row by dropping the word mark; only
+          // very narrow screens or large text move the pill to its own line.
+          final compact = constraints.maxWidth < 300 ||
               MediaQuery.textScalerOf(context).scale(16) > 20;
+          final showTitle = constraints.maxWidth >= 430;
           final header = Row(
             children: [
               NorieTutorialTarget(
@@ -154,12 +157,15 @@ class _Header extends StatelessWidget {
               const SizedBox(width: 8),
               const NorieLogoMark(size: 42, showGlow: false),
               const SizedBox(width: 10),
-              const Expanded(
-                child: Text(
-                  'Norie Learning',
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
-                ),
+              Expanded(
+                child: showTitle
+                    ? const Text(
+                        'Norie Learning',
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            fontSize: 17, fontWeight: FontWeight.w800),
+                      )
+                    : const SizedBox.shrink(),
               ),
               const NorieTutorialReplayButton(
                 definition: NorieTutorialCatalog.home,
