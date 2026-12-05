@@ -47,8 +47,13 @@ async function main() {
   }
   async function checkAnatomy() {
     await page.getByRole('button', { name: 'Learn Learn', exact: true }).click();
-    await page.getByRole('checkbox', { name: 'Activities', exact: true }).click();
-    const lab = page.getByRole('button', { name: /^3D Anatomy Lab/ });
+    // Learn lists its labs as doors below the Science fields (no tab chips).
+    const lab = page.getByRole('button', { name: /^3D Anatomy Lab/ }).first();
+    await page.mouse.move(195, 500);
+    for (let i = 0; i < 8 && !(await lab.count()); i++) {
+      await page.mouse.wheel(0, 400);
+      await page.waitForTimeout(150);
+    }
     await lab.waitFor();
     await page.waitForTimeout(350);
     await lab.click({ position: { x: 40, y: 20 } });
