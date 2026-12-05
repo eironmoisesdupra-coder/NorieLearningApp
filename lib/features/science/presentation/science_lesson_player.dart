@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/progression/norie_lesson_journey.dart';
+import '../../../core/mascot/norie2d/norie_2d.dart';
 import '../../../core/progression/norie_progression.dart';
 import '../../../core/theme/norie_theme.dart';
 import '../domain/numeric_answer.dart';
@@ -902,30 +903,44 @@ class _ItemViewState extends State<_ItemView> {
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              Flexible(
-                child: Text(_correct! ? 'Correct!' : 'Not quite',
-                    style: TextStyle(
-                        fontWeight: FontWeight.w900,
-                        fontSize: 16,
-                        color: _correct!
-                            ? const Color(0xFF34D399)
-                            : const Color(0xFFFB7185))),
+              // Norie reacts to the answer: a hop for right, a wince for wrong.
+              Norie2D(
+                  key: const ValueKey('lesson-check-norie'),
+                  action: _correct! ? Norie2DAction.cheer : Norie2DAction.oops,
+                  size: 64),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(children: [
+                        Flexible(
+                          child: Text(_correct! ? 'Correct!' : 'Not quite',
+                              style: TextStyle(
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 16,
+                                  color: _correct!
+                                      ? const Color(0xFF34D399)
+                                      : const Color(0xFFFB7185))),
+                        ),
+                        if (_correct! && widget.showXp) ...[
+                          const SizedBox(width: 8),
+                          const _XpPop(),
+                        ],
+                      ]),
+                      const SizedBox(height: 2),
+                      Text(
+                          _correct!
+                              ? _ItemView._praise[
+                                  widget.praiseIndex % _ItemView._praise.length]
+                              : _ItemView._comfort[widget.praiseIndex %
+                                  _ItemView._comfort.length],
+                          style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: NorieColors.textSecondary)),
+                    ]),
               ),
-              if (_correct! && widget.showXp) ...[
-                const SizedBox(width: 8),
-                const _XpPop(),
-              ],
             ]),
-            const SizedBox(height: 2),
-            Text(
-                _correct!
-                    ? _ItemView
-                        ._praise[widget.praiseIndex % _ItemView._praise.length]
-                    : _ItemView._comfort[
-                        widget.praiseIndex % _ItemView._comfort.length],
-                style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: NorieColors.textSecondary)),
             if (_note != null) ...[const SizedBox(height: 4), Text(_note!)],
             const SizedBox(height: 4),
             Text(item.explanation, style: const TextStyle(height: 1.4)),
