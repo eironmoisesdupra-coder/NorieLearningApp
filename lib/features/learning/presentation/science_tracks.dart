@@ -40,6 +40,10 @@ enum ScienceTrack {
 
   const ScienceTrack(this.title, this.tagline, this.accent, this.deep);
 
+  /// True once the field has real lessons a learner can open.
+  bool get ready =>
+      this == ScienceTrack.chemistry && ChemistryCatalog.allLessons.isNotEmpty;
+
   final String title;
   final String tagline;
   final Color accent;
@@ -49,12 +53,6 @@ enum ScienceTrack {
 class ScienceHubScreen extends StatelessWidget {
   const ScienceHubScreen({super.key});
 
-  void _open(BuildContext context, ScienceTrack track) {
-    NorieProgression.instance.recordSubjectExplored('Science: ${track.title}');
-    Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => ScienceTrackScreen(track: track)));
-  }
-
   @override
   Widget build(BuildContext context) => Scaffold(
         body: SafeArea(
@@ -63,38 +61,58 @@ class ScienceHubScreen extends StatelessWidget {
               constraints: const BoxConstraints(maxWidth: 760),
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
-                children: [
-                  const _TopBar(
+                children: const [
+                  _TopBar(
                       title: 'Science',
                       subtitle: 'Grade 11 · Grade 12 · College'),
-                  const SizedBox(height: 18),
-                  const Text('Choose a field',
+                  SizedBox(height: 18),
+                  Text('Choose a field',
                       style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
                           color: NorieColors.textSecondary,
                           letterSpacing: .2)),
-                  const SizedBox(height: 12),
-                  LayoutBuilder(builder: (context, c) {
-                    final scale =
-                        MediaQuery.textScalerOf(context).scale(16) / 16;
-                    final columns = c.maxWidth >= 330 && scale < 1.35 ? 2 : 1;
-                    const gap = 12.0;
-                    final w = (c.maxWidth - gap * (columns - 1)) / columns;
-                    return Wrap(spacing: gap, runSpacing: gap, children: [
-                      for (final t in ScienceTrack.values)
-                        SizedBox(
-                            width: w,
-                            child: _TrackCard(
-                                track: t, onTap: () => _open(context, t))),
-                    ]);
-                  }),
+                  SizedBox(height: 12),
+                  ScienceFieldGrid(),
                 ],
               ),
             ),
           ),
         ),
       );
+}
+
+/// The four Science fields as cards, two columns on ordinary phones and one
+/// on narrow screens or with large text. Learn shows it directly, so a learner
+/// reaches a field in one tap.
+class ScienceFieldGrid extends StatelessWidget {
+  const ScienceFieldGrid({super.key, this.compact = false});
+
+  /// Shorter cards, for the Learn tab.
+  final bool compact;
+
+  static void open(BuildContext context, ScienceTrack track) {
+    NorieProgression.instance
+      ..recordSubjectExplored('Science')
+      ..recordSubjectExplored('Science: ${track.title}');
+    Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => ScienceTrackScreen(track: track)));
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, c) {
+        final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+        final columns = c.maxWidth >= 330 && scale < 1.35 ? 2 : 1;
+        const gap = 12.0;
+        final w = (c.maxWidth - gap * (columns - 1)) / columns;
+        return Wrap(spacing: gap, runSpacing: gap, children: [
+          for (final t in ScienceTrack.values)
+            SizedBox(
+                width: w,
+                child: _TrackCard(
+                    track: t, compact: compact, onTap: () => open(context, t))),
+        ]);
+      });
 }
 
 class ScienceTrackScreen extends StatefulWidget {
@@ -228,15 +246,18 @@ class _TopBar extends StatelessWidget {
 }
 
 class _TrackCard extends StatelessWidget {
-  const _TrackCard({required this.track, required this.onTap});
+  const _TrackCard(
+      {required this.track, required this.onTap, this.compact = false});
 
   final ScienceTrack track;
   final VoidCallback onTap;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) => Semantics(
         button: true,
-        label: track.title,
+        label:
+            '${track.title}, ${track.ready ? 'lessons ready' : 'coming soon'}',
         excludeSemantics: true,
         child: Material(
           color: Colors.transparent,
@@ -260,15 +281,22 @@ class _TrackCard extends StatelessWidget {
                 ],
               ),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 184),
+                constraints: BoxConstraints(minHeight: compact ? 150 : 184),
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      ScienceTrackIcon(track: track, size: 64),
-                      const SizedBox(height: 18),
+                      Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            ScienceTrackIcon(
+                                track: track, size: compact ? 52 : 64),
+                            const Spacer(),
+                            _Status(track: track),
+                          ]),
+                      SizedBox(height: compact ? 12 : 18),
                       Text(track.title,
                           style: const TextStyle(
                               fontSize: 17,
@@ -289,6 +317,33 @@ class _TrackCard extends StatelessWidget {
           ),
         ),
       );
+}
+
+/// "Ready" or "Soon", so nobody taps into an empty field by surprise.
+class _Status extends StatelessWidget {
+  const _Status({required this.track});
+
+  final ScienceTrack track;
+
+  @override
+  Widget build(BuildContext context) {
+    final ready = track.ready;
+    final color = ready ? track.accent : NorieColors.textSecondary;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: ready ? .18 : .10),
+        borderRadius: BorderRadius.circular(99),
+        border: Border.all(color: color.withValues(alpha: .45)),
+      ),
+      child: Text(ready ? 'READY' : 'SOON',
+          style: TextStyle(
+              color: color,
+              fontSize: 10,
+              letterSpacing: .6,
+              fontWeight: FontWeight.w900)),
+    );
+  }
 }
 
 class _TrackHero extends StatelessWidget {
