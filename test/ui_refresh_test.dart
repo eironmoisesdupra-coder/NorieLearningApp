@@ -57,6 +57,12 @@ void main() {
     await tester.scrollUntilVisible(find.text('Learning activity'), 300,
         scrollable: find.byType(Scrollable).first);
     expect(find.text('Lessons finished'), findsOneWidget);
+    // One goal to chase instead of a wall of padlocks.
+    await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('next-achievement')), 300,
+        scrollable: find.byType(Scrollable).first);
+    expect(find.text('NEXT UP'), findsOneWidget);
+    expect(find.textContaining('of 4 earned'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 
