@@ -107,7 +107,7 @@ jobs:
           set -euo pipefail
           for fn in ${{ steps.pick.outputs.list }}; do
             echo "::group::Deploy $fn"
-            supabase functions deploy "$fn" --project-ref "$SUPABASE_PROJECT_ID" --use-api
+            supabase functions deploy "$fn" --project-ref "$SUPABASE_PROJECT_ID" --use-api --yes
             echo "::endgroup::"
           done
 
