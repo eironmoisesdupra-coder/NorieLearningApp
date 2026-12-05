@@ -3,10 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:norie_learning/core/progression/norie_lesson_journey.dart';
 import 'package:norie_learning/core/progression/norie_progression.dart';
-import 'package:norie_learning/features/content/data/norie_foundation_curriculum.dart';
-import 'package:norie_learning/features/content/presentation/norie_lesson_screen.dart';
+import 'package:norie_learning/features/science/data/chemistry1_measurement.dart';
+import 'package:norie_learning/features/science/presentation/science_lesson_player.dart';
 import 'package:norie_learning/features/home/presentation/home_screen.dart';
-import 'package:norie_learning/features/home/presentation/norie_welcome_card.dart';
 import 'package:norie_learning/core/mascot/tutorial/norie_tutorial_overlay.dart';
 
 void main() {
@@ -33,66 +32,52 @@ void main() {
             .widget<NorieTutorialEntry>(find.byType(NorieTutorialEntry))
             .autoStart,
         isFalse);
-    await tester.scrollUntilVisible(find.text('Choose a lesson'), 250);
+    await tester.scrollUntilVisible(find.text('Browse lessons'), 250);
+    // Built is not the same as on screen: bring the button fully into view.
+    await tester.ensureVisible(find.text('Browse lessons'));
+    await tester.pump();
     expect(find.text('72%'), findsNothing);
-    await tester.tap(find.text('Choose a lesson'));
+    // One next step: no competing hero button, welcome card or mentor card.
+    expect(find.text('Explore Learning'), findsNothing);
+    expect(find.text('Start in three steps'), findsNothing);
+    expect(find.text('Start lesson'), findsOneWidget);
+    await tester.tap(find.text('Browse lessons'));
     expect(selected, 1);
     await tester.pumpWidget(const SizedBox());
   });
-  testWidgets('welcome is actionable and dismissal survives reconstruction',
+  testWidgets('home resumes the latest Science lesson at its saved screen',
       (tester) async {
-    var opened = false;
-    Widget app() => MaterialApp(
-        home:
-            Scaffold(body: NorieWelcomeCard(onLearnTap: () => opened = true)));
-    await tester.pumpWidget(app());
-    await tester.pumpAndSettle();
-    expect(find.text('Start in three steps'), findsOneWidget);
-    await tester.tap(find.text('Explore subjects'));
-    expect(opened, isTrue);
-    await tester.tap(find.byTooltip('Dismiss welcome'));
-    await tester.pumpAndSettle();
-    await tester.pumpWidget(const SizedBox());
-    await tester.pumpWidget(app());
-    await tester.pumpAndSettle();
-    expect(find.text('Start in three steps'), findsNothing);
-  });
-  testWidgets('home opens saved topic and restores reading position',
-      (tester) async {
-    final topic = NorieFoundationCurriculum.topicsFor('Science', 'g2')[1];
+    const lesson = Chemistry1Measurement.density;
+    final steps = 2 +
+        lesson.cards.length +
+        4 +
+        lesson.practice.length +
+        lesson.mastery.length +
+        1;
     await tester.runAsync(() => journey.replaceState({
-          'last_topic_id': topic.id,
-          'reading_offsets': {topic.id: 450.0},
+          ...NorieLessonJourney.emptyState,
+          'science': {'lesson_id': lesson.id, 'step': 3, 'steps': steps},
+          'science_newest': true,
         }));
     await tester
         .pumpWidget(const MaterialApp(home: HomeScreen(embedded: true)));
-    await tester.scrollUntilVisible(find.text('Resume Lesson'), 250);
-    expect(find.text(topic.title), findsOneWidget);
-    await tester.tap(find.text('Resume Lesson'));
-    // The lesson screen includes continuously animated mascot/background UI,
-    // so waiting for the entire tree to settle can time out even when
-    // navigation and restoration are complete. Pump the route transition only.
+    // Home offers one Resume button: the Continue card.
+    final resume = find.text('Resume lesson').first;
+    await tester.scrollUntilVisible(resume, 250);
+    await tester.ensureVisible(resume);
+    await tester.pump();
+    expect(find.text(lesson.title), findsWidgets);
+    expect(find.text('Resume lesson'), findsOneWidget);
+    await tester.tap(resume);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 450));
     expect(
         tester
-            .widget<NorieLessonScreen>(find.byType(NorieLessonScreen))
-            .topic
+            .widget<ScienceLessonPlayer>(find.byType(ScienceLessonPlayer))
+            .lesson
             .id,
-        topic.id);
-    final list = tester.widget<ListView>(find.descendant(
-      of: find.byType(NorieLessonScreen),
-      matching: find.byType(ListView),
-    ));
-    expect(list.controller!.offset, closeTo(450, 1));
-    await tester.drag(find.byType(ListView).last, const Offset(0, -300));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 600));
-    await tester.pageBack();
-    // Home's animated mascot keeps scheduling frames after navigation ends.
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 600));
-    expect(journey.offsetFor(topic.id), greaterThan(450));
+        lesson.id);
+    expect(find.text('LEARN 2/${lesson.cards.length}'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await _drainPersistence(tester, journey.flush());
   });

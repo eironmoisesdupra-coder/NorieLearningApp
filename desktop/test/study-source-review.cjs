@@ -74,8 +74,8 @@ async function main() {
       await page.evaluate(() => document.querySelector('flt-semantics-placeholder').click());
       await button('Home Home').waitFor();
       await click(button('Learn Learn'));
-      await click(page.getByRole('checkbox', { name: 'Study Tools', exact: true }));
-      await click(button('Open Saved Study Sets'));
+      // Learn lists its tools as doors (no tab chips since the Learn hub).
+      await click(page.getByRole('button', { name: /^Saved Study Sets/ }).first());
       await click(page.getByRole('button', { name: new RegExp(title + '\\s+1 items') }));
       await click(button('Compare answers with source'));
       await page.getByText('Source Accuracy Review', { exact: true }).waitFor();

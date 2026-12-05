@@ -12,16 +12,6 @@ class NorieSetupScreen extends StatelessWidget {
               'Learning works offline. Optional services have separate setup requirements.'),
           SizedBox(height: 12),
           _SetupCard(
-              title: 'Offline Classroom',
-              status: 'Available',
-              detail:
-                  'Build assignments and exchange files offline. Local Wi-Fi Classroom requires the installed Windows or Android app. Reports support practice; they are not secure exam certificates.'),
-          _SetupCard(
-              title: 'Cloud Classroom',
-              status: 'Not configured',
-              detail:
-                  'Continue using file exchange or local Wi-Fi. Cloud classes require verified teacher roles, class access rules, invitation controls, guardian consent, deletion and retention policies, and tested account isolation. Existing account sync does not enable cloud classes. No classroom work is automatically uploaded.'),
-          _SetupCard(
               title: 'Paid memberships',
               status: 'Billing unavailable',
               detail:
@@ -30,12 +20,12 @@ class NorieSetupScreen extends StatelessWidget {
               title: 'Store release',
               status: 'Not certified — Preview downloads only',
               detail:
-                  'Production Android and Windows signing, physical device tests, real classroom Wi-Fi tests, migration checks, published privacy policy, support contact, account deletion review, store graphics and content ratings remain pending. Automated tests do not replace these reviews.'),
+                  'Production Android and Windows signing, physical device tests, migration checks, published privacy policy, support contact, account deletion review, store graphics and content ratings remain pending. Automated tests do not replace these reviews.'),
           _SetupCard(
-              title: 'Curriculum publication',
-              status: 'Local drafts only',
+              title: 'Lessons',
+              status: 'Bundled',
               detail:
-                  'Existing bundled lessons remain available. Imported packs and edits stay in the local workspace until genuine content review and an authorized publication process are complete. Drafts cannot award XP or replace your learning history.'),
+                  'Science lessons ship inside the app and work offline. New lessons arrive with app updates.'),
         ]),
       );
 }

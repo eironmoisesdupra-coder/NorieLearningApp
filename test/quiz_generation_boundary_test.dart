@@ -4,7 +4,7 @@ import 'package:norie_learning/features/study/data/quiz_generation/question_bank
 import 'package:norie_learning/features/study/data/quiz_generation/quiz_validation_pipeline.dart';
 import 'package:norie_learning/features/study/domain/quiz_generation/quiz_generation.dart';
 import 'package:norie_learning/features/study/domain/norie_study_models.dart';
-import 'package:norie_learning/features/curriculum/domain/curriculum_fingerprint.dart';
+import 'package:norie_learning/core/integrity/curriculum_fingerprint.dart';
 import 'hybrid_quiz_generation_test.dart' show request;
 
 Map<String, dynamic> draftContent() => {

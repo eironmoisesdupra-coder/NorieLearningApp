@@ -229,11 +229,24 @@ class _DockItem extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(
-                  icon,
-                  size: selected ? 24 : 22,
-                  color:
-                      selected ? NorieColors.cyan : NorieColors.textSecondary,
+                AnimatedScale(
+                  scale: selected ? 1.18 : 1,
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 420),
+                  curve: Curves.elasticOut,
+                  child: AnimatedSlide(
+                    offset: selected ? const Offset(0, -.12) : Offset.zero,
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutBack,
+                    child: Icon(
+                      icon,
+                      size: 22,
+                      color: selected
+                          ? NorieColors.cyan
+                          : NorieColors.textSecondary,
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 3),
                 Text(

@@ -18,10 +18,10 @@ void main() {
     progress.recordLessonCompletion(
         quizScore: 1, challengeScore: 0, topicId: 'science.g1.test');
     final state = progress.exportCloudState();
-    expect(
-        state.keys,
-        containsAll(
-            ['sync_event_journal', 'classroom_state', 'seasonal_state']));
+    expect(state.keys, contains('sync_event_journal'));
+    // Classroom and Seasonal Learning were removed: nothing exports them.
+    expect(state.keys, isNot(contains('classroom_state')));
+    expect(state.keys, isNot(contains('seasonal_state')));
     expect(NorieSyncEventJournal.instance.permanentFacts['lesson_completed'],
         contains('science.g1.test'));
     final encoded = NorieProgressBackup.encode(state);
@@ -67,23 +67,15 @@ void main() {
     expect(progress.totalXp, 128,
         reason: 'Import never replays numeric awards');
   });
-  test(
-      'failed optional load blocks retry before damaged seasonal storage is overwritten',
-      () async {
-    await progress.flushPendingSaves(retry: true);
-    SharedPreferences.setMockInitialValues({
-      'norie.seasonal.v1.guest': '{damaged-seasonal',
-      'norie.totalXp': 87,
-    });
-    await progress.load();
-    expect(progress.totalXp, 87);
-    await expectLater(
-        progress.flushPendingSaves(retry: true), throwsStateError);
+  test('old backups with Classroom and Seasonal data still restore', () async {
+    final state = {
+      ...progress.exportCloudState(),
+      'classroom_state': {'assignments': [], 'submissions': []},
+      'seasonal_state': {'receipts': []},
+    };
+    expect(await progress.importCloudState(state), true);
     expect(
-        (await SharedPreferences.getInstance())
-            .getString('norie.seasonal.v1.guest'),
-        '{damaged-seasonal');
-    await progress.resetForNewAccount();
+        progress.exportCloudState().keys, isNot(contains('classroom_state')));
   });
   test(
       'assessment receipts and completed lesson facts survive same-owner merge once',

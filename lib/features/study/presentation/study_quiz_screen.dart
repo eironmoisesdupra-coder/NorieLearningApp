@@ -1,4 +1,4 @@
-import '../../curriculum/presentation/curriculum_session_guard.dart';
+import '../../../core/account/curriculum_session_guard.dart';
 import '../../../core/quiz/quiz_result_summary.dart';
 import '../../../core/quiz/norie_quiz_outro.dart';
 import 'package:uuid/uuid.dart';

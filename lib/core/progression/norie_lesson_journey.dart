@@ -4,11 +4,32 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../features/content/data/norie_content_catalog.dart';
-import '../../features/content/data/norie_foundation_curriculum.dart';
-import '../../features/content/domain/norie_content_models.dart';
 
-/// Reading bookmarks, deliberately separate from assessment completion and XP.
+/// Where the learner stopped in a step-by-step Science lesson.
+@immutable
+class ScienceLessonBookmark {
+  const ScienceLessonBookmark(this.lessonId, this.step, this.steps);
+
+  final String lessonId;
+
+  /// Zero-based screen index the learner last reached.
+  final int step;
+
+  /// Number of screens in the lesson when the bookmark was saved.
+  final int steps;
+
+  /// True once the learner reached the results screen.
+  bool get finished => step >= steps - 1;
+
+  Map<String, dynamic> toJson() =>
+      {'lesson_id': lessonId, 'step': step, 'steps': steps};
+}
+
+/// Lesson bookmarks, deliberately separate from assessment completion and XP.
+///
+/// The reading-lesson fields (`last_topic_id`, offsets) belong to the retired
+/// Grade 1–12 curriculum. They are still validated and carried in backups so
+/// older saves load, but nothing in the app reads them any more.
 class NorieLessonJourney extends ChangeNotifier {
   NorieLessonJourney._();
   static final instance = NorieLessonJourney._();
@@ -16,6 +37,8 @@ class NorieLessonJourney extends ChangeNotifier {
   String? _lastTopicId;
   Map<String, double> _offsets = {};
   Map<String, double> _mapOffsets = {};
+  ScienceLessonBookmark? _science;
+  bool _scienceNewest = false;
   Future<void> _replacements = Future<void>.value();
   int _ownershipRevision = 0;
   int get ownershipRevision => _ownershipRevision;
@@ -33,7 +56,13 @@ class NorieLessonJourney extends ChangeNotifier {
   }
 
   String? get lastTopicId => _lastTopicId;
-  NorieTopicContent? get lastTopic => resolveTopic(_lastTopicId);
+
+  /// The Science lesson opened most recently, if any.
+  ScienceLessonBookmark? get scienceLesson => _science;
+
+  /// Whether the Science lesson was opened after the last reading lesson.
+  bool get scienceIsNewest => _science != null && _scienceNewest;
+
   double offsetFor(String topicId) => _offsets[topicId] ?? 0;
   double? mapOffsetFor(String mapId) => _mapOffsets[mapId];
 
@@ -49,22 +78,6 @@ class NorieLessonJourney extends ChangeNotifier {
     _mapOffsets[mapId] = offset;
     _dirty = true;
     await flush();
-  }
-
-  static NorieTopicContent? resolveTopic(String? id) {
-    if (id == null) return null;
-    for (final subject in NorieFoundationCurriculum.supportedSubjects) {
-      for (final grade
-          in NorieFoundationCurriculum.availableGradeLevels(subject)) {
-        for (final topic
-            in NorieFoundationCurriculum.topicsFor(subject, grade.id)) {
-          if (topic.id == id && topic.available) return topic;
-        }
-      }
-    }
-    final legacy = NorieFoundationCurriculum.historicalTopicById(id) ??
-        NorieContentCatalog.topicById(id);
-    return legacy?.available == true ? legacy : null;
   }
 
   Future<void> load() async {
@@ -90,7 +103,9 @@ class NorieLessonJourney extends ChangeNotifier {
     if (value.keys.any((key) => !const {
           'last_topic_id',
           'reading_offsets',
-          'map_offsets'
+          'map_offsets',
+          'science',
+          'science_newest',
         }.contains(key))) {
       throw const FormatException('Unexpected lesson journey field.');
     }
@@ -119,11 +134,44 @@ class NorieLessonJourney extends ChangeNotifier {
     }
     final maps = value['map_offsets'] ?? <String, double>{};
     final normalizedMaps = _validateOffsets(maps);
+    final science = _validateScience(value['science']);
+    final newest = value['science_newest'] ?? false;
+    if (newest is! bool) {
+      throw const FormatException('Invalid Science bookmark order.');
+    }
     return {
       'last_topic_id': id,
       'reading_offsets': normalized,
-      'map_offsets': normalizedMaps
+      'map_offsets': normalizedMaps,
+      if (science != null) ...{
+        'science': science.toJson(),
+        'science_newest': newest,
+      },
     };
+  }
+
+  static ScienceLessonBookmark? _validateScience(dynamic value) {
+    if (value == null) return null;
+    if (value is! Map ||
+        value.keys.any(
+            (key) => !const {'lesson_id', 'step', 'steps'}.contains(key))) {
+      throw const FormatException('Invalid Science bookmark.');
+    }
+    final id = value['lesson_id'];
+    final step = value['step'];
+    final steps = value['steps'];
+    if (id is! String ||
+        id.isEmpty ||
+        id.length > 240 ||
+        steps is! int ||
+        steps < 1 ||
+        steps > 1000 ||
+        step is! int ||
+        step < 0 ||
+        step >= steps) {
+      throw const FormatException('Invalid Science bookmark.');
+    }
+    return ScienceLessonBookmark(id, step, steps);
   }
 
   static Map<String, double> _validateOffsets(dynamic offsets) {
@@ -150,6 +198,10 @@ class NorieLessonJourney extends ChangeNotifier {
         'last_topic_id': _lastTopicId,
         'reading_offsets': Map<String, double>.of(_offsets),
         'map_offsets': Map<String, double>.of(_mapOffsets),
+        if (_science != null) ...{
+          'science': _science!.toJson(),
+          'science_newest': _scienceNewest,
+        },
       };
 
   void _apply(Map<String, dynamic> state) {
@@ -157,6 +209,8 @@ class NorieLessonJourney extends ChangeNotifier {
     _lastTopicId = state['last_topic_id'] as String?;
     _offsets = Map<String, double>.from(state['reading_offsets'] as Map);
     _mapOffsets = Map<String, double>.from(state['map_offsets'] as Map);
+    _science = _validateScience(state['science']);
+    _scienceNewest = _science != null && state['science_newest'] == true;
   }
 
   Future<bool> replaceState(
@@ -190,8 +244,35 @@ class NorieLessonJourney extends ChangeNotifier {
       replaceState(emptyState, stillCurrent: stillCurrent, onApply: onApply);
 
   void openTopic(String topicId) {
-    if (_lastTopicId == topicId) return;
+    if (_lastTopicId == topicId && !_scienceNewest) return;
     _lastTopicId = topicId;
+    _scienceNewest = false;
+    _dirty = true;
+    unawaited(flush());
+  }
+
+  /// Bookmarks the screen a learner reached in a Science lesson. Opening a
+  /// lesson or moving to its next screen both call this.
+  void openScienceLesson(String lessonId,
+      {required int step, required int steps}) {
+    if (lessonId.isEmpty ||
+        lessonId.length > 240 ||
+        steps < 1 ||
+        steps > 1000 ||
+        step < 0 ||
+        step >= steps) {
+      return;
+    }
+    final current = _science;
+    if (_scienceNewest &&
+        current != null &&
+        current.lessonId == lessonId &&
+        current.step == step &&
+        current.steps == steps) {
+      return;
+    }
+    _science = ScienceLessonBookmark(lessonId, step, steps);
+    _scienceNewest = true;
     _dirty = true;
     unawaited(flush());
   }

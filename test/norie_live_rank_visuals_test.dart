@@ -8,8 +8,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:norie_learning/core/widgets/norie_reward_feedback.dart';
 import 'package:norie_learning/core/theme/norie_theme.dart';
 import 'package:norie_learning/features/profile/data/norie_profile_appearance_store.dart';
-import 'package:norie_learning/features/content/data/norie_foundation_curriculum.dart';
-import 'package:norie_learning/features/content/presentation/norie_science_adventure_map.dart';
 
 void main() {
   testWidgets('five owned ranks draw distinct shapes even without rank colors',
@@ -60,32 +58,6 @@ void main() {
     NorieProfileAppearanceStore.instance.applyValidatedState({});
   });
   tearDown(() => NorieProfileAppearanceStore.instance.applyValidatedState({}));
-
-  testWidgets('live map trail follows permanent rank even with default avatar',
-      (tester) async {
-    await tester.pumpWidget(MaterialApp(
-        theme: NorieTheme.dark,
-        home: Scaffold(
-            body: NorieScienceAdventureMap(
-          grade: NorieFoundationCurriculum.gradeLevels.first,
-          accent: NorieColors.green,
-        ))));
-    await tester.pump();
-    expect(find.byKey(const ValueKey('rank-trail-explorer')), findsOneWidget);
-    for (final rank in {
-      5: 'curious',
-      15: 'scholar',
-      30: 'specialist',
-      50: 'master'
-    }.entries) {
-      NorieProfileAppearanceStore.instance.applyValidatedState(
-          {'appearance': <String, dynamic>{}, 'rankLevel': rank.key});
-      await tester.pump();
-      expect(find.byKey(ValueKey('rank-trail-${rank.value}')), findsOneWidget);
-      expect(NorieProfileAppearanceStore.instance.value.avatarId, 'norie');
-    }
-    await tester.pumpWidget(const SizedBox());
-  });
 
   for (final rank in {
     1: 'explorer',

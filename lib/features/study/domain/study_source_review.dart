@@ -1,4 +1,4 @@
-import '../../curriculum/domain/curriculum_fingerprint.dart';
+import '../../../core/integrity/curriculum_fingerprint.dart';
 import 'norie_study_models.dart';
 
 enum SourceReviewDecision { compared, flagged, unchecked }

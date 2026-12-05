@@ -81,7 +81,7 @@ abstract final class NorieTutorialCatalog {
         targetId: 'home.learn',
         mascotState: NorieMascotState.guiding,
         message:
-            'Explore Learning opens the subject hub. Resume Lesson opens the featured learning path. Daily Challenge and Norie AI Study Lab are shortcuts to practice and source-based study. Check your XP, credits, and streak at the top; they are different measures, not a single score.',
+            'This card is always your next lesson: start it, resume it, or open the next one. Below it, turn your own notes into a quiz or play the Daily Challenge. The pill at the top shows your streak, XP and credits; they are different measures, not a single score.',
         preferredPosition: NorieTutorialPosition.bottom,
       ),
     ],
@@ -92,21 +92,21 @@ abstract final class NorieTutorialCatalog {
     title: 'Subjects & learning paths',
     steps: [
       NorieTutorialStep(
-        id: 'learn-ai',
-        title: 'Built-in learning or your own material',
-        targetId: 'learn.ai',
-        mascotState: NorieMascotState.pointing,
-        message:
-            'Learn brings together built-in subject paths, 3D Anatomy Lab, and AI Study. Choose a subject when you want an existing lesson. Choose Create with Norie AI when you already have source material and want your own practice set. Anatomy Lab is for exploring structures and identification practice.',
-        preferredPosition: NorieTutorialPosition.bottom,
-      ),
-      NorieTutorialStep(
         id: 'learn-subjects',
         title: 'Choose a subject and level',
         targetId: 'learn.subjects',
         mascotState: NorieMascotState.guiding,
         message:
-            'Open Mathematics, Science, or English, then choose an available grade or topic. Grade pathways lead to lesson lists; topic hubs can also lead to activities such as Atomic Structure. Read the topic description before starting. A preview or coming-soon label means that area is not a finished lesson.',
+            'Continue where you left off at the top, or open Science and pick a field and level. Units list their lessons; a locked or coming-soon label means that lesson is not written yet.',
+        preferredPosition: NorieTutorialPosition.top,
+      ),
+      NorieTutorialStep(
+        id: 'learn-ai',
+        title: 'Labs and your own material',
+        targetId: 'learn.ai',
+        mascotState: NorieMascotState.pointing,
+        message:
+            'Labs & study tools sit on the same page as your subjects. Open 3D Anatomy Lab to explore structures and practise identification. Open AI Study Material Generator when you already have notes or files and want your own practice set.',
         preferredPosition: NorieTutorialPosition.top,
       ),
       NorieTutorialStep(
@@ -282,7 +282,7 @@ abstract final class NorieTutorialCatalog {
         id: 'start-first-session',
         title: 'Your first study session',
         message:
-            'Choose Learn, select a subject and grade or topic, read a lesson, then choose practice. Answer and check each question, read the explanations, and finish at results. Afterwards, open Progress to see recorded learning and find weak topics to review.'),
+            'Choose Learn, open Science, pick a field and your level, then start a lesson. Work through its cards, check the cheat sheet, then answer the practice and mastery questions. Afterwards, open Progress to see recorded learning and find weak topics to review.'),
     NorieTutorialStep(
         id: 'start-guest',
         title: 'Local learning and accounts',
@@ -298,17 +298,17 @@ abstract final class NorieTutorialCatalog {
             id: 'lesson-read',
             title: 'Work through a lesson',
             message:
-                'Open a lesson from its subject or grade list. Read the objectives, explanation, examples, and key concept. Scroll to reach the rest of the lesson. Where a guided question has Reveal answer, try it yourself first and then compare your reasoning.'),
+                'Open Learn > Science, pick a field and level, then a lesson. Make a quick guess, read the short cards, and tap Think, then reveal on quick checks. Step through the worked example before trying Your turn; hints are there if you need them.'),
         NorieTutorialStep(
             id: 'lesson-practice',
-            title: 'Choose practice and mastery',
+            title: 'Cheat sheet, practice and mastery',
             message:
-                'At the end, use Choose practice mode and pick an available activity. Practice builds recall; mastery activities check what you can answer independently. Available formats depend on the lesson and grade. A disabled practice button can mean that topic has no questions yet.'),
+                'Before the quiz, the cheat sheet sums up the lesson with key formulas and tips. Practice builds recall; the mastery check shows what you can do on your own. Score at least 80% on the mastery check to master the lesson.'),
         NorieTutorialStep(
-            id: 'lesson-atomic',
-            title: 'Atomic Structure and interactive activities',
+            id: 'lesson-review',
+            title: 'Review anytime',
             message:
-                'The Science/Chemistry path includes Atomic Structure lessons, quizzes, and the atom challenge. Read the activity prompt and use the supplied controls before submitting. Different activities ask for different actions; do not assume every illustrated scene is an interactive control. Return to the lesson when you need the underlying concept.'),
+                'Open a lesson\'s cheat sheet from the bookmark button in the lesson list without replaying it. Continue Learning on Home and Learn takes you back to the screen where you stopped.'),
       ]);
 
   static const library = NorieTutorialDefinition(
@@ -403,7 +403,7 @@ abstract final class NorieTutorialCatalog {
             id: 'progress-weak',
             title: 'Review weak topics',
             message:
-                'Open Mastery & Weak Topics from the menu or the available Progress action. Compare tracked, mastered, and weak topics, then choose a topic to review. Work through the review questions and explanations to address the gap rather than only repeating your strongest subject.'),
+                'Open Mastery & Weak Topics from the menu or the available Progress action. Compare tracked, mastered, and weak topics, then choose a topic to review. Reopen that unit’s lessons and cheat sheets to address the gap rather than only repeating your strongest topic.'),
         NorieTutorialStep(
             id: 'progress-streak',
             title: 'Streaks and unfinished pages',
@@ -412,19 +412,19 @@ abstract final class NorieTutorialCatalog {
       ]);
 
   static const profile = NorieTutorialDefinition(
-      id: 'profile.v2',
-      title: 'Profile & achievements',
+      id: 'profile.v3',
+      title: 'Profile & settings',
       steps: [
         NorieTutorialStep(
             id: 'profile-summary',
-            title: 'Your learner summary',
+            title: 'This is you',
             message:
-                'Profile combines your account summary, rank, total XP, streak, completed lessons, accuracy, and learning activity. These figures summarize recorded activity; they do not replace lesson feedback or mastery review.'),
+                'Profile holds your account, your picture and name card, and the Profile studio for your collection. Every number (XP, streak, lessons, mastery, trophies and achievements) lives on the Progress tab; tap Your progress to jump there.'),
         NorieTutorialStep(
             id: 'profile-achievements',
-            title: 'Achievements and personalization',
+            title: 'Settings and personalization',
             message:
-                'Scroll through Achievements to read unlocked and locked milestones. Membership and Norie Shop open separate screens. Use the account page to edit your display name; use available shop controls to equip owned frames, badges, or themes.'),
+                'Settings covers sound, accessibility, progress backup and About. Membership and Norie Shop open separate screens. Use the account page to edit your display name, and the Profile studio to equip frames, badges and themes you own.'),
       ]);
 
   static const account = NorieTutorialDefinition(
@@ -568,7 +568,7 @@ abstract final class NorieTutorialCatalog {
         'anatomy.v1' => NorieTutorialDestination.anatomy,
         'challenge.v1' => NorieTutorialDestination.challenge,
         'progress.v2' || 'results.v2' => NorieTutorialDestination.progress,
-        'profile.v2' => NorieTutorialDestination.profile,
+        'profile.v3' => NorieTutorialDestination.profile,
         'account.v2' => NorieTutorialDestination.account,
         'shop.v2' => NorieTutorialDestination.shop,
         'settings.v2' => NorieTutorialDestination.settings,
@@ -579,8 +579,7 @@ abstract final class NorieTutorialCatalog {
       switch (_destination(chapter)) {
         NorieTutorialDestination.home => 'Home',
         NorieTutorialDestination.learn => 'Learn > Subjects',
-        NorieTutorialDestination.lesson =>
-          'Learn > Science > Chemistry > Atomic Structure',
+        NorieTutorialDestination.lesson => 'Learn > Science > Chemistry',
         NorieTutorialDestination.aiStudy => 'Learn > Create with Norie AI',
         NorieTutorialDestination.library =>
           'Learn > Saved Study Sets > ${chapter.title}',

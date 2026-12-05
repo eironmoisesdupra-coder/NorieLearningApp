@@ -10,8 +10,9 @@ Ask only when a missing decision would significantly change behavior or architec
 
 Preserve working features, the Norie theme, small-phone usability, and local-first
 behavior. Core lessons must not require network access. Preserve progression, XP,
-mastery, achievements, tutorials, and account hooks. Keep the full-body frame-based
-mascot; do not restore segmented or distorted limb rigs. Preserve the mirrored
+mastery, achievements, tutorials, and account hooks. Norie is the 2D vector mascot
+in `lib/core/mascot/norie2d`, painted whole every frame from a pose; never cut the
+PNG artwork into pieces or warp it. Preserve the mirrored
 skeleton, calibrated hotspots, anatomy web asset paths, offline cache, and all
 third-party attribution and licenses.
 
