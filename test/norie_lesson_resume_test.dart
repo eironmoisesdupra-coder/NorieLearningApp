@@ -6,7 +6,6 @@ import 'package:norie_learning/core/progression/norie_progression.dart';
 import 'package:norie_learning/features/science/data/chemistry1_measurement.dart';
 import 'package:norie_learning/features/science/presentation/science_lesson_player.dart';
 import 'package:norie_learning/features/home/presentation/home_screen.dart';
-import 'package:norie_learning/features/home/presentation/norie_welcome_card.dart';
 import 'package:norie_learning/core/mascot/tutorial/norie_tutorial_overlay.dart';
 
 void main() {
@@ -38,27 +37,13 @@ void main() {
     await tester.ensureVisible(find.text('Browse lessons'));
     await tester.pump();
     expect(find.text('72%'), findsNothing);
+    // One next step: no competing hero button, welcome card or mentor card.
+    expect(find.text('Explore Learning'), findsNothing);
+    expect(find.text('Start in three steps'), findsNothing);
+    expect(find.text('Start lesson'), findsOneWidget);
     await tester.tap(find.text('Browse lessons'));
     expect(selected, 1);
     await tester.pumpWidget(const SizedBox());
-  });
-  testWidgets('welcome is actionable and dismissal survives reconstruction',
-      (tester) async {
-    var opened = false;
-    Widget app() => MaterialApp(
-        home:
-            Scaffold(body: NorieWelcomeCard(onLearnTap: () => opened = true)));
-    await tester.pumpWidget(app());
-    await tester.pumpAndSettle();
-    expect(find.text('Start in three steps'), findsOneWidget);
-    await tester.tap(find.text('Explore subjects'));
-    expect(opened, isTrue);
-    await tester.tap(find.byTooltip('Dismiss welcome'));
-    await tester.pumpAndSettle();
-    await tester.pumpWidget(const SizedBox());
-    await tester.pumpWidget(app());
-    await tester.pumpAndSettle();
-    expect(find.text('Start in three steps'), findsNothing);
   });
   testWidgets('home resumes the latest Science lesson at its saved screen',
       (tester) async {
@@ -76,13 +61,13 @@ void main() {
         }));
     await tester
         .pumpWidget(const MaterialApp(home: HomeScreen(embedded: true)));
-    // The Continue card and Norie's mentor both offer to resume it.
+    // Home offers one Resume button: the Continue card.
     final resume = find.text('Resume lesson').first;
     await tester.scrollUntilVisible(resume, 250);
     await tester.ensureVisible(resume);
     await tester.pump();
     expect(find.text(lesson.title), findsWidgets);
-    expect(find.text('Resume lesson'), findsNWidgets(2));
+    expect(find.text('Resume lesson'), findsOneWidget);
     await tester.tap(resume);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 450));

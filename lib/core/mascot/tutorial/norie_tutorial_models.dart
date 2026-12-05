@@ -81,7 +81,7 @@ abstract final class NorieTutorialCatalog {
         targetId: 'home.learn',
         mascotState: NorieMascotState.guiding,
         message:
-            'Explore Learning opens the subject hub. Resume Lesson opens the featured learning path. Daily Challenge and Norie AI Study Lab are shortcuts to practice and source-based study. Check your XP, credits, and streak at the top; they are different measures, not a single score.',
+            'This card is always your next lesson: start it, resume it, or open the next one. Below it, turn your own notes into a quiz or play the Daily Challenge. The pill at the top shows your streak, XP and credits; they are different measures, not a single score.',
         preferredPosition: NorieTutorialPosition.bottom,
       ),
     ],
