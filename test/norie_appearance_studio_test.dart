@@ -221,4 +221,18 @@ void main() {
       expect(photos.photoFor('learner-a'), isNull);
     });
   });
+
+  testWidgets('Norie pictures are drawn by the 2D Norie, not PNG art',
+      (tester) async {
+    for (final id in ['norie', 'norie-study', 'norie-cheer']) {
+      await tester.pumpWidget(MaterialApp(
+          home: Center(
+              child: SizedBox.square(
+                  dimension: 96,
+                  child: NoriePictureArt(avatarId: id, color: Colors.cyan)))));
+      expect(find.byKey(ValueKey('norie-2d-portrait-$id')), findsOneWidget,
+          reason: id);
+      expect(find.byType(Image), findsNothing, reason: id);
+    }
+  });
 }

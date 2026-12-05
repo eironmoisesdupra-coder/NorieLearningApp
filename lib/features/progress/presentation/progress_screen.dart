@@ -163,39 +163,9 @@ class ProgressScreen extends StatelessWidget {
                           progression: NorieProgression.instance,
                         ),
                         const SizedBox(height: 26),
-                        Row(
-                          children: [
-                            const Expanded(
-                              child: Text(
-                                'Achievements',
-                                style: TextStyle(
-                                  fontSize: 21,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              ),
-                            ),
-                            Text(
-                              '${NorieProgression.instance.unlockedAchievementCount} / 4 unlocked',
-                              style: TextStyle(
-                                color: NorieColors.cyan.withValues(alpha: .9),
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        const Text(
-                          'Your learning milestones now use the official Norie 3D badge set.',
-                          style: TextStyle(
-                            color: NorieColors.textSecondary,
-                            fontSize: 12,
-                          ),
-                        ),
-                        const SizedBox(height: 14),
                         NoriePopIn(
                           index: 3,
-                          child: _AchievementsGrid(
+                          child: _AchievementsPanel(
                             achievements:
                                 NorieProgression.instance.achievements,
                           ),
@@ -320,7 +290,7 @@ class _PulseTile extends StatelessWidget {
             label,
             style: const TextStyle(
               color: NorieColors.textSecondary,
-              fontSize: 8.5,
+              fontSize: 11,
             ),
           ),
         ],
@@ -337,6 +307,7 @@ class _CurrentRankCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return NorieChunkyCard(
+      emphasis: true,
       accent: NorieColors.violet,
       radius: 30,
       ledge: 7,
@@ -512,123 +483,170 @@ class _RankJourney extends StatelessWidget {
   }
 }
 
-class _AchievementsGrid extends StatelessWidget {
-  const _AchievementsGrid({required this.achievements});
+/// Achievements as one goal to chase, not a wall of padlocks: the locked
+/// achievement closest to done, large, with its progress; then every badge
+/// small, in color once earned and grey until then.
+class _AchievementsPanel extends StatelessWidget {
+  const _AchievementsPanel({required this.achievements});
 
   final List<NorieAchievement> achievements;
 
-  static String _assetFor(NorieAchievementId id) {
-    return switch (id) {
-      NorieAchievementId.sevenDayStreak => NorieAssets.achievementStreak,
-      NorieAchievementId.lessonMaster => NorieAssets.achievementLessonMaster,
-      NorieAchievementId.subjectExplorer =>
-        NorieAssets.achievementSubjectExplorer,
-      NorieAchievementId.consistentLearner =>
-        NorieAssets.achievementConsistentLearner,
-    };
+  static String _assetFor(NorieAchievementId id) => switch (id) {
+        NorieAchievementId.sevenDayStreak => NorieAssets.achievementStreak,
+        NorieAchievementId.lessonMaster => NorieAssets.achievementLessonMaster,
+        NorieAchievementId.subjectExplorer =>
+          NorieAssets.achievementSubjectExplorer,
+        NorieAchievementId.consistentLearner =>
+          NorieAssets.achievementConsistentLearner,
+      };
+
+  /// The locked achievement with the most progress; the first on a tie.
+  static NorieAchievement? nextUp(List<NorieAchievement> all) {
+    NorieAchievement? best;
+    for (final a in all) {
+      if (a.unlocked) continue;
+      if (best == null || a.progress > best.progress) best = a;
+    }
+    return best;
   }
 
   @override
   Widget build(BuildContext context) {
-    final columns = MediaQuery.sizeOf(context).width >= 650 ? 4 : 2;
-
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: achievements.length,
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: columns,
-        crossAxisSpacing: 12,
-        mainAxisSpacing: 12,
-        childAspectRatio: .74,
-      ),
-      itemBuilder: (context, index) {
-        final achievement = achievements[index];
-        return _AchievementCard(
-          achievement: achievement,
-          asset: _assetFor(achievement.id),
-        );
-      },
+    final unlocked = achievements.where((a) => a.unlocked).length;
+    final next = nextUp(achievements);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(children: [
+          const Expanded(
+            child: Text('Achievements',
+                style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900)),
+          ),
+          Text('$unlocked of ${achievements.length} earned',
+              style: const TextStyle(
+                  color: NorieColors.textSecondary,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800)),
+        ]),
+        const SizedBox(height: 12),
+        if (next != null)
+          _NextAchievement(achievement: next, asset: _assetFor(next.id))
+        else
+          const Text('Every achievement earned. More arrive with new units.',
+              style: TextStyle(color: NorieColors.textSecondary, fontSize: 14)),
+        const SizedBox(height: 16),
+        Wrap(spacing: 10, runSpacing: 12, children: [
+          for (final a in achievements)
+            _BadgeChip(achievement: a, asset: _assetFor(a.id)),
+        ]),
+      ],
     );
   }
 }
 
-class _AchievementCard extends StatelessWidget {
-  const _AchievementCard({
-    required this.achievement,
-    required this.asset,
-  });
+class _NextAchievement extends StatelessWidget {
+  const _NextAchievement({required this.achievement, required this.asset});
 
   final NorieAchievement achievement;
   final String asset;
 
   @override
+  Widget build(BuildContext context) => NorieChunkyCard(
+        key: const ValueKey('next-achievement'),
+        accent: NorieColors.cyan,
+        radius: 20,
+        padding: const EdgeInsets.all(14),
+        semanticLabel:
+            'Next achievement: ${achievement.title}, ${achievement.progressLabel}',
+        child: ExcludeSemantics(
+          child: Row(children: [
+            SizedBox.square(
+              dimension: 76,
+              child: Opacity(
+                  opacity: .85,
+                  child:
+                      Image.asset(asset, fit: BoxFit.contain, cacheWidth: 256)),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('NEXT UP',
+                        style: TextStyle(
+                            color: NorieColors.cyan,
+                            fontSize: 11,
+                            letterSpacing: .8,
+                            fontWeight: FontWeight.w900)),
+                    const SizedBox(height: 2),
+                    Text(achievement.title,
+                        style: const TextStyle(
+                            fontSize: 17, fontWeight: FontWeight.w900)),
+                    const SizedBox(height: 2),
+                    Text(achievement.description,
+                        style: const TextStyle(
+                            color: NorieColors.textSecondary,
+                            fontSize: 13,
+                            height: 1.3)),
+                    const SizedBox(height: 10),
+                    NorieChunkyBar(
+                        value: achievement.progress,
+                        color: NorieColors.cyan,
+                        height: 10),
+                    const SizedBox(height: 4),
+                    Text(achievement.progressLabel,
+                        style: const TextStyle(
+                            color: NorieColors.textSecondary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700)),
+                  ]),
+            ),
+          ]),
+        ),
+      );
+}
+
+class _BadgeChip extends StatelessWidget {
+  const _BadgeChip({required this.achievement, required this.asset});
+
+  final NorieAchievement achievement;
+  final String asset;
+
+  static const _grey = ColorFilter.matrix(<double>[
+    .2126, .7152, .0722, 0, 0, //
+    .2126, .7152, .0722, 0, 0, //
+    .2126, .7152, .0722, 0, 0, //
+    0, 0, 0, .45, 0,
+  ]);
+
+  @override
   Widget build(BuildContext context) {
     final done = achievement.unlocked;
-    final color = done ? const Color(0xFF34D399) : NorieColors.primary;
-    return NorieChunkyCard(
-      accent: color,
-      ledge: 4,
-      radius: 20,
-      padding: const EdgeInsets.all(12),
-      semanticLabel:
-          '${achievement.title}, ${done ? 'unlocked' : achievement.progressLabel}',
-      child: ExcludeSemantics(
-        child: Column(
-          children: [
-            Expanded(
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  Opacity(
-                    opacity: done ? 1 : .3,
-                    child: Image.asset(asset,
-                        fit: BoxFit.contain, cacheWidth: 256),
-                  ),
-                  if (!done)
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: const BoxDecoration(
-                          color: Color(0xAA060B1A), shape: BoxShape.circle),
-                      child: const Icon(Icons.lock_rounded,
-                          color: Colors.white70, size: 24),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              achievement.title,
+    final image = Image.asset(asset, fit: BoxFit.contain, cacheWidth: 160);
+    return Semantics(
+      label:
+          '${achievement.title}, ${done ? 'earned' : achievement.progressLabel}',
+      excludeSemantics: true,
+      child: SizedBox(
+        width: 72,
+        child: Column(children: [
+          SizedBox.square(
+              dimension: 52,
+              child: done
+                  ? image
+                  : ColorFiltered(colorFilter: _grey, child: image)),
+          const SizedBox(height: 4),
+          Text(achievement.title,
               textAlign: TextAlign.center,
               maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-            const SizedBox(height: 6),
-            if (done)
-              const NorieBadge('UNLOCKED',
-                  color: Color(0xFF34D399), icon: Icons.check_rounded)
-            else ...[
-              NorieChunkyBar(
-                  value: achievement.progress, color: color, height: 12),
-              const SizedBox(height: 4),
-              Text(
-                achievement.progressLabel,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 9.5,
-                  color: NorieColors.textSecondary,
-                ),
-              ),
-            ],
-          ],
-        ),
+              style: TextStyle(
+                  color: done
+                      ? NorieColors.textPrimary
+                      : NorieColors.textSecondary,
+                  fontSize: 11,
+                  height: 1.2,
+                  fontWeight: FontWeight.w800)),
+        ]),
       ),
     );
   }
@@ -680,7 +698,7 @@ class _MasterySummaryCard extends StatelessWidget {
             'Accuracy plus repeated evidence determines mastery. Weak topics are detected automatically.',
             style: TextStyle(
               color: NorieColors.textSecondary,
-              fontSize: 10,
+              fontSize: 11.5,
               height: 1.4,
             ),
           ),
@@ -772,7 +790,7 @@ class _MasteryMiniStat extends StatelessWidget {
             label,
             style: const TextStyle(
               color: NorieColors.textSecondary,
-              fontSize: 9,
+              fontSize: 11,
             ),
           ),
         ],

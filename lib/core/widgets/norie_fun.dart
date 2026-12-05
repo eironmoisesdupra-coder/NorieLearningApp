@@ -130,9 +130,14 @@ class NorieChunkyCard extends StatefulWidget {
     this.colors,
     this.ledge = 6,
     this.semanticLabel,
+    this.emphasis = false,
   });
 
   final Color accent;
+
+  /// The one card a screen wants the eye on: full neon border and a stronger
+  /// tint. Every other card stays calm, so the main action stands out.
+  final bool emphasis;
   final Widget child;
   final VoidCallback? onTap;
   final EdgeInsetsGeometry padding;
@@ -159,10 +164,13 @@ class _NorieChunkyCardState extends State<NorieChunkyCard> {
     final a = widget.accent;
     final r = BorderRadius.circular(widget.radius);
     final sink = _down && widget.onTap != null ? widget.ledge - 2 : 0.0;
+    final strong = widget.emphasis;
     final fill = widget.colors ??
         [
-          Color.alphaBlend(a.withValues(alpha: .24), NorieColors.surface),
-          Color.alphaBlend(a.withValues(alpha: .08), NorieColors.surface),
+          Color.alphaBlend(
+              a.withValues(alpha: strong ? .24 : .12), NorieColors.surface),
+          Color.alphaBlend(
+              a.withValues(alpha: strong ? .08 : .04), NorieColors.surface),
         ];
     final card = AnimatedContainer(
       duration: const Duration(milliseconds: 90),
@@ -171,7 +179,8 @@ class _NorieChunkyCardState extends State<NorieChunkyCard> {
         borderRadius: r,
         boxShadow: [
           BoxShadow(
-            color: NorieMotion.shade(a, .55),
+            color:
+                NorieMotion.shade(a, .55).withValues(alpha: strong ? 1 : .55),
             offset: Offset(0, widget.ledge - sink),
           ),
         ],
@@ -186,7 +195,9 @@ class _NorieChunkyCardState extends State<NorieChunkyCard> {
               end: Alignment.bottomRight,
               colors: fill,
             ),
-            border: Border.all(color: a.withValues(alpha: .75), width: 2),
+            border: Border.all(
+                color: a.withValues(alpha: strong ? .75 : .32),
+                width: strong ? 2 : 1.5),
           ),
           child: InkWell(
             onTap: widget.onTap,
@@ -368,7 +379,7 @@ class NorieBadge extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                     color: color,
-                    fontSize: 10,
+                    fontSize: 11,
                     letterSpacing: .4,
                     fontWeight: FontWeight.w900)),
           ),

@@ -4,7 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/account/norie_account_service.dart';
-import '../../../core/assets/norie_assets.dart';
+import '../../../core/mascot/norie2d/norie_2d.dart';
 import '../../../core/progression/norie_adventure_progress.dart';
 import '../../../core/progression/norie_progression.dart';
 import '../../../core/theme/norie_theme.dart';
@@ -789,12 +789,14 @@ class NoriePictureArt extends StatelessWidget {
   Widget build(BuildContext context) {
     final item = NorieCosmetics.find(NorieCosmeticKind.picture, avatarId);
     Widget art;
-    if (avatarId == NorieCosmetics.photoId) {
+    if (Norie2DPortraits.ids.contains(avatarId)) {
+      // Norie pictures are the 2D Norie, drawn, not the old PNG art.
+      art = Norie2DPortraits.picture(avatarId);
+    } else if (avatarId == NorieCosmetics.photoId) {
       final photo = NorieProfilePhotoStore.instance.photoFor(norieLearnerKey());
       art = photo == null
           ? (round
-              ? Image.asset(NorieAssets.mascotBase,
-                  fit: BoxFit.contain, cacheWidth: 256)
+              ? Norie2DPortraits.picture('norie')
               : Container(
                   decoration: BoxDecoration(
                     color: color.withValues(alpha: .12),

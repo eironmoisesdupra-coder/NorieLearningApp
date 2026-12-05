@@ -239,7 +239,7 @@ class _MasteryStat extends StatelessWidget {
             label,
             style: const TextStyle(
               color: NorieColors.textSecondary,
-              fontSize: 9,
+              fontSize: 11,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -303,7 +303,7 @@ class _TopicCard extends StatelessWidget {
                       mastery.category,
                       style: const TextStyle(
                         color: NorieColors.textSecondary,
-                        fontSize: 10,
+                        fontSize: 11.5,
                       ),
                     ),
                   ],
@@ -320,7 +320,7 @@ class _TopicCard extends StatelessWidget {
                   mastery.levelLabel,
                   style: TextStyle(
                     color: color,
-                    fontSize: 9,
+                    fontSize: 11,
                     fontWeight: FontWeight.w900,
                   ),
                 ),
@@ -343,7 +343,7 @@ class _TopicCard extends StatelessWidget {
                   'Mastery $masteryPercent% · Accuracy $accuracy%',
                   style: const TextStyle(
                     color: NorieColors.textSecondary,
-                    fontSize: 10,
+                    fontSize: 11.5,
                   ),
                 ),
               ),
@@ -351,7 +351,7 @@ class _TopicCard extends StatelessWidget {
                 '${mastery.correct}/${mastery.attempts} correct',
                 style: const TextStyle(
                   color: NorieColors.textSecondary,
-                  fontSize: 10,
+                  fontSize: 11.5,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -636,7 +636,7 @@ class _TopicReviewScreenState extends State<TopicReviewScreen> {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: NorieColors.textSecondary,
-                    fontSize: 10,
+                    fontSize: 11.5,
                   ),
                 ),
               ],
@@ -821,7 +821,7 @@ class _ReviewComplete extends StatelessWidget {
                           'Accuracy ${(mastery.accuracy * 100).round()}% · ${mastery.attempts} total attempts',
                           style: const TextStyle(
                             color: NorieColors.textSecondary,
-                            fontSize: 10,
+                            fontSize: 11.5,
                           ),
                         ),
                       ],
