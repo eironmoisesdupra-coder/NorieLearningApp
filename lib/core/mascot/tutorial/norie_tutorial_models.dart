@@ -412,19 +412,19 @@ abstract final class NorieTutorialCatalog {
       ]);
 
   static const profile = NorieTutorialDefinition(
-      id: 'profile.v2',
-      title: 'Profile & achievements',
+      id: 'profile.v3',
+      title: 'Profile & settings',
       steps: [
         NorieTutorialStep(
             id: 'profile-summary',
-            title: 'Your learner summary',
+            title: 'This is you',
             message:
-                'Profile combines your account summary, rank, total XP, streak, completed lessons, accuracy, and learning activity. These figures summarize recorded activity; they do not replace lesson feedback or mastery review.'),
+                'Profile holds your account, your picture and name card, and the Profile studio for your collection. Every number (XP, streak, lessons, mastery, trophies and achievements) lives on the Progress tab; tap Your progress to jump there.'),
         NorieTutorialStep(
             id: 'profile-achievements',
-            title: 'Achievements and personalization',
+            title: 'Settings and personalization',
             message:
-                'Scroll through Achievements to read unlocked and locked milestones. Membership and Norie Shop open separate screens. Use the account page to edit your display name; use available shop controls to equip owned frames, badges, or themes.'),
+                'Settings covers sound, accessibility, progress backup and About. Membership and Norie Shop open separate screens. Use the account page to edit your display name, and the Profile studio to equip frames, badges and themes you own.'),
       ]);
 
   static const account = NorieTutorialDefinition(
@@ -568,7 +568,7 @@ abstract final class NorieTutorialCatalog {
         'anatomy.v1' => NorieTutorialDestination.anatomy,
         'challenge.v1' => NorieTutorialDestination.challenge,
         'progress.v2' || 'results.v2' => NorieTutorialDestination.progress,
-        'profile.v2' => NorieTutorialDestination.profile,
+        'profile.v3' => NorieTutorialDestination.profile,
         'account.v2' => NorieTutorialDestination.account,
         'shop.v2' => NorieTutorialDestination.shop,
         'settings.v2' => NorieTutorialDestination.settings,

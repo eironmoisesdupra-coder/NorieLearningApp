@@ -9,6 +9,7 @@ import '../../../core/theme/norie_theme.dart';
 import '../../../core/widgets/norie_fun.dart';
 import '../../../core/widgets/norie_ambient_backdrop.dart';
 import '../../navigation/presentation/norie_drawer.dart';
+import 'progress_activity.dart';
 import 'weak_topics_screen.dart';
 
 class ProgressScreen extends StatelessWidget {
@@ -155,6 +156,10 @@ class ProgressScreen extends StatelessWidget {
                         const _RankJourney(),
                         const SizedBox(height: 26),
                         _MasterySummaryCard(
+                          progression: NorieProgression.instance,
+                        ),
+                        const SizedBox(height: 26),
+                        ProgressActivitySection(
                           progression: NorieProgression.instance,
                         ),
                         const SizedBox(height: 26),
@@ -438,9 +443,10 @@ class _RankJourney extends StatelessWidget {
       index: 2,
       child: NorieFadeCarousel(
         // Room for larger text sizes, which the cards use as-is.
-        height: 160 +
-            90 * (MediaQuery.textScalerOf(context).scale(10) / 10 - 1)
-                .clamp(0.0, 1.5),
+        height: 168 +
+            90 *
+                (MediaQuery.textScalerOf(context).scale(10) / 10 - 1)
+                    .clamp(0.0, 1.5),
         storageKey: 'rank-journey',
         itemCount: _ranks.length,
         itemBuilder: (context, i) {

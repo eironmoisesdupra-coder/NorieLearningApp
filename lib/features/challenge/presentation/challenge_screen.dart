@@ -10,7 +10,6 @@ import '../../../core/widgets/norie_ambient_backdrop.dart';
 import '../../navigation/presentation/norie_drawer.dart';
 import '../../../core/widgets/norie_fun.dart';
 import 'challenge_quiz_screen.dart';
-import 'weekly_challenge_screen.dart';
 
 class ChallengeScreen extends StatelessWidget {
   const ChallengeScreen({
@@ -163,26 +162,8 @@ class ChallengeScreen extends StatelessWidget {
                               ),
                             ),
                           ),
-                          const SizedBox(height: 8),
-                          NoriePopIn(
-                            index: 3,
-                            child: _ModeCard(
-                              icon: Icons.military_tech_rounded,
-                              title: 'Weekly Challenge',
-                              subtitle:
-                                  'One big challenge a week · coming soon',
-                              color: NorieColors.violet,
-                              badge: 'SOON',
-                              badgeColor: NorieColors.violet,
-                              badgeIcon: Icons.lock_rounded,
-                              trailingIcon: Icons.chevron_right_rounded,
-                              onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => const WeeklyChallengeScreen(),
-                                ),
-                              ),
-                            ),
-                          ),
+                          // Weekly Challenge stays off this tab until it has
+                          // questions; its screen is kept for when it does.
                           const SizedBox(height: 14),
                           NoriePopIn(
                             index: 4,
@@ -381,7 +362,6 @@ class _ModeCard extends StatelessWidget {
     required this.badgeColor,
     required this.trailingIcon,
     required this.onTap,
-    this.badgeIcon,
   });
 
   final IconData icon;
@@ -390,7 +370,7 @@ class _ModeCard extends StatelessWidget {
   final Color color;
   final String badge;
   final Color badgeColor;
-  final IconData? badgeIcon;
+
   final IconData trailingIcon;
   final VoidCallback onTap;
 
@@ -420,7 +400,7 @@ class _ModeCard extends StatelessWidget {
                         fontWeight: FontWeight.w900,
                       ),
                     ),
-                    NorieBadge(badge, color: badgeColor, icon: badgeIcon),
+                    NorieBadge(badge, color: badgeColor),
                   ],
                 ),
                 const SizedBox(height: 5),

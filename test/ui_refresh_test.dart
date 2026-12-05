@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:norie_learning/features/profile/presentation/profile_screen.dart';
+import 'package:norie_learning/features/progress/presentation/progress_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:norie_learning/core/progression/norie_lesson_journey.dart';
 import 'package:norie_learning/core/progression/norie_progression.dart';
@@ -39,28 +41,35 @@ void phone(WidgetTester tester) {
 }
 
 void main() {
-  testWidgets('Challenge lists Weekly Challenge as a locked placeholder',
+  testWidgets('Profile is you and settings; Progress holds the numbers',
+      (tester) async {
+    await reset(tester);
+    await tester.pumpWidget(app(const ProfileScreen()));
+    await tester.pump(const Duration(milliseconds: 600));
+    for (final number in ['Total XP', 'Learning activity', 'Achievements']) {
+      expect(find.text(number, skipOffstage: false), findsNothing,
+          reason: number);
+    }
+    expect(find.text('Your progress', skipOffstage: false), findsOneWidget);
+    expect(find.text('Settings', skipOffstage: false), findsWidgets);
+    await tester.pumpWidget(app(const ProgressScreen()));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.scrollUntilVisible(find.text('Learning activity'), 300,
+        scrollable: find.byType(Scrollable).first);
+    expect(find.text('Lessons finished'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Challenge hides the unfinished Weekly Challenge',
       (tester) async {
     await reset(tester);
     await tester.pumpWidget(app(const ChallengeScreen()));
     await tester.pumpAndSettle();
-    for (final mode in ['Daily Challenge', 'Speed Quiz', 'Weekly Challenge']) {
+    for (final mode in ['Daily Challenge', 'Speed Quiz']) {
       expect(find.text(mode), findsOneWidget, reason: mode);
     }
-    expect(find.text('SOON'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Weekly Challenge'), 200,
-        scrollable: find.byType(Scrollable).first);
-    await tester.tap(find.text('Weekly Challenge'));
-    await tester.pumpAndSettle();
-    expect(find.byType(WeeklyChallengeScreen), findsOneWidget);
-    expect(find.text('COMING SOON'), findsOneWidget);
-    // A placeholder: nothing to answer yet.
-    expect(find.byType(TextField), findsNothing);
-    await tester.scrollUntilVisible(find.text('Back to challenges'), 200,
-        scrollable: find.byType(Scrollable).last);
-    await tester.tap(find.text('Back to challenges'));
-    await tester.pumpAndSettle();
-    expect(find.byType(WeeklyChallengeScreen), findsNothing);
+    expect(find.text('Weekly Challenge'), findsNothing);
+    expect(find.text('SOON'), findsNothing);
   });
 
   testWidgets('About Norie explains the app and opens licenses',
