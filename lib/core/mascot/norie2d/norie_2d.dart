@@ -373,9 +373,12 @@ abstract final class Norie2DMotion {
 /// Paints Norie. The model is about 330 units wide and 500 tall with the feet
 /// at (0, 0); it is scaled to fit the canvas, feet near the bottom.
 class Norie2DPainter extends CustomPainter {
-  const Norie2DPainter(this.pose);
+  const Norie2DPainter(this.pose, {this.portrait = false});
 
   final Norie2DPose pose;
+
+  /// Frames the head and ears to fill the canvas, for profile pictures.
+  final bool portrait;
 
   static const ink = Color(0xFF10204A);
   static const white = Color(0xFFF4F8FF);
@@ -389,21 +392,30 @@ class Norie2DPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final scale = math.min(size.width / 360, size.height / modelHeight);
     final p = pose;
+    final scale = portrait
+        ? math.min(size.width / 330, size.height / 380)
+        : math.min(size.width / 360, size.height / modelHeight);
     canvas.save();
-    canvas.translate(size.width / 2, size.height - 24 * scale);
+    if (portrait) {
+      // Head and ears (model y -470 to -90) centered in the canvas.
+      canvas.translate(size.width / 2, size.height / 2 + 262 * scale);
+    } else {
+      canvas.translate(size.width / 2, size.height - 24 * scale);
+    }
     canvas.scale(scale);
 
     // Contact shadow: smaller as Norie leaves the ground.
     final lift = (-p.dy).clamp(0.0, 400.0);
-    canvas.drawOval(
-      Rect.fromCenter(
-          center: const Offset(0, 4),
-          width: 220 * (1 - lift / 420),
-          height: 36 * (1 - lift / 420)),
-      Paint()..color = const Color(0x55000000),
-    );
+    if (!portrait) {
+      canvas.drawOval(
+        Rect.fromCenter(
+            center: const Offset(0, 4),
+            width: 220 * (1 - lift / 420),
+            height: 36 * (1 - lift / 420)),
+        Paint()..color = const Color(0x55000000),
+      );
+    }
 
     canvas.translate(0, p.dy);
     canvas.rotate(p.rot * math.pi / 180);
@@ -432,6 +444,7 @@ class Norie2DPainter extends CustomPainter {
     _arm(canvas, const Offset(50, -108), p.armR);
     canvas.restore();
 
+    if (portrait) return;
     if (p.stars > 0 && p.stars < 1) _stars(canvas, size, scale);
     if (p.zzz > 0) _zzz(canvas, size, scale);
   }
@@ -762,7 +775,8 @@ class Norie2DPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(Norie2DPainter oldDelegate) => oldDelegate.pose != pose;
+  bool shouldRepaint(Norie2DPainter oldDelegate) =>
+      oldDelegate.pose != pose || oldDelegate.portrait != portrait;
 }
 
 /// Animated Norie. Changing [action] blends from the current pose into the
@@ -910,4 +924,27 @@ class Norie2DState extends State<Norie2D> with SingleTickerProviderStateMixin {
         ? ExcludeSemantics(child: paint)
         : Semantics(label: label, image: true, child: paint);
   }
+}
+
+/// Still portraits of Norie for profile pictures, by picture id.
+abstract final class Norie2DPortraits {
+  static const ids = {'norie', 'norie-study', 'norie-cheer'};
+
+  static Norie2DPose poseFor(String id) => switch (id) {
+        'norie-study' => const Norie2DPose(
+            head: 9,
+            earL: -18,
+            earR: 34,
+            mouth: Norie2DMouth.o,
+            mouthScale: .8),
+        'norie-cheer' => const Norie2DPose(
+            earL: -36, earR: 36, eyes: Norie2DEyes.happy, mouthScale: 1.35),
+        _ => const Norie2DPose(),
+      };
+
+  static Widget picture(String id) => CustomPaint(
+        key: ValueKey('norie-2d-portrait-$id'),
+        painter: Norie2DPainter(poseFor(id), portrait: true),
+        size: Size.infinite,
+      );
 }

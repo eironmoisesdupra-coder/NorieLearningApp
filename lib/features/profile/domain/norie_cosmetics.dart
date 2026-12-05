@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/assets/norie_assets.dart';
 
 /// What a collection item changes on the profile card.
 enum NorieCosmeticKind { picture, frame, background, nameplate, effect }
@@ -74,15 +73,15 @@ abstract final class NorieCosmetics {
 
   static const pictures = [
     NorieCosmetic(NorieCosmeticKind.picture, 'norie', 'Norie',
-        level: 1, price: 0, asset: NorieAssets.mascotBase),
+        level: 1, price: 0, icon: Icons.face_rounded),
     NorieCosmetic(NorieCosmeticKind.picture, photoId, 'Your photo',
         level: 1, price: 0, icon: Icons.add_a_photo_rounded),
     NorieCosmetic(NorieCosmeticKind.picture, 'norie-study', 'Study Norie',
-        level: 1, price: 0, asset: NorieAssets.mascotStudying),
+        level: 1, price: 0, icon: Icons.menu_book_rounded),
     NorieCosmetic(NorieCosmeticKind.picture, 'comet', 'Comet',
         level: 5, price: 100, icon: Icons.auto_awesome_rounded),
     NorieCosmetic(NorieCosmeticKind.picture, 'norie-cheer', 'Cheering Norie',
-        level: 6, price: 120, asset: NorieAssets.mascotCelebrating),
+        level: 6, price: 120, icon: Icons.celebration_rounded),
     NorieCosmetic(NorieCosmeticKind.picture, 'star-badge', 'Star Crest',
         level: 9, price: 180, asset: 'assets/achievements/star_badge.png'),
     NorieCosmetic(NorieCosmeticKind.picture, 'leaf', 'Leaf',
