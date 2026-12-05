@@ -124,6 +124,7 @@ jobs:
           node scripts/verify_feature_bundle_database.mjs "$RUNNER_TEMP/norie-league-validation/node_modules/@electric-sql/pglite/dist/index.js"
           node scripts/verify_economy_database.mjs "$RUNNER_TEMP/norie-league-validation/node_modules/@electric-sql/pglite/dist/index.js"
           node scripts/verify_curriculum_publication_database.mjs "$RUNNER_TEMP/norie-league-validation/node_modules/@electric-sql/pglite/dist/index.js"
+          node scripts/verify_ai_quota_database.mjs "$RUNNER_TEMP/norie-league-validation/node_modules/@electric-sql/pglite/dist/index.js"
           node scripts/test_curriculum_publication_offline.mjs
 
       - name: Install local AI test dependencies
@@ -131,7 +132,19 @@ jobs:
         run: npm ci --no-audit --no-fund
 
       - name: Test source-based study generation and local AI
-        run: node --test test/study_generation_test.mjs test/local_ai_test.mjs
+        run: node --test test/study_generation_test.mjs test/ai_providers_test.mjs test/local_ai_test.mjs
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check AI edge functions
+        working-directory: supabase/functions
+        run: |
+          for fn in generate-study-set study-qa norie-ai-gateway; do
+            deno check --config "$fn/deno.json" "$fn/index.ts"
+          done
 
       - name: Verify offline text and math glyph coverage
         run: |

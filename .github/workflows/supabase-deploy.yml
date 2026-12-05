@@ -1,0 +1,144 @@
+name: Supabase deploy
+
+# Edge functions deploy automatically when a merge into develop changes them.
+# Database migrations never run automatically: use "Run workflow" with
+# migrations = preview first, check the list, then run again with apply.
+#
+# One-time setup (GitHub > Settings > Secrets and variables > Actions):
+#   SUPABASE_ACCESS_TOKEN  supabase.com/dashboard/account/tokens
+#   SUPABASE_PROJECT_ID    the project ref, e.g. abcdefghijklmnopqrst
+#   SUPABASE_DB_PASSWORD   only needed for migrations
+# Until these exist, this workflow skips itself instead of failing.
+
+on:
+  push:
+    branches: [develop]
+    paths:
+      - 'supabase/functions/**'
+  workflow_dispatch:
+    inputs:
+      functions:
+        description: 'Functions to deploy (comma separated), "changed" or "none"'
+        default: 'generate-study-set,study-qa'
+        required: true
+      migrations:
+        description: 'Database migrations'
+        type: choice
+        options: [skip, preview, apply]
+        default: skip
+
+concurrency:
+  group: supabase-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+    steps:
+      - name: Check setup
+        id: setup
+        run: |
+          if [ -z "$SUPABASE_ACCESS_TOKEN" ] || [ -z "$SUPABASE_PROJECT_ID" ]; then
+            echo "::notice::Supabase deploy skipped: add SUPABASE_ACCESS_TOKEN and SUPABASE_PROJECT_ID secrets to turn it on."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.setup.outputs.ready == 'true'
+        with:
+          fetch-depth: 0
+
+      - uses: supabase/setup-cli@v1
+        if: steps.setup.outputs.ready == 'true'
+        with:
+          version: latest
+
+      - name: Choose functions
+        id: pick
+        if: steps.setup.outputs.ready == 'true'
+        env:
+          REQUESTED: ${{ github.event.inputs.functions }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          all=$(find supabase/functions -mindepth 2 -maxdepth 2 -name index.ts \
+            -not -path '*/_shared/*' | awk -F/ '{print $3}' | sort)
+
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "$REQUESTED" != "changed" ]; then
+            picked=""
+            if [ "$REQUESTED" != "none" ]; then
+              for fn in $(echo "$REQUESTED" | tr ',' ' '); do
+                if ! echo "$all" | grep -qx "$fn"; then
+                  echo "::error::Unknown function: $fn"; exit 1
+                fi
+                picked="$picked $fn"
+              done
+            fi
+          else
+            if [ -z "${BEFORE:-}" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+              BEFORE=$(git rev-parse HEAD~1)
+            fi
+            changed=$(git diff --name-only "$BEFORE" HEAD -- supabase/functions)
+            picked=$(echo "$changed" | awk -F/ 'NF>3 && $3 != "_shared" {print $3}' | sort -u)
+            if echo "$changed" | grep -q '^supabase/functions/_shared/'; then
+              users=$(grep -l '\.\./_shared/' supabase/functions/*/index.ts | awk -F/ '{print $3}')
+              picked=$(printf '%s\n%s\n' "$picked" "$users" | sort -u)
+            fi
+            # Only functions that still exist (a deleted folder is not redeployed).
+            picked=$(comm -12 <(echo "$picked" | sort -u) <(echo "$all"))
+          fi
+
+          picked=$(echo $picked)
+          echo "Functions to deploy: ${picked:-none}"
+          echo "list=$picked" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy functions
+        if: steps.setup.outputs.ready == 'true' && steps.pick.outputs.list != ''
+        run: |
+          set -euo pipefail
+          for fn in ${{ steps.pick.outputs.list }}; do
+            echo "::group::Deploy $fn"
+            supabase functions deploy "$fn" --project-ref "$SUPABASE_PROJECT_ID" --use-api
+            echo "::endgroup::"
+          done
+
+      - name: Database migrations
+        if: steps.setup.outputs.ready == 'true' && github.event_name == 'workflow_dispatch' && github.event.inputs.migrations != 'skip'
+        env:
+          MODE: ${{ github.event.inputs.migrations }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SUPABASE_DB_PASSWORD" ]; then
+            echo "::error::Add the SUPABASE_DB_PASSWORD secret to run migrations."; exit 1
+          fi
+          supabase link --project-ref "$SUPABASE_PROJECT_ID" -p "$SUPABASE_DB_PASSWORD"
+          echo "::group::Migration history (local vs remote)"
+          supabase migration list -p "$SUPABASE_DB_PASSWORD"
+          echo "::endgroup::"
+          pending=$(supabase db push --dry-run -p "$SUPABASE_DB_PASSWORD" 2>&1 | tee /dev/stderr | grep -Eo '[0-9]{3,}_[A-Za-z0-9_]+\.sql' | sort -u || true)
+          count=$(echo "$pending" | grep -c . || true)
+          echo "Pending migrations: $count"
+          if [ "$MODE" = "preview" ]; then
+            echo "::notice::Preview only. $count migration(s) would be applied. If older ones you already ran by hand are listed, mark them applied first (see docs/SUPABASE_SETUP.md)."
+            exit 0
+          fi
+          # Safety: migrations up to this version were applied by hand in the
+          # SQL editor and must never run again from here.
+          BASELINE=20261205000000
+          old=$(echo "$pending" | awk -F_ -v base="$BASELINE" 'NF && ($1 + 0) <= (base + 0)' || true)
+          if [ -n "$old" ]; then
+            echo "::error::These older migrations are not in the remote history and would run again:"
+            echo "$old"
+            echo "::error::Mark them as applied first (docs/SUPABASE_SETUP.md, 'Migration history'), then run apply again."
+            exit 1
+          fi
+          supabase db push -p "$SUPABASE_DB_PASSWORD"
