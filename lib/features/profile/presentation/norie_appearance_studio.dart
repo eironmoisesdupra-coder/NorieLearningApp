@@ -1056,6 +1056,15 @@ class _NorieNameplate extends StatelessWidget {
       'master' => BorderRadius.circular(10),
       _ => const BorderRadius.horizontal(right: Radius.circular(10)),
     };
+    final plain = Text(name,
+        style:
+            TextStyle(color: color, fontSize: 23, fontWeight: FontWeight.w900));
+    // The starting plate is the name alone: a bordered box with an icon read
+    // like a text field waiting to be typed in. Earned plates keep a frame.
+    if (!const {'curious', 'scholar', 'specialist', 'master'}.contains(id)) {
+      return Semantics(
+          label: NorieAppearanceCatalog.nameplates[id], child: plain);
+    }
     return Semantics(
       label: NorieAppearanceCatalog.nameplates[id],
       child: Container(
@@ -1070,12 +1079,7 @@ class _NorieNameplate extends StatelessWidget {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(icon, size: 20, color: color),
           const SizedBox(width: 8),
-          Flexible(
-              child: Text(name,
-                  style: TextStyle(
-                      color: color,
-                      fontSize: 23,
-                      fontWeight: FontWeight.w900))),
+          Flexible(child: plain),
         ]),
       ),
     );

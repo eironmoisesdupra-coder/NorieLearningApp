@@ -35,11 +35,6 @@ class _LearnScreenState extends State<LearnScreen> {
   void _push(Widget screen) => Navigator.of(context)
       .push(MaterialPageRoute<void>(builder: (_) => screen));
 
-  void _openScienceHub() {
-    NorieProgression.instance.recordSubjectExplored('Science');
-    _push(const ScienceHubScreen());
-  }
-
   void _openAi() => _push(
       const StudyGeneratorScreen(initialQuestionCount: _defaultQuestionCount));
 
@@ -47,11 +42,6 @@ class _LearnScreenState extends State<LearnScreen> {
     NorieProgression.instance.recordSubjectExplored('3D Anatomy Lab');
     _push(const AnatomyLabPlaceholderScreen());
   }
-
-  List<_HubDoor> get _subjectDoors => [
-        _HubDoor('Science', 'Physics · Chemistry · Biology · Earth & Space',
-            Icons.science_rounded, NorieColors.green, _openScienceHub),
-      ];
 
   List<_HubDoor> get _toolDoors => [
         _HubDoor('3D Anatomy Lab', 'Explore structures · identification quiz',
@@ -101,12 +91,13 @@ class _LearnScreenState extends State<LearnScreen> {
                   id: 'learn.subjects',
                   child: _SectionTitle(
                     key: _subjectsKey,
-                    title: 'Your subject',
-                    subtitle: 'Grade 11 STEM to college. Works offline.',
+                    title: 'Science',
+                    subtitle:
+                        'Pick a field. Grade 11 to college, and lessons work offline.',
                   ),
                 ),
                 const SizedBox(height: 12),
-                _HubGrid(doors: _subjectDoors),
+                const ScienceFieldGrid(compact: true),
                 const SizedBox(height: 22),
                 const _SectionTitle(
                   title: 'Labs & study tools',

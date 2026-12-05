@@ -21,8 +21,9 @@ void main() {
     await tester.pumpWidget(
         MaterialApp(theme: NorieTheme.dark, home: const LearnScreen()));
     await tester.pumpAndSettle();
-    expect(find.text('Physics · Chemistry · Biology · Earth & Space'),
-        findsOneWidget);
+    for (final field in ['Physics', 'Chemistry', 'Biology', 'Earth & Space']) {
+      expect(find.text(field), findsOneWidget, reason: field);
+    }
     for (final hidden in [
       'Mathematics',
       'English',
@@ -42,9 +43,13 @@ void main() {
         MaterialApp(theme: NorieTheme.dark, home: const LearnScreen()));
     await tester.pumpAndSettle();
     expect(find.byType(ChoiceChip), findsNothing);
-    expect(find.text('Your subject'), findsOneWidget);
+    expect(find.text('Your subject'), findsNothing);
     for (final door in [
       'Science',
+      'Physics',
+      'Chemistry',
+      'Biology',
+      'Earth & Space',
       '3D Anatomy Lab',
       'AI Study Material Generator',
       'Saved Study Sets',
@@ -56,14 +61,28 @@ void main() {
     expect(find.text('Seasonal Learning'), findsNothing);
   });
 
-  testWidgets('Science opens four fields with no retired lessons',
+  testWidgets('Learn shows the four fields; one tap opens a field',
       (tester) async {
     await tester.pumpWidget(
         MaterialApp(theme: NorieTheme.dark, home: const LearnScreen()));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Science'));
+    expect(find.byType(ScienceTrackIcon), findsNWidgets(4));
+    expect(find.text('READY'), findsOneWidget, reason: 'only Chemistry');
+    expect(find.text('SOON'), findsNWidgets(3));
+    // Bring the card to the middle, clear of the bottom bar, before tapping.
+    await Scrollable.ensureVisible(tester.element(find.text('Chemistry').first),
+        alignment: .4);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.text('Chemistry'));
     await tester.pumpAndSettle();
-    expect(find.byType(ScienceHubScreen), findsOneWidget);
+    expect(find.byType(ScienceTrackScreen), findsOneWidget);
+  });
+
+  testWidgets('the Science hub still lists four fields with no retired lessons',
+      (tester) async {
+    await tester.pumpWidget(
+        MaterialApp(theme: NorieTheme.dark, home: const ScienceHubScreen()));
+    await tester.pumpAndSettle();
     for (final field in ['Physics', 'Chemistry', 'Biology', 'Earth & Space']) {
       expect(find.text(field), findsOneWidget, reason: field);
     }

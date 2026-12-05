@@ -1,8 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../science/data/chemistry_catalog.dart';
-import '../../science/domain/science_lesson.dart';
-
 import '../../../core/account/norie_account_service.dart';
 import '../../../core/mascot/tutorial/norie_tutorial_models.dart';
 import '../../../core/mascot/tutorial/norie_tutorial_overlay.dart';
@@ -19,6 +16,8 @@ import '../../commerce/presentation/norie_shop_placeholder_screen.dart';
 import '../../commerce/presentation/subscription_placeholder_screen.dart';
 import '../../account/presentation/account_screen.dart';
 import '../../navigation/presentation/norie_drawer.dart';
+import '../../progress/presentation/progress_screen.dart';
+import '../../settings/presentation/norie_settings_screen.dart';
 import '../../../core/product/norie_product_focus.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -72,7 +71,6 @@ class ProfileScreen extends StatelessWidget {
                     final progression = NorieProgression.instance;
                     final account = NorieAccountService.instance;
                     final snapshot = progression.snapshot;
-                    final accuracy = (progression.quizAccuracy * 100).round();
 
                     return Center(
                       child: ConstrainedBox(
@@ -180,141 +178,34 @@ class ProfileScreen extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 10),
-                            const SizedBox(height: 18),
-                            LayoutBuilder(builder: (context, constraints) {
-                              final columns =
-                                  constraints.maxWidth >= 560 ? 4 : 2;
-                              final width =
-                                  (constraints.maxWidth - (columns - 1) * 10) /
-                                      columns;
-                              return Wrap(
-                                  spacing: 10,
-                                  runSpacing: 10,
-                                  children: [
-                                    _StatCard(
-                                      label: 'Total XP',
-                                      value: '${snapshot.totalXp}',
-                                      icon: Icons.star_rounded,
-                                      color: NorieColors.orange,
-                                    ),
-                                    _StatCard(
-                                      label: 'Streak',
-                                      value:
-                                          '${progression.currentStreak} days',
-                                      icon: Icons.local_fire_department_rounded,
-                                      color: NorieColors.magenta,
-                                    ),
-                                    _StatCard(
-                                      label: 'Lessons',
-                                      value: '${progression.completedLessons}',
-                                      icon: Icons.menu_book_rounded,
-                                      color: NorieColors.cyan,
-                                    ),
-                                    _StatCard(
-                                      label: 'Accuracy',
-                                      value: progression.questionsAnswered == 0
-                                          ? '—'
-                                          : '$accuracy%',
-                                      icon: Icons.analytics_rounded,
-                                      color: NorieColors.green,
-                                    ),
-                                  ]
-                                      .map((stat) =>
-                                          SizedBox(width: width, child: stat))
-                                      .toList());
-                            }),
-                            const SizedBox(height: 24),
-                            const Text(
-                              'Learning activity',
-                              style: TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            _ActivityCard(
-                              icon: Icons.track_changes_rounded,
-                              title: 'Focused sessions',
-                              value: '${progression.studySessions}',
-                            ),
-                            const SizedBox(height: 10),
-                            _ActivityCard(
-                              icon: Icons.emoji_events_rounded,
-                              title: 'Challenge sessions',
-                              value: '${progression.challengeSessions}',
+                            const SizedBox(height: 22),
+                            // Profile is you, your account and settings. Every
+                            // number lives on Progress.
+                            _ProfileLink(
+                              icon: Icons.insights_rounded,
+                              color: NorieColors.cyan,
+                              title: 'Your progress',
                               subtitle:
-                                  'Speed best: ${progression.speedBestScore}/10 · Weekly: ${progression.weeklyChallengeDays}/${NorieChallengeRules.weeklyGoalDays}',
+                                  'Level ${snapshot.level} · ${snapshot.totalXp} XP · ${progression.currentStreak}-day streak',
+                              onTap: () => onTabSelected != null
+                                  ? onTabSelected!(3)
+                                  : Navigator.of(context).push(
+                                      MaterialPageRoute<void>(
+                                          builder: (_) =>
+                                              const ProgressScreen())),
                             ),
                             const SizedBox(height: 10),
-                            _ActivityCard(
-                              icon: Icons.psychology_alt_rounded,
-                              title: 'Topic mastery',
-                              value:
-                                  '${progression.masteredTopicCount}/${progression.topicMastery.length}',
+                            _ProfileLink(
+                              icon: Icons.settings_rounded,
+                              color: NorieColors.violet,
+                              title: 'Settings',
                               subtitle:
-                                  '${progression.weakTopics.length} weak topics detected',
+                                  'Sound, accessibility, progress backup and about',
+                              onTap: () => Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                      builder: (_) =>
+                                          const NorieSettingsScreen())),
                             ),
-                            const SizedBox(height: 10),
-                            _ActivityCard(
-                              icon: Icons.explore_rounded,
-                              title: 'Subjects explored',
-                              value: '${progression.exploredSubjects.length}',
-                              subtitle: progression.exploredSubjects.isEmpty
-                                  ? 'Open subjects from Learn to build this list.'
-                                  : progression.exploredSubjects.join(' · '),
-                            ),
-                            const SizedBox(height: 24),
-                            _ScienceTrophyShelf(progression: progression),
-                            const SizedBox(height: 18),
-                            if (NorieAdventureProgress
-                                .instance.trophyIds.isNotEmpty) ...[
-                              const Text('Earlier trophies',
-                                  style: TextStyle(
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.w900)),
-                              const SizedBox(height: 8),
-                              Wrap(spacing: 8, runSpacing: 8, children: [
-                                for (final id in NorieAdventureProgress
-                                    .instance.trophyIds)
-                                  Chip(
-                                      avatar: const Icon(
-                                          Icons.emoji_events_rounded,
-                                          color: NorieColors.orange,
-                                          size: 18),
-                                      label: Text(trophyLabel(id))),
-                              ]),
-                            ],
-                            const SizedBox(height: 24),
-                            Row(
-                              children: [
-                                const Expanded(
-                                  child: Text(
-                                    'Achievements',
-                                    style: TextStyle(
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.w900,
-                                    ),
-                                  ),
-                                ),
-                                Text(
-                                  '${progression.unlockedAchievementCount} / ${progression.achievements.length}',
-                                  style: const TextStyle(
-                                    color: NorieColors.cyan,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            for (final achievement in progression.achievements)
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 9),
-                                child: _AchievementStatus(
-                                  achievement: achievement,
-                                ),
-                              ),
                           ],
                         ),
                       ),
@@ -326,138 +217,6 @@ class ProfileScreen extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _ScienceTrophyShelf extends StatelessWidget {
-  const _ScienceTrophyShelf({required this.progression});
-
-  final NorieProgression progression;
-
-  @override
-  Widget build(BuildContext context) {
-    final units = [
-      for (final course in [
-        ...ChemistryCatalog.grade11,
-        ...ChemistryCatalog.grade12,
-        ...ChemistryCatalog.college,
-      ])
-        for (final unit in course.units)
-          if (unit.available) (course, unit),
-    ];
-    bool earned(ScienceUnit unit) =>
-        unit.lessons.every((l) => progression.isTopicCompleted(l.id));
-    final done = units.where((u) => earned(u.$2)).length;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            const Expanded(
-              child: Text(
-                'Science unit trophies',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
-              ),
-            ),
-            Text(
-              '$done/${units.length}',
-              style: const TextStyle(
-                color: NorieColors.cyan,
-                fontSize: 12,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 5),
-        const Text(
-          'Finish every lesson in a unit to earn its trophy. New units appear here as lessons are added.',
-          style: TextStyle(
-            color: NorieColors.textSecondary,
-            fontSize: 10,
-            height: 1.35,
-          ),
-        ),
-        const SizedBox(height: 12),
-        SizedBox(
-          height: 112,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: units.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 9),
-            itemBuilder: (context, index) {
-              final (course, unit) = units[index];
-              final completed = unit.lessons
-                  .where((l) => progression.isTopicCompleted(l.id))
-                  .length;
-              final got = earned(unit);
-              return Semantics(
-                label: got
-                    ? '${unit.title} trophy earned'
-                    : '${unit.title} trophy, $completed of ${unit.lessons.length} lessons complete',
-                child: ExcludeSemantics(
-                  child: Container(
-                    width: 120,
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: got
-                          ? NorieColors.cyan.withValues(alpha: .10)
-                          : NorieColors.surface,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(
-                        color: got
-                            ? NorieColors.cyan.withValues(alpha: .55)
-                            : NorieColors.border,
-                      ),
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          got
-                              ? Icons.emoji_events_rounded
-                              : Icons.emoji_events_outlined,
-                          color: got
-                              ? NorieColors.orange
-                              : NorieColors.textSecondary,
-                          size: 30,
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          unit.title,
-                          maxLines: 2,
-                          textAlign: TextAlign.center,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        Text(
-                          got
-                              ? 'Complete'
-                              : '${course.title} · $completed/${unit.lessons.length}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: got
-                                ? NorieColors.green
-                                : NorieColors.textSecondary,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-      ],
     );
   }
 }
@@ -594,172 +353,6 @@ class _CommerceTile extends StatelessWidget {
   }
 }
 
-class _StatCard extends StatelessWidget {
-  const _StatCard({
-    required this.label,
-    required this.value,
-    required this.icon,
-    required this.color,
-  });
-
-  final String label;
-  final String value;
-  final IconData icon;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        color: NorieColors.surface,
-        borderRadius: BorderRadius.circular(19),
-        border: Border.all(color: color.withValues(alpha: .35)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, color: color, size: 21),
-          const SizedBox(height: 8),
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 10,
-              color: NorieColors.textSecondary,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ActivityCard extends StatelessWidget {
-  const _ActivityCard({
-    required this.icon,
-    required this.title,
-    required this.value,
-    this.subtitle,
-  });
-
-  final IconData icon;
-  final String title;
-  final String value;
-  final String? subtitle;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: NorieColors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: NorieColors.border),
-      ),
-      child: Row(
-        children: [
-          const SizedBox(width: 2),
-          Icon(icon, color: NorieColors.violet),
-          const SizedBox(width: 13),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(fontWeight: FontWeight.w800),
-                ),
-                if (subtitle != null) ...[
-                  const SizedBox(height: 3),
-                  Text(
-                    subtitle!,
-                    style: const TextStyle(
-                      color: NorieColors.textSecondary,
-                      fontSize: 10,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          Text(
-            value,
-            style: const TextStyle(
-              color: NorieColors.cyan,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AchievementStatus extends StatelessWidget {
-  const _AchievementStatus({required this.achievement});
-
-  final NorieAchievement achievement;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: achievement.unlocked
-            ? NorieColors.green.withValues(alpha: .07)
-            : NorieColors.surface,
-        borderRadius: BorderRadius.circular(17),
-        border: Border.all(
-          color: achievement.unlocked
-              ? NorieColors.green.withValues(alpha: .45)
-              : NorieColors.border,
-        ),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            achievement.unlocked
-                ? Icons.check_circle_rounded
-                : Icons.lock_outline_rounded,
-            color: achievement.unlocked
-                ? NorieColors.green
-                : NorieColors.textSecondary,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  achievement.title,
-                  style: const TextStyle(fontWeight: FontWeight.w900),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  achievement.unlocked ? 'Unlocked' : achievement.progressLabel,
-                  style: const TextStyle(
-                    color: NorieColors.textSecondary,
-                    fontSize: 10,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _AccountSummaryCard extends StatelessWidget {
   const _AccountSummaryCard({required this.account});
 
@@ -866,4 +459,48 @@ class _AccountSummaryCard extends StatelessWidget {
       },
     );
   }
+}
+
+class _ProfileLink extends StatelessWidget {
+  const _ProfileLink({
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => NorieChunkyCard(
+        accent: color,
+        onTap: onTap,
+        semanticLabel: title,
+        radius: 20,
+        padding: const EdgeInsets.all(15),
+        child: Row(children: [
+          NorieSticker(icon: icon, color: color, size: 42, wiggles: 0),
+          const SizedBox(width: 12),
+          Expanded(
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title,
+                  style: const TextStyle(
+                      fontSize: 15, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 2),
+              Text(subtitle,
+                  style: const TextStyle(
+                      color: NorieColors.textSecondary,
+                      fontSize: 12,
+                      height: 1.3)),
+            ]),
+          ),
+          Icon(Icons.chevron_right_rounded, color: color),
+        ]),
+      );
 }
