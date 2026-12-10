@@ -86,6 +86,18 @@ class _AccountScreenState extends State<AccountScreen> {
     }
   }
 
+  Future<void> _deleteAccount() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => const NorieDeleteAccountDialog(),
+    );
+    if (confirmed != true || !mounted) return;
+    final error = await NorieAccountService.instance.deleteAccount();
+    if (!mounted) return;
+    _show(error ??
+        'Your account and cloud data were deleted. Progress saved on this device stays here until you uninstall or clear app data.');
+  }
+
   Future<void> _resendConfirmation() async {
     if (_submitting) return;
 
@@ -235,6 +247,7 @@ class _AccountScreenState extends State<AccountScreen> {
                             onTransferGuest: () => _chooseGuest(true),
                             onUseAccount: () => _chooseGuest(false),
                             onCopyGuestRecovery: _copyGuestRecovery,
+                            onDeleteAccount: _deleteAccount,
                             onSignOut: () async {
                               await account.signOut();
                               if (mounted) {
@@ -606,6 +619,7 @@ class _SignedInAccount extends StatelessWidget {
     required this.onTransferGuest,
     required this.onUseAccount,
     required this.onCopyGuestRecovery,
+    required this.onDeleteAccount,
   });
 
   final NorieAccountService account;
@@ -614,6 +628,7 @@ class _SignedInAccount extends StatelessWidget {
   final VoidCallback onEditName;
   final VoidCallback onSignOut;
   final VoidCallback onTransferGuest, onUseAccount, onCopyGuestRecovery;
+  final VoidCallback onDeleteAccount;
 
   @override
   Widget build(BuildContext context) {
@@ -789,6 +804,16 @@ class _SignedInAccount extends StatelessWidget {
             label: const Text('Copy guest recovery backup')),
         const SizedBox(height: 10),
         const _LocalFirstNote(),
+        const SizedBox(height: 24),
+        TextButton.icon(
+          key: const ValueKey('delete-account'),
+          onPressed: account.status == NorieAccountStatus.working
+              ? null
+              : onDeleteAccount,
+          icon: const Icon(Icons.delete_forever_rounded),
+          label: const Text('Delete my account'),
+          style: TextButton.styleFrom(foregroundColor: NorieColors.magenta),
+        ),
       ],
     );
   }
@@ -947,6 +972,67 @@ class _CloudNotConfigured extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         const _LocalFirstNote(),
+      ],
+    );
+  }
+}
+
+/// Confirmation dialog for permanent account deletion. The learner must type
+/// DELETE so the action cannot happen from a stray tap.
+class NorieDeleteAccountDialog extends StatefulWidget {
+  const NorieDeleteAccountDialog({super.key});
+
+  @override
+  State<NorieDeleteAccountDialog> createState() =>
+      _NorieDeleteAccountDialogState();
+}
+
+class _NorieDeleteAccountDialogState extends State<NorieDeleteAccountDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ready = _controller.text.trim() == 'DELETE';
+    return AlertDialog(
+      title: const Text('Delete your account?'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'This permanently deletes your Norie account, synced progress, '
+            'study sets, uploaded study sources and league records. '
+            'It cannot be undone.',
+          ),
+          const SizedBox(height: 14),
+          const Text('Type DELETE to confirm.'),
+          const SizedBox(height: 8),
+          TextField(
+            key: const ValueKey('delete-account-confirm'),
+            controller: _controller,
+            autofocus: true,
+            textCapitalization: TextCapitalization.characters,
+            onChanged: (_) => setState(() {}),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          key: const ValueKey('delete-account-submit'),
+          onPressed: ready ? () => Navigator.pop(context, true) : null,
+          style: FilledButton.styleFrom(backgroundColor: NorieColors.magenta),
+          child: const Text('Delete forever'),
+        ),
       ],
     );
   }
