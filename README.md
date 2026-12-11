@@ -1,53 +1,61 @@
 # Norie Learning
 
-**Play. Learn. Grow Further.**
+**The science app that carries a Filipino learner from Grade 11 STEM to passing their PRC board exam.**
 
-Norie Learning is a modern, gamified learning platform designed for:
+## Who it's for
 
-- Junior and Senior High School students
-- College learners
-- Professional and self-directed learners
+- Grade 11 and 12 STEM students (DepEd SHS science)
+- College students in science and health sciences programs
+- Board exam reviewees, starting with the Nurse Licensure Exam (NLE)
 
-## Initial learning areas
+## What it does
 
-- Mathematics
-- Science
-  - Chemistry
-  - Biology
-  - Physics
-  - Earth Science
-- English Language Proficiency
+- Short, offline-first science lessons: Biology, Chemistry, Physics, Earth Science
+- Active-recall quizzes with spaced review (FSRS) so you remember what you studied
+- A 3D anatomy atlas for Anatomy & Physiology
+- AI study sets and Q&A grounded in your own notes and readings
+- XP, streaks and mastery tracking, without ads
 
-## Product direction
+Free for students. A paid **Board Pass** per exam season is planned for
+board-track content (first: NLE, from February 2027).
 
-Norie Learning combines professional educational UX with game-like progression:
+## Launch roadmap
 
-- Structured lessons and learning paths
-- Active-recall quizzes and interactive challenges
-- XP, levels, streaks, achievements, and mastery
-- Responsive Android and web experiences
-- Hierarchical subjects and specialized fields
-- Professional learning tracks in later milestones
+| Month | Goal |
+|---|---|
+| Dec 2026 | Clear Play Store gates, closed test with 30 learners |
+| Jan 2027 | Biology and A&P depth: 500 RN-reviewed NLE-style questions, Taglish explanations |
+| Feb 2027 | Board Pass beta. Gate: 10 paying users |
 
-## Planned stack
+Chemistry, Physics, and the MedTech, Pharmacy and Chemistry boards follow on
+the same structure.
 
-- **Figma** — UI/UX and design system
-- **Flutter** — Android and web
-- **Flame** — interactive educational minigames
-- **Supabase** — authentication, data, progress, and realtime features
-- **GitHub** — source control and releases
+## Product focus switch
+
+Store builds show only science for Grade 11, Grade 12 and College. Frozen
+features (leagues, shop, membership, seasonal events, LAN classroom) and the
+Grade 1-10 Math, English, Filipino and Araling Panlipunan content stay in the
+code but are hidden. To see everything during development:
+
+```bash
+flutter run --dart-define=NORIE_SCIENCE_FOCUS=false
+```
+
+See `lib/core/product/norie_product_focus.dart`.
+
+## Stack
+
+- **Flutter**: Android (primary), web, Windows
+- **Supabase**: accounts, cloud sync, storage, edge functions
+- **GitHub Actions**: CI, signed releases, GitHub Pages site
 
 ## Development workflow
 
-`main` is the stable branch. Active implementation should be developed in feature branches and reviewed before merging.
+`develop` is the integration branch. Work in feature branches and open pull
+requests into `develop`.
 
-## Current milestone
-
-Build the first complete learning loop:
-
-**Home → Subject → Lesson → Quiz → Challenge → Results → XP**
-
-Status: foundation phase.
+Android identity is fixed: `ph.norielearning.app`. Never change
+`applicationId` after the first Play Store upload.
 
 ## In-app guide
 
