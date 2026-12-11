@@ -6,6 +6,8 @@ import { AtlasState, isSelectionGesture, validPayload } from './state.mjs';
 import { FrameScheduler } from './render_scheduler.mjs';
 import { qualityPixelRatio } from './render_quality.mjs';
 import { RenderMetrics } from './render_metrics.mjs';
+import { loadModelBytes } from './model_cache.mjs';
+const QUIZ_CONTEXT = new THREE.Color('#2f3d5c');
 
 export class AtlasScene {
   constructor(canvas, catalog, emit) {
@@ -58,6 +60,7 @@ export class AtlasScene {
       this.scene.add(light);
     }
     this.loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    this.fetchModel = loadModelBytes;
     this.raycaster = new THREE.Raycaster();
     this.pointerCount = 0;
     this.onDown = event => {
@@ -138,6 +141,10 @@ export class AtlasScene {
     }
     const generation = this.state.configure(reference, systems);
     this.quiz = quiz === true;
+    // Quiz items show the target's whole system for context: the target keeps
+    // its anatomical colour with a warm glow, everything else is dimmed.
+    this.quizTarget = null;
+    this.clearQuizMarker();
     this.alpha = 1;
     const wanted = new Set(this.state.eligible().map(s => s.asset));
     for (const [id, value] of this.loaded) {
@@ -145,7 +152,17 @@ export class AtlasScene {
     }
     this.updateVisibility();
     if (!wanted.size) { this.emit('error', { requestId, message: 'This reference has no modeled structures for the selected systems.' }); return; }
-    this.emit('loading', { requestId, completed: 0, total: wanted.size });
+    const pending = [...wanted].filter(id => !this.loaded.has(id)).map(id => this.assets.get(id));
+    const totalBytes = pending.reduce((sum, a) => sum + (a?.bytes ?? 0), 0);
+    let doneBytes = 0, lastEmit = 0, downloading = false, saving = false;
+    const progress = (completed, current = 0, force = false) => {
+      const now = performance.now();
+      if (!force && now - lastEmit < 120) return;
+      lastEmit = now;
+      this.emit('loading', { requestId, completed, total: wanted.size,
+        loadedBytes: Math.min(totalBytes, doneBytes + current), totalBytes, downloading, saving });
+    };
+    progress(0, 0, true);
     let completed = 0;
     for (const id of wanted) {
       if (this.disposed || !this.state.accepts(generation)) return;
@@ -153,7 +170,13 @@ export class AtlasScene {
         const asset = this.assets.get(id);
         if (!asset || !/^[\w-]+\.glb$/.test(asset.file)) throw Error('Invalid local anatomy asset');
         let gltf;
-        try { gltf = await this.loader.loadAsync(new URL(asset.file, location.href).href); }
+        try {
+          const { buffer } = await this.fetchModel(asset, { onProgress: received => progress(completed, received),
+            onDownload: cacheable => { downloading = true; saving = cacheable; progress(completed, 0, true); } });
+          if (this.disposed || !this.state.accepts(generation)) return;
+          gltf = await this.loader.parseAsync(buffer, new URL('.', location.href).href);
+          doneBytes += asset.bytes ?? 0;
+        }
         catch (error) { if (!this.state.accepts(generation) || this.disposed) return; throw error; }
         if (this.disposed || !this.state.accepts(generation)) { this.release(gltf.scene); return; }
         const originalMaterials = new Set();
@@ -174,12 +197,12 @@ export class AtlasScene {
         this.scene.add(gltf.scene);
         this.scheduler?.invalidate();
       }
-      this.emit('loading', { requestId, completed: ++completed, total: wanted.size });
+      progress(++completed, 0, true);
     }
     if (this.disposed || !this.state.accepts(generation)) return;
     this.updateVisibility();
     if (target && this.state.select(target)) {
-      if (this.quiz) this.state.isolate(target);
+      if (this.quiz) this.quizTarget = target;
       this.updateVisibility(); this.focus(target);
     }
     else if (this.state.selected) this.focus(this.state.selected);
@@ -204,7 +227,16 @@ export class AtlasScene {
       const color = selected ? '#42e8e0' : compared === 0 ? '#70c8ff' : compared === 1 ? '#ffc477' : null;
       mesh.material.color.copy(color ? new THREE.Color(color) : mesh.userData.baseColor);
       mesh.material.emissive.set(color ? '#104d53' : '#000000');
-      const alpha = this.state.effectiveOpacity(id, this.alpha);
+      let alpha = this.state.effectiveOpacity(id, this.alpha);
+      if (this.quiz && this.quizTarget) {
+        const isTarget = id === this.quizTarget;
+        if (!isTarget) {
+          mesh.material.color.lerp(QUIZ_CONTEXT, .6);
+          alpha = Math.min(alpha, .24);
+        }
+        mesh.material.emissive.set(isTarget ? '#ff8a00' : '#000000');
+        mesh.renderOrder = isTarget ? 2 : 0;
+      }
       mesh.material.transparent = alpha < 1;
       mesh.material.opacity = alpha;
       mesh.material.depthWrite = alpha >= 1;
@@ -242,7 +274,60 @@ export class AtlasScene {
     this.controls.update();
     this.scheduler?.invalidate();
   }
-  focus(id) { this.frame(id); }
+  focus(id) {
+    if (this.quiz && id && id === this.quizTarget) return this.frameInContext(id);
+    this.frame(id);
+  }
+  // Frames the quiz target with enough of its system around it to give context,
+  // so tiny parts are not shown floating alone.
+  frameInContext(id) {
+    if (this.disposed) return;
+    const target = this.box(id), all = this.box();
+    if (target.isEmpty() || all.isEmpty()) return this.frame(id);
+    const center = target.getCenter(new THREE.Vector3());
+    const size = target.getSize(new THREE.Vector3());
+    const whole = all.getSize(new THREE.Vector3());
+    const span = Math.max(size.x, size.y, size.z, Math.max(whole.x, whole.y, whole.z) * .14) * 1.6;
+    const half = new THREE.Vector3(span, span, span).multiplyScalar(.5);
+    const view = new THREE.Box3(center.clone().sub(half), center.clone().add(half));
+    const distance = span / (2 * Math.tan(THREE.MathUtils.degToRad(20))) * 1.25;
+    const offset = this.camera.position.clone().sub(this.controls.target).normalize();
+    this.controls.target.copy(center);
+    this.camera.position.copy(center).addScaledVector(offset, Math.max(distance, .02));
+    this.controls.update();
+    this.placeQuizMarker(center, span);
+    this.scheduler?.invalidate();
+    return view;
+  }
+  // A bright ring drawn on top of everything so even tiny targets are easy to find.
+  placeQuizMarker(center, span) {
+    if (!this.quizMarker) {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 128;
+      const g = canvas.getContext('2d');
+      g.strokeStyle = '#ffb020'; g.lineWidth = 10;
+      g.beginPath(); g.arc(64, 64, 52, 0, Math.PI * 2); g.stroke();
+      g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3;
+      g.beginPath(); g.arc(64, 64, 40, 0, Math.PI * 2); g.stroke();
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      const material = new THREE.SpriteMaterial({ map: texture, depthTest: false, depthWrite: false, transparent: true });
+      this.quizMarker = new THREE.Sprite(material);
+      this.quizMarker.renderOrder = 10;
+      this.scene.add(this.quizMarker);
+    }
+    this.quizMarker.position.copy(center);
+    const size = span * .22;
+    this.quizMarker.scale.set(size, size, 1);
+    this.quizMarker.visible = true;
+  }
+  clearQuizMarker() {
+    if (!this.quizMarker) return;
+    this.scene.remove(this.quizMarker);
+    this.quizMarker.material.map?.dispose();
+    this.quizMarker.material.dispose();
+    this.quizMarker = null;
+  }
   command(type, payload = {}) {
     if (this.disposed || !validPayload(type, payload)) return false;
     if (type === 'configure') return this.configure(payload);
@@ -290,6 +375,7 @@ export class AtlasScene {
   }
   dispose() {
     if (this.disposed) return;
+    this.clearQuizMarker();
     this.disposed = true;
     this.state.generation++;
     this.scheduler?.dispose();

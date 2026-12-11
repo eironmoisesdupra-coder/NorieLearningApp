@@ -50,11 +50,9 @@ void main() {
     await tester.tap(find.text('Open atlas quiz'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.byKey(const ValueKey('atlas-quiz-hint')), findsNothing);
-    await tester.tap(find.byTooltip('Need a hint?'));
-    await tester.pump();
-    expect(find.byKey(const ValueKey('atlas-quiz-hint')), findsOneWidget);
-    expect(find.textContaining('overall proportions'), findsOneWidget);
+    // Every item carries Norie's clue: a system definition and a fun fact.
+    expect(find.byKey(const ValueKey('atlas-quiz-clue')), findsOneWidget);
+    expect(find.textContaining('Fun fact'), findsOneWidget);
     for (var i = 0; i < 4; i++) {
       final viewer = tester
           .widget<AnatomyAtlasModelView>(find.byType(AnatomyAtlasModelView));

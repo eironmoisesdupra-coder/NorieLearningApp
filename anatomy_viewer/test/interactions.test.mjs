@@ -145,8 +145,9 @@ test('stale async assets are released and never attached after a newer configure
   for (const dispose of [false, true]) {
     const atlas = scene();
     atlas.assets.set('bones', { file: 'bones.glb' });
-    let finish;
-    atlas.loader = { loadAsync: () => new Promise(resolve => { finish = resolve; }) };
+    let finish = null;
+    atlas.fetchModel = async () => ({ buffer: new ArrayBuffer(0), cached: false });
+    atlas.loader = { parseAsync: () => new Promise(resolve => { finish = resolve; }) };
     const previousLocation = globalThis.location;
     globalThis.location = { href: 'http://localhost/atlas-viewer.html' };
     try {
@@ -156,6 +157,7 @@ test('stale async assets are released and never attached after a newer configure
       root.add(mesh);
       let geometriesReleased = 0;
       mesh.geometry.addEventListener('dispose', () => geometriesReleased++);
+      while (!finish) await new Promise(resolve => setTimeout(resolve, 0));
       if (dispose) { atlas.disposed = true; atlas.state.generation++; }
       else atlas.state.configure('female', ['reproductive']);
       finish({ scene: root });

@@ -1,5 +1,21 @@
 const CACHE_NAME = 'norie-offline-__NORIE_BUILD_SHA__';
 const BUILD_SHA = '__NORIE_BUILD_SHA__';
+// Anatomy models live in their own cache, keyed by checksum, shared with the
+// atlas viewer (anatomy_viewer/src/model_cache.mjs). App updates then only
+// download models that actually changed instead of every model again.
+const MODEL_CACHE = 'norie-anatomy-models-v1';
+const MODEL_PATH = /\/assets\/assets\/anatomy\/[\w-]+\.glb$/;
+
+function modelKey(asset) {
+  return new URL('./assets/assets/anatomy/' + asset.file + '?v=' + asset.sha256.slice(0, 16), self.registration.scope).href;
+}
+
+async function currentModelKeys(cache) {
+  const response = await cache.match('./assets/assets/anatomy/atlas-catalog.json');
+  if (!response) return null;
+  const catalog = await response.json();
+  return new Set(catalog.assets.map(modelKey));
+}
 
 async function appWindows() {
   const windows = await self.clients.matchAll({type: 'window', includeUncontrolled: true});
@@ -65,18 +81,24 @@ async function cacheRequired(cache) {
   }
   const catalog = await (await cache.match('./assets/assets/anatomy/atlas-catalog.json')).json();
   if (catalog.schemaVersion !== 1 || !Array.isArray(catalog.assets)) throw new Error('Invalid offline atlas catalog');
+  const models = await caches.open(MODEL_CACHE);
   for (const asset of catalog.assets) {
-    if (!/^[\w-]+\.glb$/.test(asset.file)) throw new Error('Invalid offline atlas filename');
-    const path = './assets/assets/anatomy/' + asset.file;
-    const response = await fetch(path, { cache: 'reload' });
-    if (!response.ok) throw new Error('Offline prerequisite failed: ' + path);
-    await cache.put(path, response);
+    if (!/^[\w-]+\.glb$/.test(asset.file) || !/^[0-9a-f]{64}$/.test(asset.sha256 ?? '')) {
+      throw new Error('Invalid offline atlas filename');
+    }
+    const key = modelKey(asset);
+    if (await models.match(key)) continue;
+    const response = await fetch(key, { cache: 'reload' });
+    if (!response.ok) throw new Error('Offline prerequisite failed: ./assets/assets/anatomy/' + asset.file);
+    await models.put(key, response);
   }
 }
 
 async function cacheOptional(cache) {
   await Promise.all(
     OPTIONAL_ASSETS.map(async (path) => {
+      // Atlas models are already in MODEL_CACHE; a second copy would double the download.
+      if (MODEL_PATH.test(path)) return;
       try {
         if (await cache.match(path)) return;
         const response = await fetch(path, { cache: 'reload' });
@@ -107,6 +129,13 @@ async function deleteOldCaches() {
       .filter((name) => name.startsWith('norie-offline-') && name !== CACHE_NAME)
       .map((name) => caches.delete(name)),
   );
+  // Drop models the current build no longer uses.
+  const keep = await currentModelKeys(await caches.open(CACHE_NAME));
+  if (!keep) return;
+  const models = await caches.open(MODEL_CACHE);
+  for (const request of await models.keys()) {
+    if (!keep.has(request.url)) await models.delete(request);
+  }
 }
 
 self.addEventListener('message', (event) => {
@@ -152,6 +181,19 @@ self.addEventListener('fetch', (event) => {
   // Cloud accounts and AI responses are private and must never be stored in
   // the public app-shell cache. Their local storage is owned by the app.
   if (new URL(request.url).origin !== self.location.origin) return;
+
+  const url = new URL(request.url);
+  if (MODEL_PATH.test(url.pathname) && url.searchParams.has('v')) {
+    event.respondWith((async () => {
+      const models = await caches.open(MODEL_CACHE);
+      const cached = await models.match(url.href);
+      if (cached) return cached;
+      const response = await fetch(request);
+      if (response.ok) await models.put(url.href, response.clone());
+      return response;
+    })());
+    return;
+  }
 
   event.respondWith(
     (async () => {

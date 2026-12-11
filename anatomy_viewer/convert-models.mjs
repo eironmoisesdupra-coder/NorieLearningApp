@@ -3,11 +3,12 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { Document, NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { copyToDocument, getBounds, dedup, prune, unpartition, weld, meshopt, simplify } from '@gltf-transform/functions';
+import { copyToDocument, getBounds, dedup, prune, unpartition, meshopt } from '@gltf-transform/functions';
 import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer';
 import draco3d from 'draco3d';
 import { VTKLoader } from 'three/addons/loaders/VTKLoader.js';
 import { selectGlands, isEndocrineOrgan } from './source-selection.mjs';
+import { lighten } from './lighten.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const output = path.join(root, 'assets/anatomy');
@@ -31,23 +32,25 @@ const catalog = {
   assets: [], structures: JSON.parse(await fs.readFile(path.join(raw, 'body-catalog.json'), 'utf8')),
 };
 
-async function writeAsset(id, doc, reduce = false) {
+async function writeAsset(id, doc) {
   const entries = catalog.structures.filter(s => s.asset === id);
   const byName = new Map(entries.flatMap(s => s.meshes.map(name => [name, s.id])));
   for (const node of doc.getRoot().listNodes()) {
     if (byName.has(node.getName())) node.setExtras({ atlasStructure: byName.get(node.getName()) });
   }
-  await doc.transform(dedup(), weld());
-  if (reduce) await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio: .5, error: .0005 }));
+  await doc.transform(dedup());
+  const { before, after } = await lighten(doc, MeshoptSimplifier);
   await doc.transform(prune(), unpartition(), meshopt({ encoder: MeshoptEncoder, level: 'high' }));
   const present = new Set(doc.getRoot().listNodes().filter(n => n.getMesh()?.listPrimitives().length)
     .map(n => n.getExtras().atlasStructure));
+  const lost = catalog.structures.filter(s => s.asset === id && !present.has(s.id));
+  if (lost.length) console.warn(id, `dropped ${lost.length} empty structures`);
   catalog.structures = catalog.structures.filter(s => s.asset !== id || present.has(s.id));
   const bytes = await io.writeBinary(doc);
   await fs.writeFile(path.join(output, `${id}.glb`), bytes);
   catalog.assets.push({ id, file: `${id}.glb`, bytes: bytes.byteLength,
     sha256: crypto.createHash('sha256').update(bytes).digest('hex') });
-  console.log(id, `${(bytes.byteLength / 1e6).toFixed(2)} MB`);
+  console.log(id, `${(bytes.byteLength / 1e6).toFixed(2)} MB`, `${Math.round(before)} -> ${Math.round(after)} triangles`);
 }
 
 for (const file of (await fs.readdir(raw)).filter(x => x.endsWith('.glb')).sort()) {
@@ -106,7 +109,7 @@ for (const [system, nodes] of groups) {
       systems, reference: 'female', asset: `female-${system}`, meshes: [name],
       bounds: [bounds.min, bounds.max], source: 'hra-female' });
   }
-  await writeAsset(`female-${system}`, doc, true);
+  await writeAsset(`female-${system}`, doc);
 }
 const lymphSource = await io.read(path.join(root, 'build/anatomy-research/z-lymphatic.glb'));
 const lymph = new Document();

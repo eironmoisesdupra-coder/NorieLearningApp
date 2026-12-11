@@ -106,9 +106,9 @@ try {
     let released = 0;
     const oldGeometries = new Set(atlas.meshes().map(mesh => mesh.geometry));
     oldGeometries.forEach(geometry => geometry.addEventListener('dispose', () => released++));
-    const original = atlas.loader.loadAsync.bind(atlas.loader);
+    const original = atlas.fetchModel;
     let fail = true;
-    atlas.loader.loadAsync = url => { if (fail) { fail = false; return Promise.reject(Error('fixture load failure')); } return original(url); };
+    atlas.fetchModel = (asset, options) => { if (fail) { fail = false; return Promise.reject(Error('fixture load failure')); } return original(asset, options); };
     let failed = false;
     try { await atlas.configure({ reference: 'female', systems: ['reproductive'], requestId: 7 }); } catch { failed = true; }
     await atlas.configure({ reference: 'female', systems: ['reproductive'], requestId: 8 });

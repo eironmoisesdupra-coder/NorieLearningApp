@@ -10,7 +10,7 @@ import 'anatomy_atlas_flexible_quiz_test.dart' as fixtures;
 void main() {
   for (final balance in [0, 4, 5, 10]) {
     testWidgets(
-        'unapproved hints never debit $balance credits or alter quiz readiness',
+        'guest hint reveals the answer free, never debits $balance credits and scores no point',
         (tester) async {
       SharedPreferences.setMockInitialValues({'norie.credits': balance});
       await tester.runAsync(NorieProgression.instance.load);
@@ -40,24 +40,28 @@ void main() {
             .structures
             .singleWhere((s) => s.id == viewer.target);
         expect(viewer.systems, target.systems);
-        expect(find.text(target.name), findsOneWidget);
-        for (var tap = 0; tap < 2; tap++) {
-          await tester.tap(find.byTooltip(
-              find.byTooltip('Need a hint?').evaluate().isNotEmpty
-                  ? 'Need a hint?'
-                  : 'Hide hint'));
-          await tester.pump();
-        }
-        if (find.byKey(const ValueKey('atlas-quiz-hint')).evaluate().isEmpty) {
-          await tester.tap(find.byTooltip('Need a hint?'));
-          await tester.pump();
-        }
-        expect(find.byKey(const ValueKey('atlas-quiz-hint')), findsOneWidget);
-        expect(find.textContaining('overall proportions'), findsOneWidget);
-        expect(progress.credits, before['credits']);
-        expect(progress.totalXp, before['total_xp']);
+        expect(find.byKey(const ValueKey('atlas-quiz-clue')), findsOneWidget);
+        expect(find.textContaining('Fun fact'), findsOneWidget);
+        final hint = find.byKey(const ValueKey('atlas-quiz-hint-button'));
+        // Before the model is ready, Hint does nothing.
+        await tester.ensureVisible(hint);
+        await tester.tap(hint);
+        await tester.pump();
         expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
             isNull);
+        viewer.onLoaded!(true);
+        await tester.pump();
+        await tester.ensureVisible(hint);
+        await tester.tap(hint);
+        await tester.pump();
+        expect(progress.credits, before['credits']);
+        expect(progress.totalXp, before['total_xp']);
+        await tester.ensureVisible(find.text('Check answer'));
+        await tester.tap(find.text('Check answer'));
+        await tester.pump();
+        expect(find.text('Revealed: ${target.name}'), findsOneWidget);
+        expect(find.textContaining('Correct:'), findsNothing);
+        expect(find.byIcon(Icons.star_rounded), findsOneWidget);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
       }
