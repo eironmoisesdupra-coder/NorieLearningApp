@@ -9,6 +9,7 @@ import '../../../core/widgets/norie_logo_mark.dart';
 import '../../account/presentation/account_screen.dart';
 import '../../account/presentation/learning_entry.dart';
 import '../../navigation/presentation/main_shell.dart';
+import '../../../core/product/norie_product_focus.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -230,7 +231,36 @@ class LearnerTypeScreen extends StatefulWidget {
 class _LearnerTypeScreenState extends State<LearnerTypeScreen> {
   String? _selected;
 
-  static const _types = [
+  static const _types = NorieProductFocus.scienceOnly ? _focusTypes : _allTypes;
+
+  static const _focusTypes = [
+    (
+      'Grade 11 STEM',
+      'Biology, Chemistry, Physics and Earth Science for SHS.',
+      Icons.backpack_rounded,
+      NorieColors.cyan,
+    ),
+    (
+      'Grade 12 STEM',
+      'Go deeper and prepare for college entrance exams.',
+      Icons.science_rounded,
+      NorieColors.green,
+    ),
+    (
+      'College science',
+      'Strengthen your science and health sciences courses.',
+      Icons.school_rounded,
+      NorieColors.primary,
+    ),
+    (
+      'Board exam reviewee',
+      'Reviewing for the Nurse Licensure Exam or another PRC board.',
+      Icons.workspace_premium_rounded,
+      NorieColors.violet,
+    ),
+  ];
+
+  static const _allTypes = [
     (
       'Junior / Senior High',
       'Build strong foundations and prepare for school exams.',
@@ -364,14 +394,16 @@ class _SubjectInterestScreenState extends State<SubjectInterestScreen> {
             style: _supportStyle,
           ),
           const SizedBox(height: 24),
-          _SubjectChoice(
-            label: 'Mathematics',
-            icon: Icons.calculate_rounded,
-            color: NorieColors.primary,
-            selected: _selected.contains('Mathematics'),
-            onTap: () => _toggle('Mathematics'),
-          ),
-          const SizedBox(height: 12),
+          if (NorieProductFocus.showsSubject('Mathematics')) ...[
+            _SubjectChoice(
+              label: 'Mathematics',
+              icon: Icons.calculate_rounded,
+              color: NorieColors.primary,
+              selected: _selected.contains('Mathematics'),
+              onTap: () => _toggle('Mathematics'),
+            ),
+            const SizedBox(height: 12),
+          ],
           _SubjectChoice(
             label: 'Science',
             icon: Icons.science_rounded,
@@ -417,14 +449,16 @@ class _SubjectInterestScreenState extends State<SubjectInterestScreen> {
             ),
             secondChild: const SizedBox.shrink(),
           ),
-          const SizedBox(height: 12),
-          _SubjectChoice(
-            label: 'English',
-            icon: Icons.menu_book_rounded,
-            color: NorieColors.orange,
-            selected: _selected.contains('English'),
-            onTap: () => _toggle('English'),
-          ),
+          if (NorieProductFocus.showsSubject('English')) ...[
+            const SizedBox(height: 12),
+            _SubjectChoice(
+              label: 'English',
+              icon: Icons.menu_book_rounded,
+              color: NorieColors.orange,
+              selected: _selected.contains('English'),
+              onTap: () => _toggle('English'),
+            ),
+          ],
           const Spacer(),
           _PrimaryButton(
             label: 'Continue',

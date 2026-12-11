@@ -17,6 +17,7 @@ import '../../classroom/presentation/norie_classroom_hub_screen.dart';
 import '../../seasonal/presentation/norie_seasonal_hub_screen.dart';
 import 'anatomy_lab_placeholder_screen.dart';
 import 'learn_continue_card.dart';
+import '../../../core/product/norie_product_focus.dart';
 
 class LearnScreen extends StatefulWidget {
   const LearnScreen({
@@ -50,7 +51,7 @@ class _LearnScreenState extends State<LearnScreen> {
     'Subjects',
     'Activities',
     'Study Tools',
-    'Classroom',
+    if (NorieProductFocus.showsClassroom) 'Classroom',
   ];
 
   void _openAi() => Navigator.of(context).push(MaterialPageRoute<void>(
@@ -65,50 +66,58 @@ class _LearnScreenState extends State<LearnScreen> {
             )
           ],
         'Subjects' => [
-            Card(
-              clipBehavior: Clip.antiAlias,
-              child: ListTile(
-                contentPadding: const EdgeInsets.all(16),
-                leading: const Icon(Icons.map_rounded,
-                    color: NorieColors.cyan, size: 32),
-                title: const Text('Subject World Map',
-                    style: TextStyle(fontWeight: FontWeight.w900)),
-                subtitle: const Text(
-                    'Explore five islands · Choose a grade · Track real progress'),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const NorieSubjectWorldMap(),
+            if (NorieProductFocus.showsSubjectWorldMap) ...[
+              Card(
+                clipBehavior: Clip.antiAlias,
+                child: ListTile(
+                  contentPadding: const EdgeInsets.all(16),
+                  leading: const Icon(Icons.map_rounded,
+                      color: NorieColors.cyan, size: 32),
+                  title: const Text('Subject World Map',
+                      style: TextStyle(fontWeight: FontWeight.w900)),
+                  subtitle: const Text(
+                      'Explore five islands · Choose a grade · Track real progress'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const NorieSubjectWorldMap(),
+                    ),
                   ),
                 ),
               ),
-            ),
+            ],
             const SizedBox(height: 16),
-            const Text('Explore Subjects',
+            const Text(NorieProductFocus.scienceOnly ? 'Science' : 'Explore Subjects',
                 style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900)),
             const SizedBox(height: 6),
-            const Text(
-                'Choose a subject and grade. Lessons work offline; Filipino and Araling Panlipunan offer Grade 1 pilot lessons.'),
+            const Text(NorieProductFocus.scienceOnly
+                ? 'Biology, Chemistry, Physics and Earth Science for Grade 11 STEM to college. Lessons work offline.'
+                : 'Choose a subject and grade. Lessons work offline; Filipino and Araling Panlipunan offer Grade 1 pilot lessons.'),
             const SizedBox(height: 16),
-            _SubjectTile(
-              title: 'Mathematics',
-              subtitle: 'Grades 1 to College | Authored lessons',
-              icon: Icons.calculate_rounded,
-              color: NorieColors.primary,
-              badge: 'LIVE',
-              onTap: () {
-                NorieProgression.instance.recordSubjectExplored('Mathematics');
-                Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => const NorieGradeSelectScreen(
-                        subject: 'Mathematics',
-                        icon: Icons.calculate_rounded,
-                        accent: NorieColors.primary)));
-              },
-            ),
-            const SizedBox(height: 12),
+            if (NorieProductFocus.showsSubject('Mathematics')) ...[
+              _SubjectTile(
+                title: 'Mathematics',
+                subtitle: 'Grades 1 to College | Authored lessons',
+                icon: Icons.calculate_rounded,
+                color: NorieColors.primary,
+                badge: 'LIVE',
+                onTap: () {
+                  NorieProgression.instance
+                      .recordSubjectExplored('Mathematics');
+                  Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (_) => const NorieGradeSelectScreen(
+                          subject: 'Mathematics',
+                          icon: Icons.calculate_rounded,
+                          accent: NorieColors.primary)));
+                },
+              ),
+              const SizedBox(height: 12),
+            ],
             _SubjectTile(
               title: 'Science',
-              subtitle: 'Chemistry | Biology | Physics | Earth Science',
+              subtitle: NorieProductFocus.scienceOnly
+                  ? 'Grade 11 · Grade 12 · College'
+                  : 'Chemistry | Biology | Physics | Earth Science',
               icon: Icons.science_rounded,
               color: NorieColors.green,
               badge: 'LIVE',
@@ -122,59 +131,65 @@ class _LearnScreenState extends State<LearnScreen> {
               },
             ),
             const SizedBox(height: 12),
-            _SubjectTile(
-              title: 'English',
-              subtitle: 'Grades 1 to College | Authored lessons',
-              icon: Icons.menu_book_rounded,
-              color: NorieColors.orange,
-              badge: 'LIVE',
-              onTap: () {
-                NorieProgression.instance.recordSubjectExplored('English');
-                Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => const NorieGradeSelectScreen(
-                        subject: 'English',
-                        icon: Icons.menu_book_rounded,
-                        accent: NorieColors.orange)));
-              },
-            ),
-            const SizedBox(height: 12),
-            _SubjectTile(
-              title: 'Filipino',
-              subtitle: 'Grade 1: Wika, Pagbasa, Pakikipag-usap',
-              icon: Icons.translate_rounded,
-              color: NorieColors.violet,
-              badge: 'PILOT',
-              onTap: () {
-                NorieProgression.instance.recordSubjectExplored('Filipino');
-                Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => const NorieGradeSelectScreen(
-                        subject: 'Filipino',
-                        icon: Icons.translate_rounded,
-                        accent: NorieColors.violet)));
-              },
-            ),
-            const SizedBox(height: 12),
-            _SubjectTile(
-              title: 'Araling Panlipunan',
-              subtitle: 'Grade 1: Sarili, Pamilya, Pamayanan, Mapa',
-              icon: Icons.public_rounded,
-              color: NorieColors.cyan,
-              badge: 'PILOT',
-              onTap: () {
-                NorieProgression.instance
-                    .recordSubjectExplored('Araling Panlipunan');
-                Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => const NorieGradeSelectScreen(
-                        subject: 'Araling Panlipunan',
-                        icon: Icons.public_rounded,
-                        accent: NorieColors.cyan)));
-              },
-            ),
-            const SizedBox(height: 12),
-          ],
-          'Activities' => [
+            if (NorieProductFocus.showsSubject('English')) ...[
               _SubjectTile(
-                title: '3D Anatomy Lab',
+                title: 'English',
+                subtitle: 'Grades 1 to College | Authored lessons',
+                icon: Icons.menu_book_rounded,
+                color: NorieColors.orange,
+                badge: 'LIVE',
+                onTap: () {
+                  NorieProgression.instance.recordSubjectExplored('English');
+                  Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (_) => const NorieGradeSelectScreen(
+                          subject: 'English',
+                          icon: Icons.menu_book_rounded,
+                          accent: NorieColors.orange)));
+                },
+              ),
+              const SizedBox(height: 12),
+            ],
+            if (NorieProductFocus.showsSubject('Filipino')) ...[
+              _SubjectTile(
+                title: 'Filipino',
+                subtitle: 'Grade 1: Wika, Pagbasa, Pakikipag-usap',
+                icon: Icons.translate_rounded,
+                color: NorieColors.violet,
+                badge: 'PILOT',
+                onTap: () {
+                  NorieProgression.instance.recordSubjectExplored('Filipino');
+                  Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (_) => const NorieGradeSelectScreen(
+                          subject: 'Filipino',
+                          icon: Icons.translate_rounded,
+                          accent: NorieColors.violet)));
+                },
+              ),
+              const SizedBox(height: 12),
+            ],
+            if (NorieProductFocus.showsSubject('Araling Panlipunan')) ...[
+              _SubjectTile(
+                title: 'Araling Panlipunan',
+                subtitle: 'Grade 1: Sarili, Pamilya, Pamayanan, Mapa',
+                icon: Icons.public_rounded,
+                color: NorieColors.cyan,
+                badge: 'PILOT',
+                onTap: () {
+                  NorieProgression.instance
+                      .recordSubjectExplored('Araling Panlipunan');
+                  Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (_) => const NorieGradeSelectScreen(
+                          subject: 'Araling Panlipunan',
+                          icon: Icons.public_rounded,
+                          accent: NorieColors.cyan)));
+                },
+              ),
+              const SizedBox(height: 12),
+            ],
+          ],
+        'Activities' => [
+            _SubjectTile(
+              title: '3D Anatomy Lab',
               subtitle: 'Layered human anatomy · 3D viewer · Identification',
               icon: Icons.accessibility_new_rounded,
               color: NorieColors.cyan,
@@ -190,16 +205,17 @@ class _LearnScreenState extends State<LearnScreen> {
               },
             ),
             const SizedBox(height: 12),
-            _SubjectTile(
-              title: 'Seasonal Learning',
-              subtitle: 'Optional missions and lasting keepsakes',
-              icon: Icons.celebration_outlined,
-              color: NorieColors.violet,
-              badge: 'DISCOVER',
-              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                builder: (_) => const NorieSeasonalHubScreen(),
-              )),
-            ),
+            if (NorieProductFocus.showsSeasonal)
+              _SubjectTile(
+                title: 'Seasonal Learning',
+                subtitle: 'Optional missions and lasting keepsakes',
+                icon: Icons.celebration_outlined,
+                color: NorieColors.violet,
+                badge: 'DISCOVER',
+                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => const NorieSeasonalHubScreen(),
+                )),
+              ),
           ],
         'Classroom' => [
             _SubjectTile(

@@ -23,6 +23,7 @@ import '../../progress/presentation/progress_screen.dart';
 import '../../progress/presentation/weak_topics_screen.dart';
 import '../../content/presentation/norie_review_quest_screen.dart';
 import '../../leaderboards/presentation/norie_leaderboards_screen.dart';
+import '../../../core/product/norie_product_focus.dart';
 
 enum NorieDrawerSection { home, learn, challenge, progress, profile }
 
@@ -113,12 +114,13 @@ class NorieDrawer extends StatelessWidget {
                         color: NorieColors.green,
                         onTap: () =>
                             _open(context, const NorieReviewQuestsHub())),
-                    _MenuItem(
-                        icon: Icons.leaderboard_rounded,
-                        label: 'Leaderboards',
-                        color: NorieColors.orange,
-                        onTap: () =>
-                            _open(context, const NorieLeaderboardsScreen())),
+                    if (NorieProductFocus.showsLeagues)
+                      _MenuItem(
+                          icon: Icons.leaderboard_rounded,
+                          label: 'Leaderboards',
+                          color: NorieColors.orange,
+                          onTap: () =>
+                              _open(context, const NorieLeaderboardsScreen())),
                     _MenuItem(
                       icon: Icons.bar_chart_rounded,
                       label: 'XP & Levels',
@@ -219,25 +221,27 @@ class NorieDrawer extends StatelessWidget {
                         const ProfileScreen(),
                       ),
                     ),
-                    _MenuItem(
-                      icon: Icons.workspace_premium_rounded,
-                      label: 'Membership',
-                      color: NorieColors.violet,
-                      trailing: const _SampleBadge(),
-                      onTap: () => _open(
-                        context,
-                        const SubscriptionPlaceholderScreen(),
+                    if (NorieProductFocus.showsMembership)
+                      _MenuItem(
+                        icon: Icons.workspace_premium_rounded,
+                        label: 'Membership',
+                        color: NorieColors.violet,
+                        trailing: const _SampleBadge(),
+                        onTap: () => _open(
+                          context,
+                          const SubscriptionPlaceholderScreen(),
+                        ),
                       ),
-                    ),
-                    _MenuItem(
-                      icon: Icons.storefront_rounded,
-                      label: 'Norie Shop',
-                      color: NorieColors.orange,
-                      onTap: () => _open(
-                        context,
-                        const NorieShopPlaceholderScreen(),
+                    if (NorieProductFocus.showsShop)
+                      _MenuItem(
+                        icon: Icons.storefront_rounded,
+                        label: 'Norie Shop',
+                        color: NorieColors.orange,
+                        onTap: () => _open(
+                          context,
+                          const NorieShopPlaceholderScreen(),
+                        ),
                       ),
-                    ),
                     _MenuItem(
                       icon: Icons.tune_rounded,
                       label: 'Learning Preferences',

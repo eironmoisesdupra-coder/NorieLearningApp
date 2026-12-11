@@ -19,6 +19,7 @@ import '../../seasonal/presentation/norie_seasonal_hub_screen.dart';
 import '../../seasonal/data/norie_seasonal_store.dart';
 import '../../account/presentation/account_screen.dart';
 import '../../navigation/presentation/norie_drawer.dart';
+import '../../../core/product/norie_product_focus.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({
@@ -113,24 +114,26 @@ class ProfileScreen extends StatelessWidget {
                             if (embedded) const SizedBox(height: 22),
                             _AccountSummaryCard(account: account),
                             const SizedBox(height: 14),
-                            _CommercePreviewRow(
-                              onMembershipTap: () {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) =>
-                                        const SubscriptionPlaceholderScreen(),
-                                  ),
-                                );
-                              },
-                              onShopTap: () {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) =>
-                                        const NorieShopPlaceholderScreen(),
-                                  ),
-                                );
-                              },
-                            ),
+                            if (NorieProductFocus.showsShop ||
+                                NorieProductFocus.showsMembership)
+                              _CommercePreviewRow(
+                                onMembershipTap: () {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) =>
+                                          const SubscriptionPlaceholderScreen(),
+                                    ),
+                                  );
+                                },
+                                onShopTap: () {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) =>
+                                          const NorieShopPlaceholderScreen(),
+                                    ),
+                                  );
+                                },
+                              ),
                             const SizedBox(height: 14),
                             NorieAppearancePreview(
                               shopFrameId: progression.equippedFrameId,
@@ -194,18 +197,19 @@ class ProfileScreen extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(height: 10),
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: OutlinedButton.icon(
-                                onPressed: () => Navigator.of(context).push(
-                                    MaterialPageRoute<void>(
-                                        builder: (_) =>
-                                            const NorieSeasonalHubScreen())),
-                                icon: const Icon(Icons.auto_awesome_outlined),
-                                label: Text(
-                                    'Seasonal keepsakes (${NorieSeasonalStore.instance.earnedRewards.length})'),
+                            if (NorieProductFocus.showsSeasonal)
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: OutlinedButton.icon(
+                                  onPressed: () => Navigator.of(context).push(
+                                      MaterialPageRoute<void>(
+                                          builder: (_) =>
+                                              const NorieSeasonalHubScreen())),
+                                  icon: const Icon(Icons.auto_awesome_outlined),
+                                  label: Text(
+                                      'Seasonal keepsakes (${NorieSeasonalStore.instance.earnedRewards.length})'),
+                                ),
                               ),
-                            ),
                             const SizedBox(height: 18),
                             LayoutBuilder(builder: (context, constraints) {
                               final columns =

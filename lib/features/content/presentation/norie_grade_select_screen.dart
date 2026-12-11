@@ -4,6 +4,7 @@ import '../../../core/progression/norie_progression.dart';
 import '../../../core/theme/norie_theme.dart';
 import '../data/norie_foundation_curriculum.dart';
 import 'norie_grade_lessons_screen.dart';
+import '../../../core/product/norie_product_focus.dart';
 
 class NorieGradeSelectScreen extends StatelessWidget {
   const NorieGradeSelectScreen({
@@ -58,13 +59,15 @@ class NorieGradeSelectScreen extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              NorieFoundationCurriculum.availableGradeLevels(
-                                              subject)
-                                          .length ==
-                                      NorieFoundationCurriculum
-                                          .gradeLevels.length
-                                  ? 'Authored learning journeys. Choose a grade or course level.'
-                                  : 'Grade 1 pilot lessons. More grades will appear as lessons are published.',
+                              NorieProductFocus.scienceOnly
+                                  ? 'Senior High STEM and college science. Choose your level.'
+                                  : NorieFoundationCurriculum
+                                                  .availableGradeLevels(subject)
+                                              .length ==
+                                          NorieFoundationCurriculum
+                                              .gradeLevels.length
+                                      ? 'Authored learning journeys. Choose a grade or course level.'
+                                      : 'Grade 1 pilot lessons. More grades will appear as lessons are published.',
                               style: const TextStyle(
                                 color: NorieColors.textSecondary,
                                 fontSize: 11,
@@ -85,8 +88,9 @@ class NorieGradeSelectScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   for (final grade
-                      in NorieFoundationCurriculum.availableGradeLevels(
-                          subject)) ...[
+                      in NorieFoundationCurriculum.availableGradeLevels(subject)
+                          .where((grade) =>
+                              NorieProductFocus.showsGrade(grade.id))) ...[
                     _GradeCard(
                       subject: subject,
                       grade: grade,
