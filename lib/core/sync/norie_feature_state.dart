@@ -3,22 +3,20 @@ import 'package:flutter/foundation.dart';
 
 import 'package:uuid/uuid.dart';
 
-import '../../features/classroom/data/norie_classroom_store.dart';
-import '../../features/seasonal/data/norie_seasonal_store.dart';
 import 'norie_sync_event_journal.dart';
 
 /// Portable extensions to the legacy progress read model. Cloud RPCs store
 /// these separately; older app binaries never receive unsupported state keys.
 abstract final class NorieFeatureState {
+  /// Keys written by app versions that still had Classroom and Seasonal
+  /// Learning. They are accepted in old backups and then ignored.
+  static const retiredKeys = {'classroom_state', 'seasonal_state'};
+
   /// Mirrors the progression fixture boundary; never used during app recovery.
   @visibleForTesting
   static void resetAsyncQueuesForTesting() {
     // ignore: invalid_use_of_visible_for_testing_member
     NorieSyncEventJournal.instance.resetAsyncQueuesForTesting();
-    // ignore: invalid_use_of_visible_for_testing_member
-    NorieClassroomStore.instance.resetAsyncQueuesForTesting();
-    // ignore: invalid_use_of_visible_for_testing_member
-    NorieSeasonalStore.instance.resetAsyncQueuesForTesting();
   }
 
   static Object? _captureFailure;
@@ -26,31 +24,15 @@ abstract final class NorieFeatureState {
 
   static Map<String, dynamic> exportState() => {
         'sync_event_journal': NorieSyncEventJournal.instance.exportState(),
-        'classroom_state': NorieClassroomStore.instance.exportState(),
-        'seasonal_state': NorieSeasonalStore.instance.exportState(),
       };
 
   static void validate(Map<String, dynamic> state) {
     if (state.containsKey('sync_event_journal')) {
       NorieSyncEventJournal.validateState(state['sync_event_journal']);
-    }
-    if (state.containsKey('classroom_state')) {
-      NorieClassroomStore.validatedState(state['classroom_state']);
-    }
-    if (state.containsKey('seasonal_state')) {
-      NorieSeasonalStore.validatedState(state['seasonal_state']);
-    }
-    final extensions = {
-      for (final key in [
-        'sync_event_journal',
-        'classroom_state',
-        'seasonal_state'
-      ])
-        if (state.containsKey(key)) key: state[key],
-    };
-    if (utf8.encode(jsonEncode(extensions)).length > 4 * 1024 * 1024) {
-      throw const FormatException(
-          'Saved classroom, seasonal and event data is too large.');
+      if (utf8.encode(jsonEncode(state['sync_event_journal'])).length >
+          4 * 1024 * 1024) {
+        throw const FormatException('Saved event data is too large.');
+      }
     }
   }
 
@@ -58,27 +40,12 @@ abstract final class NorieFeatureState {
     _loadFailures.clear();
     // Damaged optional feature files must not prevent core offline lessons
     // opening. Retain the failure so sync/backup cannot silently overwrite them.
-    await Future.wait([
-      for (final operation in <Future<void> Function()>[
-        () => NorieSyncEventJournal.instance.load(force: force),
-        () => NorieClassroomStore.instance.load(force: force),
-        () => NorieSeasonalStore.instance.load(force: force),
-      ])
-        () async {
-          try {
-            await operation();
-          } catch (error) {
-            _loadFailures.add(error);
-          }
-        }(),
-    ]);
-    _captureFailure = null;
-    if (_loadFailures.isEmpty) {
-      // A feature's durable commit can precede its notification/event write.
-      // Reconcile these idempotent facts after a crash without replaying awards.
-      recordClassroomFacts();
-      recordSeasonalFacts();
+    try {
+      await NorieSyncEventJournal.instance.load(force: force);
+    } catch (error) {
+      _loadFailures.add(error);
     }
+    _captureFailure = null;
   }
 
   static void applyValidatedState(Map<String, dynamic> state) {
@@ -87,10 +54,6 @@ abstract final class NorieFeatureState {
     // totals without inventing receipts or replaying their embedded rewards.
     NorieSyncEventJournal.instance.applyValidatedState(
         state['sync_event_journal'] ?? NorieSyncEventJournal.emptyState);
-    NorieClassroomStore.instance.applyValidatedState(
-        state['classroom_state'] ?? NorieClassroomStore.emptyState);
-    NorieSeasonalStore.instance.applyValidatedState(
-        state['seasonal_state'] ?? NorieSeasonalStore.emptyState());
     _captureFailure = null;
     _loadFailures.clear();
   }
@@ -100,12 +63,6 @@ abstract final class NorieFeatureState {
       {
         'sync_event_journal': NorieSyncEventJournal.merge(
             a['sync_event_journal'], b['sync_event_journal']),
-        'classroom_state': NorieClassroomStore.merge(
-            a['classroom_state'] ?? NorieClassroomStore.emptyState,
-            b['classroom_state'] ?? NorieClassroomStore.emptyState),
-        'seasonal_state': NorieSeasonalStore.merge(
-            a['seasonal_state'] ?? NorieSeasonalStore.emptyState(),
-            b['seasonal_state'] ?? NorieSeasonalStore.emptyState()),
       };
 
   /// A bounded migration receipt, never a command that awards currency.
@@ -126,21 +83,6 @@ abstract final class NorieFeatureState {
     }
   }
 
-  static void recordClassroomFacts() {
-    for (final assignment in NorieClassroomStore.instance.assignments) {
-      recordFact('classroom_assignment', assignment.id);
-    }
-    for (final submission in NorieClassroomStore.instance.submissions) {
-      recordFact('classroom_submission', submission.id);
-    }
-  }
-
-  static void recordSeasonalFacts() {
-    for (final reward in NorieSeasonalStore.instance.earnedRewards) {
-      recordFact('season_reward_earned', reward);
-    }
-  }
-
   static Future<void> flush({bool retry = false}) async {
     // An unloaded store may hold an empty in-memory placeholder. Never let a
     // retry persist that placeholder over the damaged file needing recovery.
@@ -148,11 +90,7 @@ abstract final class NorieFeatureState {
       throw StateError(
           'Some saved feature data needs recovery: ${_loadFailures.first}');
     }
-    await Future.wait([
-      NorieSyncEventJournal.instance.flush(retry: retry),
-      NorieClassroomStore.instance.flush(),
-      NorieSeasonalStore.instance.flush(),
-    ]);
+    await NorieSyncEventJournal.instance.flush(retry: retry);
     if (_captureFailure != null) {
       throw StateError('Operation receipts need attention: $_captureFailure');
     }

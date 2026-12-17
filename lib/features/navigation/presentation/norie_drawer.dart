@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../about/presentation/about_norie_screen.dart';
+import '../../settings/presentation/norie_settings_screen.dart';
 import '../../../core/account/norie_account_service.dart';
 import '../../../core/release/norie_app_progress_screen.dart';
 import '../../../core/release/norie_setup_screen.dart';
-import '../../curriculum/presentation/norie_curriculum_library_screen.dart';
 import '../../../core/mascot/norie_mascot_scope.dart';
 import '../../../core/mascot/tutorial/norie_tutorial_models.dart';
-import '../../../core/audio/norie_audio_settings_screen.dart';
 import '../../../core/progression/norie_progression.dart';
 import '../../../core/theme/norie_theme.dart';
 import '../../../core/widgets/norie_logo_mark.dart';
@@ -15,14 +15,13 @@ import '../../challenge/presentation/challenge_screen.dart';
 import '../../commerce/presentation/norie_shop_placeholder_screen.dart';
 import '../../commerce/presentation/subscription_placeholder_screen.dart';
 import '../../common/presentation/coming_soon_screen.dart';
-import '../../learning/presentation/atomic_structure_lesson_screen.dart';
-import '../../learning/presentation/chemistry_screen.dart';
 import '../../learning/presentation/learn_screen.dart';
+import '../../learning/presentation/science_tracks.dart';
 import '../../profile/presentation/profile_screen.dart';
 import '../../progress/presentation/progress_screen.dart';
 import '../../progress/presentation/weak_topics_screen.dart';
-import '../../content/presentation/norie_review_quest_screen.dart';
 import '../../leaderboards/presentation/norie_leaderboards_screen.dart';
+import '../../../core/product/norie_product_focus.dart';
 
 enum NorieDrawerSection { home, learn, challenge, progress, profile }
 
@@ -82,21 +81,9 @@ class NorieDrawer extends StatelessWidget {
                       icon: Icons.route_rounded,
                       label: 'My Learning Path',
                       color: NorieColors.green,
-                      onTap: () => _open(context, const ChemistryScreen()),
+                      onTap: () => _open(context, const ScienceHubScreen()),
                     ),
                     const SizedBox(height: 14),
-                    _MenuItem(
-                      icon: Icons.library_books_rounded,
-                      label: 'Curriculum workspace',
-                      color: NorieColors.cyan,
-                      onTap: () => _open(
-                          context,
-                          Builder(
-                              builder: (_) => NorieCurriculumLibraryScreen(
-                                  ownerId:
-                                      NorieAccountService.instance.user?.id ??
-                                          'guest'))),
-                    ),
                     const _SectionLabel('AI TOOLS'),
                     _MenuItem(
                       icon: Icons.auto_awesome_rounded,
@@ -107,18 +94,13 @@ class NorieDrawer extends StatelessWidget {
                     ),
                     const SizedBox(height: 14),
                     const _SectionLabel('PROGRESS'),
-                    _MenuItem(
-                        icon: Icons.explore_rounded,
-                        label: 'Review quests',
-                        color: NorieColors.green,
-                        onTap: () =>
-                            _open(context, const NorieReviewQuestsHub())),
-                    _MenuItem(
-                        icon: Icons.leaderboard_rounded,
-                        label: 'Leaderboards',
-                        color: NorieColors.orange,
-                        onTap: () =>
-                            _open(context, const NorieLeaderboardsScreen())),
+                    if (NorieProductFocus.showsLeagues)
+                      _MenuItem(
+                          icon: Icons.leaderboard_rounded,
+                          label: 'Leaderboards',
+                          color: NorieColors.orange,
+                          onTap: () =>
+                              _open(context, const NorieLeaderboardsScreen())),
                     _MenuItem(
                       icon: Icons.bar_chart_rounded,
                       label: 'XP & Levels',
@@ -219,25 +201,27 @@ class NorieDrawer extends StatelessWidget {
                         const ProfileScreen(),
                       ),
                     ),
-                    _MenuItem(
-                      icon: Icons.workspace_premium_rounded,
-                      label: 'Membership',
-                      color: NorieColors.violet,
-                      trailing: const _SampleBadge(),
-                      onTap: () => _open(
-                        context,
-                        const SubscriptionPlaceholderScreen(),
+                    if (NorieProductFocus.showsMembership)
+                      _MenuItem(
+                        icon: Icons.workspace_premium_rounded,
+                        label: 'Membership',
+                        color: NorieColors.violet,
+                        trailing: const _SampleBadge(),
+                        onTap: () => _open(
+                          context,
+                          const SubscriptionPlaceholderScreen(),
+                        ),
                       ),
-                    ),
-                    _MenuItem(
-                      icon: Icons.storefront_rounded,
-                      label: 'Norie Shop',
-                      color: NorieColors.orange,
-                      onTap: () => _open(
-                        context,
-                        const NorieShopPlaceholderScreen(),
+                    if (NorieProductFocus.showsShop)
+                      _MenuItem(
+                        icon: Icons.storefront_rounded,
+                        label: 'Norie Shop',
+                        color: NorieColors.orange,
+                        onTap: () => _open(
+                          context,
+                          const NorieShopPlaceholderScreen(),
+                        ),
                       ),
-                    ),
                     _MenuItem(
                       icon: Icons.tune_rounded,
                       label: 'Learning Preferences',
@@ -254,8 +238,7 @@ class NorieDrawer extends StatelessWidget {
                       icon: Icons.settings_rounded,
                       label: 'Settings',
                       color: NorieColors.textSecondary,
-                      onTap: () =>
-                          _open(context, const NorieAudioSettingsScreen()),
+                      onTap: () => _open(context, const NorieSettingsScreen()),
                     ),
                     const Divider(
                       height: 28,
@@ -290,13 +273,7 @@ class NorieDrawer extends StatelessWidget {
                       label: 'About Norie',
                       color: NorieColors.textSecondary,
                       compact: true,
-                      onTap: () => _openUpcoming(
-                        context,
-                        title: 'About Norie',
-                        subtitle:
-                            'Norie Learning · Play · Learn · Grow Further.',
-                        icon: Icons.info_outline_rounded,
-                      ),
+                      onTap: () => _open(context, const AboutNorieScreen()),
                     ),
                   ],
                 );
@@ -665,7 +642,7 @@ class _QuickActions extends StatelessWidget {
             color: NorieColors.cyan,
             onTap: () => NorieDrawer._open(
               context,
-              const AtomicStructureLessonScreen(),
+              const ScienceTrackScreen(track: ScienceTrack.chemistry),
             ),
           ),
           _QuickAction(

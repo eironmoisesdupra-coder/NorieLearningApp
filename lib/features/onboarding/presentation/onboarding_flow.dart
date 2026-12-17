@@ -230,30 +230,32 @@ class LearnerTypeScreen extends StatefulWidget {
 class _LearnerTypeScreenState extends State<LearnerTypeScreen> {
   String? _selected;
 
-  static const _types = [
+  static const _types = _focusTypes;
+
+  static const _focusTypes = [
     (
-      'Junior / Senior High',
-      'Build strong foundations and prepare for school exams.',
+      'Grade 11 STEM',
+      'Biology, Chemistry, Physics and Earth Science for SHS.',
       Icons.backpack_rounded,
       NorieColors.cyan,
     ),
     (
-      'College',
-      'Master deeper concepts and strengthen your courses.',
+      'Grade 12 STEM',
+      'Go deeper and prepare for college entrance exams.',
+      Icons.science_rounded,
+      NorieColors.green,
+    ),
+    (
+      'College science',
+      'Strengthen your science and health sciences courses.',
       Icons.school_rounded,
       NorieColors.primary,
     ),
     (
-      'Professional',
-      'Refresh, specialize, and continue learning for your career.',
-      Icons.work_rounded,
+      'Board exam reviewee',
+      'Reviewing for the Nurse Licensure Exam or another PRC board.',
+      Icons.workspace_premium_rounded,
       NorieColors.violet,
-    ),
-    (
-      'Self-Learner',
-      'Explore subjects independently at your own pace.',
-      Icons.auto_awesome_rounded,
-      NorieColors.orange,
     ),
   ];
 
@@ -365,14 +367,6 @@ class _SubjectInterestScreenState extends State<SubjectInterestScreen> {
           ),
           const SizedBox(height: 24),
           _SubjectChoice(
-            label: 'Mathematics',
-            icon: Icons.calculate_rounded,
-            color: NorieColors.primary,
-            selected: _selected.contains('Mathematics'),
-            onTap: () => _toggle('Mathematics'),
-          ),
-          const SizedBox(height: 12),
-          _SubjectChoice(
             label: 'Science',
             icon: Icons.science_rounded,
             color: NorieColors.green,
@@ -405,7 +399,7 @@ class _SubjectInterestScreenState extends State<SubjectInterestScreen> {
                     'Chemistry',
                     'Biology',
                     'Physics',
-                    'Earth Science',
+                    'Earth & Space',
                   ])
                     FilterChip(
                       label: Text(field),
@@ -416,14 +410,6 @@ class _SubjectInterestScreenState extends State<SubjectInterestScreen> {
               ),
             ),
             secondChild: const SizedBox.shrink(),
-          ),
-          const SizedBox(height: 12),
-          _SubjectChoice(
-            label: 'English',
-            icon: Icons.menu_book_rounded,
-            color: NorieColors.orange,
-            selected: _selected.contains('English'),
-            onTap: () => _toggle('English'),
           ),
           const Spacer(),
           _PrimaryButton(
@@ -565,7 +551,7 @@ class _ReadyScreenState extends State<ReadyScreen>
           ),
           const SizedBox(height: 12),
           const Text(
-            'Start with Atomic Structure and build mastery through lessons, active recall, and challenges.',
+            'Start with Scientific Measurement and build mastery through lessons, cheat sheets, and challenges.',
             textAlign: TextAlign.center,
             style: _supportStyle,
           ),
@@ -603,7 +589,7 @@ class _ReadyScreenState extends State<ReadyScreen>
                 ),
                 const SizedBox(height: 15),
                 const Text(
-                  'Atomic Structure',
+                  'Scientific Measurement',
                   style: TextStyle(
                     fontSize: 21,
                     fontWeight: FontWeight.w900,

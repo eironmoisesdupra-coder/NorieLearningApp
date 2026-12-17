@@ -1,4 +1,4 @@
-import '../../curriculum/domain/curriculum_fingerprint.dart';
+import '../../../core/integrity/curriculum_fingerprint.dart';
 
 enum AnatomyHintStatus { draft, pendingReview, approved, rejected, retired }
 

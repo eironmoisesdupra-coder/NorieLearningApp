@@ -577,7 +577,7 @@ void main() {
     expect(find.text('App guide'), findsOneWidget);
     await tester.tap(find.text('Continue guide'));
     await tester.pump();
-    expect(find.text('Your learner summary'), findsOneWidget);
+    expect(find.text('This is you'), findsOneWidget);
     await tester.tap(find.text('Close'));
     await tester.pump();
     expect(

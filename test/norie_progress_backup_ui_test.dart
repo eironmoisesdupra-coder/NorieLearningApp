@@ -71,7 +71,7 @@ void main() {
     final progress = NorieProgression.instance;
     addTearDown(() => FilePickerPlatform.instance = previousPicker);
     SharedPreferences.setMockInitialValues(
-        {'norie.seasonal.v1.guest': '{damaged'});
+        {'norie.sync.events.v1': '{damaged'});
     await tester.runAsync(progress.load);
     await tester.pumpWidget(const MaterialApp(home: NorieAppProgressScreen()));
     final export = find.text('Export progress backup');
@@ -90,7 +90,7 @@ void main() {
     expect(find.textContaining('Could not finish.'), findsOneWidget);
     expect(
         (await SharedPreferences.getInstance())
-            .getString('norie.seasonal.v1.guest'),
+            .getString('norie.sync.events.v1'),
         '{damaged');
   });
 }

@@ -588,8 +588,6 @@ class _SupabaseSyncBackend extends NorieCloudSyncBackend {
     final journey = state['lesson_journey'] as Map?;
     final adventure = state['adventure_progress'] as Map?;
     final journal = state['sync_event_journal'] as Map?;
-    final classroom = state['classroom_state'] as Map?;
-    final seasonal = state['seasonal_state'] as Map?;
     return progress.totalXp > 0 ||
         progress.completedLessons > 0 ||
         progress.studySessions > 0 ||
@@ -602,9 +600,6 @@ class _SupabaseSyncBackend extends NorieCloudSyncBackend {
         progress.ownedShopItems.isNotEmpty ||
         progress.credits > 0 ||
         (journal?['events'] as List?)?.isNotEmpty == true ||
-        (classroom?['assignments'] as List?)?.isNotEmpty == true ||
-        (classroom?['submissions'] as List?)?.isNotEmpty == true ||
-        (seasonal?['receipts'] as List?)?.isNotEmpty == true ||
         (appearance?['presets'] as List?)?.isNotEmpty == true ||
         value?['avatar'] != 'norie' ||
         value?['palette'] != 'explorer' ||

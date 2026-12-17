@@ -1,4 +1,4 @@
-import '../../curriculum/presentation/curriculum_session_guard.dart';
+import '../../../core/account/curriculum_session_guard.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import '../../../core/theme/norie_theme.dart';

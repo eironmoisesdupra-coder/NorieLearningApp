@@ -1,258 +1,126 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:norie_learning/core/assets/norie_assets.dart';
-import 'package:norie_learning/core/mascot/norie_cartoon_frames.dart';
+import 'package:norie_learning/core/mascot/norie2d/norie_2d.dart';
 import 'package:norie_learning/core/mascot/norie_mascot_controller.dart';
-import 'package:norie_learning/core/mascot/norie_mascot_expression_painter.dart';
 import 'package:norie_learning/core/mascot/norie_mascot_motion.dart';
 import 'package:norie_learning/core/mascot/norie_mascot_state.dart';
 import 'package:norie_learning/core/mascot/norie_mascot_view.dart';
 
 void main() {
-  test('cartoon animation stays within the 20 to 30 FPS target', () {
-    expect(
-      NorieCartoonSequence.targetFps,
-      inInclusiveRange(20, 30),
-    );
-
-    final effectiveFps =
-        1000 / NorieCartoonSequence.animationFrameDuration.inMilliseconds;
-    expect(effectiveFps, inInclusiveRange(20, 30));
-
-    for (final state in NorieMascotState.values) {
-      final sequence = NorieCartoonSequence.forState(
-        state,
-        reduceMotion: false,
-      );
-      if (sequence.frames.length <= 1) continue;
-      expect(
-        sequence.frameDuration,
-        NorieCartoonSequence.animationFrameDuration,
-        reason: state.name,
-      );
-    }
-  });
-
   test('reduced motion keeps mascot translation within four pixels', () {
     for (final state in NorieMascotState.values) {
-      final spec = NorieMascotMotionSpec.forState(
-        state,
-        reduceMotion: true,
-      );
-
-      expect(
-        spec.translationY.abs(),
-        lessThanOrEqualTo(4),
-        reason: state.name,
-      );
-      expect(
-        spec.translationX.abs(),
-        lessThanOrEqualTo(4),
-        reason: state.name,
-      );
+      final spec = NorieMascotMotionSpec.forState(state, reduceMotion: true);
+      expect(spec.translationY.abs(), lessThanOrEqualTo(4), reason: state.name);
+      expect(spec.translationX.abs(), lessThanOrEqualTo(4), reason: state.name);
     }
   });
 
-
-  test('pointing uses multiple complete cartoon frames', () {
-    final sequence = NorieCartoonSequence.forState(
-      NorieMascotState.pointing,
-      reduceMotion: false,
-    );
-
-    expect(sequence.frames.length, greaterThanOrEqualTo(3));
-    expect(sequence.loop, isTrue);
-    expect(
-      sequence.frames.every(
-        (frame) => frame.asset == NorieAssets.mascotBase,
-      ),
-      isTrue,
-    );
+  test('every mascot state has a 2D action', () {
+    expect(NorieMascotView.actionFor(NorieMascotState.correct),
+        Norie2DAction.cheer);
+    expect(NorieMascotView.actionFor(NorieMascotState.nervous),
+        Norie2DAction.oops);
+    expect(NorieMascotView.actionFor(NorieMascotState.thinking),
+        Norie2DAction.think);
+    expect(NorieMascotView.actionFor(NorieMascotState.celebrating),
+        Norie2DAction.celebrate);
+    for (final state in NorieMascotState.values) {
+      NorieMascotView.actionFor(state);
+    }
   });
 
-  testWidgets('pointing state renders one full-body frame without limb clips',
+  test('poses are pure functions of time', () {
+    for (final action in Norie2DAction.values) {
+      for (final t in [0.0, 0.37, 1.2, 2.9]) {
+        final a = Norie2DMotion.pose(action, t),
+            b = Norie2DMotion.pose(action, t);
+        expect(a.dy, b.dy, reason: action.name);
+        expect(a.armL, b.armL, reason: action.name);
+        expect(a.eyes, b.eyes, reason: action.name);
+        expect(a.dy.isFinite && a.sx > 0 && a.sy > 0, isTrue,
+            reason: '${action.name} at $t');
+      }
+    }
+  });
+
+  test('reactions read clearly at their key moments', () {
+    final cheer = Norie2DMotion.pose(Norie2DAction.cheer, .35);
+    expect(cheer.eyes, Norie2DEyes.happy);
+    expect(cheer.dy, lessThan(-40), reason: 'Norie is in the air');
+    expect(cheer.armL, greaterThan(120), reason: 'arms up');
+
+    final oops = Norie2DMotion.pose(Norie2DAction.oops, .4);
+    expect(oops.eyes, Norie2DEyes.oops);
+    expect(oops.mouth, Norie2DMouth.wobble);
+    expect(oops.earL, lessThan(-50), reason: 'ears droop');
+
+    final settled = Norie2DMotion.pose(Norie2DAction.oops, 2.1);
+    expect(settled.eyes, Norie2DEyes.open);
+    expect(settled.mouth, Norie2DMouth.smile);
+  });
+
+  test('reduced motion gives one still pose per action', () {
+    for (final action in Norie2DAction.values) {
+      final a = Norie2DMotion.pose(action, 0, reduceMotion: true);
+      final b = Norie2DMotion.pose(action, 3, reduceMotion: true);
+      expect(a.dy, 0, reason: action.name);
+      expect(a.armL, b.armL, reason: action.name);
+    }
+  });
+
+  testWidgets('mascot view paints the 2D Norie and follows state changes',
       (tester) async {
-    final controller = NorieMascotController()..point('learn.subjects');
-
-    await tester.pumpWidget(
-      _Host(
-        child: NorieMascotView(
-          controller: controller,
-          reduceMotion: false,
-        ),
-      ),
-    );
-
-    expect(
-      find.byKey(const ValueKey('norie-full-body-frame-assets/mascot/Norie_001_base.png')),
-      findsOneWidget,
-    );
-    expect(find.byType(ClipPath), findsNothing);
-    expect(find.byKey(const ValueKey('norie-left-arm')), findsNothing);
-    expect(find.byKey(const ValueKey('norie-right-arm')), findsNothing);
-    expect(find.byKey(const ValueKey('norie-head')), findsNothing);
-    expect(
-      find.byKey(const ValueKey('norie-expression-pointing')),
-      findsOneWidget,
-    );
-
-    controller.dispose();
-  });
-
-  testWidgets('idle state renders the base Norie artwork', (tester) async {
     final controller = NorieMascotController();
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: Center(
+                child: NorieMascotView(
+                    controller: controller, reduceMotion: false)))));
+    expect(find.byKey(const ValueKey('norie-2d-idle')), findsOneWidget);
+    expect(find.byType(Image), findsNothing,
+        reason: 'Norie is drawn, not a bitmap');
 
-    await tester.pumpWidget(
-      _Host(
-        child: NorieMascotView(
-          controller: controller,
-          reduceMotion: true,
-        ),
-      ),
-    );
-
-    expect(_assetNames(tester), contains(NorieAssets.mascotBase));
-
-    controller.dispose();
-  });
-
-  testWidgets('thinking state uses Norie studying artwork', (tester) async {
-    final controller = NorieMascotController()..think();
-
-    await tester.pumpWidget(
-      _Host(
-        child: NorieMascotView(
-          controller: controller,
-          reduceMotion: true,
-        ),
-      ),
-    );
-
-    expect(_assetNames(tester), contains(NorieAssets.mascotStudying));
-
-    controller.dispose();
-  });
-
-  testWidgets('celebrating state uses Norie celebration artwork',
-      (tester) async {
-    final controller = NorieMascotController()..celebrate();
-
-    await tester.pumpWidget(
-      _Host(
-        child: NorieMascotView(
-          controller: controller,
-          reduceMotion: true,
-        ),
-      ),
-    );
-
-    expect(_assetNames(tester), contains(NorieAssets.mascotCelebrating));
-
-    controller.dispose();
-  });
-
-  testWidgets('challenge reaction renders an expression overlay',
-      (tester) async {
-    final controller = NorieMascotController()..challengeMode();
-
-    await tester.pumpWidget(
-      _Host(
-        child: NorieMascotView(
-          controller: controller,
-          reduceMotion: true,
-        ),
-      ),
-    );
-
-    expect(
-      find.byKey(const ValueKey('norie-expression-challenge')),
-      findsOneWidget,
-    );
-    expect(tester.takeException(), isNull);
-
-    controller.dispose();
-  });
-
-
-  testWidgets('expression overlay progress advances with mascot motion',
-      (tester) async {
-    final controller = NorieMascotController()..challengeMode();
-
-    await tester.pumpWidget(
-      _Host(
-        child: NorieMascotView(
-          controller: controller,
-          reduceMotion: false,
-        ),
-      ),
-    );
-
-    final before = tester
-        .widget<CustomPaint>(
-          find.byKey(const ValueKey('norie-expression-challenge')),
-        )
-        .painter as NorieMascotExpressionPainter;
-
+    controller.correct();
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 250));
+    expect(find.byKey(const ValueKey('norie-2d-cheer')), findsOneWidget);
+    final state = tester.state<Norie2DState>(find.byType(Norie2D));
+    expect(state.actionSeconds, greaterThan(0));
 
-    final after = tester
-        .widget<CustomPaint>(
-          find.byKey(const ValueKey('norie-expression-challenge')),
-        )
-        .painter as NorieMascotExpressionPainter;
-
-    expect(after.progress, greaterThan(before.progress));
-
-    controller.dispose();
-  });
-
-  testWidgets('state changes preserve a usable mascot widget tree',
-      (tester) async {
-    final controller = NorieMascotController();
-
-    await tester.pumpWidget(
-      _Host(
-        child: NorieMascotView(
-          controller: controller,
-          reduceMotion: false,
-        ),
-      ),
-    );
-
-    controller
-      ..correct()
-      ..celebrate(level: NorieCelebrationLevel.perfect)
-      ..think();
-
-    await tester.pump(const Duration(milliseconds: 200));
-
-    expect(find.byType(NorieMascotView), findsOneWidget);
-    expect(find.byType(Image), findsWidgets);
-    expect(find.byType(ErrorWidget), findsNothing);
+    controller.think();
+    await tester.pump(const Duration(milliseconds: 100));
     expect(tester.takeException(), isNull);
-
     controller.dispose();
+    await tester.pumpWidget(const SizedBox());
   });
-}
 
-List<String> _assetNames(WidgetTester tester) {
-  return tester.widgetList<Image>(find.byType(Image)).map((image) {
-    final provider = image.image;
-    return provider is AssetImage ? provider.assetName : '';
-  }).toList();
-}
+  testWidgets('reduced motion does not tick', (tester) async {
+    final controller = NorieMascotController()..celebrate();
+    await tester.pumpWidget(MaterialApp(
+        home: NorieMascotView(controller: controller, reduceMotion: true)));
+    await tester.pump(const Duration(milliseconds: 500));
+    final state = tester.state<Norie2DState>(find.byType(Norie2D));
+    expect(state.actionSeconds, 0, reason: 'no ticker runs');
+    expect(state.pose.dy, 0);
+    expect(find.byKey(const ValueKey('norie-2d-celebrate')), findsOneWidget);
+    controller.dispose();
+    await tester.pumpWidget(const SizedBox());
+  });
 
-class _Host extends StatelessWidget {
-  const _Host({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      home: Scaffold(
-        body: Center(child: child),
-      ),
-    );
-  }
+  testWidgets(
+      'Norie settles and stops after a while, then wakes for a new action',
+      (tester) async {
+    Widget app(Norie2DAction a) =>
+        MaterialApp(home: Norie2D(action: a, liveSeconds: 2));
+    await tester.pumpWidget(app(Norie2DAction.wave));
+    await tester.pumpAndSettle();
+    final state = tester.state<Norie2DState>(find.byType(Norie2D));
+    expect(state.pose.dy, 0, reason: 'rests on the still pose');
+    expect(tester.binding.hasScheduledFrame, isFalse);
+    await tester.pumpWidget(app(Norie2DAction.oops));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.state<Norie2DState>(find.byType(Norie2D)).pose.eyes,
+        Norie2DEyes.oops);
+    await tester.pumpAndSettle();
+  });
 }

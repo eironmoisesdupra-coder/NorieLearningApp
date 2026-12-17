@@ -47,11 +47,21 @@ async function main() {
   }
   async function checkAnatomy() {
     await page.getByRole('button', { name: 'Learn Learn', exact: true }).click();
-    await page.getByRole('checkbox', { name: 'Activities', exact: true }).click();
-    const lab = page.getByRole('button', { name: /^3D Anatomy Lab/ });
+    // Learn lists its labs as doors below the Science fields (no tab chips).
+    // Scroll until the door sits clear of the bottom bar before clicking.
+    const lab = page.getByRole('button', { name: /^3D Anatomy Lab/ }).first();
+    const view = page.viewportSize() || { width: 1280, height: 800 };
+    await page.mouse.move(view.width / 2, view.height / 2);
+    for (let i = 0; i < 12; i++) {
+      const box = (await lab.count()) ? await lab.boundingBox() : null;
+      if (box && box.y > 90 && box.y + box.height < view.height - 130) break;
+      await page.mouse.wheel(0, 300);
+      await page.waitForTimeout(250);
+    }
     await lab.waitFor();
+    await lab.hover({ force: true });
     await page.waitForTimeout(350);
-    await lab.click({ position: { x: 40, y: 20 } });
+    await lab.click({ force: true });
     await page.getByRole('button', { name: /Open 3D Viewer/ }).click();
     const viewer = page.frameLocator('iframe[title="NorieLearning interactive anatomy atlas"]');
     await viewer.locator('canvas').waitFor({ state: 'visible', timeout: 60000 });

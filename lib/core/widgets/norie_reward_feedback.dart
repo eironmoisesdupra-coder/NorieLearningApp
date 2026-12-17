@@ -61,7 +61,7 @@ class NorieRewardBanner extends StatelessWidget {
                   title.toUpperCase(),
                   style: const TextStyle(
                     color: NorieColors.cyan,
-                    fontSize: 9,
+                    fontSize: 11,
                     letterSpacing: 1.1,
                     fontWeight: FontWeight.w900,
                   ),
@@ -266,7 +266,7 @@ class _NorieRewardPopupCardState extends State<_NorieRewardPopupCard> {
                 const Text(
                   'Added to your rewards.',
                   style:
-                      TextStyle(color: NorieColors.textSecondary, fontSize: 10),
+                      TextStyle(color: NorieColors.textSecondary, fontSize: 11.5),
                 ),
             ],
           ),

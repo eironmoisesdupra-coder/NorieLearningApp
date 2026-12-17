@@ -151,6 +151,7 @@ class NorieProfileAppearanceStore extends ChangeNotifier {
       {required int expectedRevision,
       required int level,
       Set<String> trophyIds = const {},
+      Set<String>? unlocked,
       List<NorieProfileAppearance>? presets,
       bool Function()? stillCurrent}) async {
     if (expectedRevision != _revision || stillCurrent?.call() == false) {
@@ -173,11 +174,13 @@ class NorieProfileAppearanceStore extends ChangeNotifier {
     } on FormatException {
       return false;
     }
-    if (!NorieAppearanceCatalog.canEquip(checked, earned, trophyIds) ||
+    bool allowed(NorieProfileAppearance look) =>
+        NorieAppearanceCatalog.canEquip(look, earned, trophyIds,
+            unlocked: unlocked, grandfathered: _value);
+    if (!allowed(checked) ||
         savedPresets.length >
             NorieAppearanceCatalog.bundleForLevel(earned).presetCapacity ||
-        savedPresets.any(
-            (p) => !NorieAppearanceCatalog.canEquip(p, earned, trophyIds))) {
+        savedPresets.any((p) => !allowed(p))) {
       return false;
     }
     _value = checked;

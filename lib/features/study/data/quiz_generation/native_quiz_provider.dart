@@ -1,6 +1,6 @@
 import 'dart:math';
 import 'package:uuid/uuid.dart';
-import '../../../curriculum/domain/curriculum_fingerprint.dart';
+import '../../../../core/integrity/curriculum_fingerprint.dart';
 import '../../domain/norie_study_models.dart';
 import '../../domain/quiz_generation/quiz_generation.dart';
 import 'quiz_validation_pipeline.dart';

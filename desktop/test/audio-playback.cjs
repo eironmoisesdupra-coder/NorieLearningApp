@@ -72,6 +72,8 @@ async function main() {
         await page.waitForTimeout(200);
       }
       await page.getByText('Settings', { exact: true }).click();
+      // Settings is a hub; sound lives under Sound & music.
+      await page.getByRole('button', { name: /^Sound & music/ }).first().click();
       await page.getByRole('button', { name: 'Test Sound', exact: true }).waitFor();
       await page.waitForTimeout(800);
     }

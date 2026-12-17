@@ -14,7 +14,6 @@ import 'norie_progress_backup.dart';
 import 'norie_adventure_progress.dart';
 import '../../features/profile/data/norie_profile_appearance_store.dart';
 import '../../features/profile/domain/norie_profile_appearance.dart';
-import '../../features/content/data/norie_foundation_curriculum.dart';
 
 class NorieLevelSnapshot {
   const NorieLevelSnapshot({
@@ -414,6 +413,9 @@ class NorieProgression extends ChangeNotifier {
     return _correctAnswers / _questionsAnswered;
   }
 
+  /// True once any study has been recorded today.
+  bool get studiedToday => _studyDates.contains(_dateKey(DateTime.now()));
+
   int get currentStreak {
     if (_studyDates.isEmpty) return 0;
 
@@ -681,6 +683,37 @@ class NorieProgression extends ChangeNotifier {
             : 'Purchased ${item.title}');
     _changed();
     return true;
+  }
+
+  /// Unlocks a profile collection item with credits. Returns null when the
+  /// item is unlocked (or already was), otherwise a short reason to show.
+  String? unlockCosmetic({
+    required String unlockId,
+    required String title,
+    required int price,
+    required int level,
+  }) {
+    if (_ownedShopItems.contains(unlockId)) return null;
+    if (snapshot.level < level) return 'Reach Level $level to unlock this.';
+    if (price <= 0) return null;
+    // Signed-in spending is checked by the server's price list, which does
+    // not list collection items yet (see NorieShopCatalog).
+    if (!NorieShopCatalog.accountPricingReady &&
+        (NorieAccountService.instance.isSignedIn ||
+            NorieEconomyStore.instance.active)) {
+      return 'Unlocking with credits on a signed-in account opens with the next server update.';
+    }
+    if (credits < price) return 'You need ${price - credits} more credits.';
+    if (!NorieEconomyStore.instance.spend(price,
+        itemId: unlockId,
+        requiresReservation: NorieAccountService.instance.isSignedIn)) {
+      return NorieEconomyStore.instance.lastMessage ??
+          'Could not unlock this right now.';
+    }
+    _applyEconomyProjection();
+    _recordCreditTransaction(-price, 'Unlocked $title');
+    _changed();
+    return null;
   }
 
   bool equipShopItem(NorieShopItem item) {
@@ -1058,38 +1091,6 @@ class NorieProgression extends ChangeNotifier {
     final claimed = _rewardedAssessmentAttempts.add(receipt);
     if (claimed) NorieFeatureState.recordFact('assessment_claimed', receipt);
     return claimed;
-  }
-
-  void recordClassroomChange() {
-    if (_journeyRestores != 0) return;
-    NorieFeatureState.recordClassroomFacts();
-    _changed();
-  }
-
-  void recordSeasonalChange() {
-    if (_journeyRestores != 0) return;
-    NorieFeatureState.recordSeasonalFacts();
-    _changed();
-  }
-
-  void refreshGradeTrophies() {
-    for (final subject in NorieFoundationCurriculum.supportedSubjects) {
-      for (final grade
-          in NorieFoundationCurriculum.availableGradeLevels(subject)) {
-        final topics = NorieFoundationCurriculum.topicsFor(subject, grade.id);
-        NorieAdventureProgress.instance.registerGradeCompletions(
-            subject: subject,
-            gradeId: grade.id,
-            originalTopicIds:
-                (const ['Science', 'Mathematics', 'English'].contains(subject)
-                        ? topics.take(5)
-                        : topics)
-                    .map((t) => t.id)
-                    .toList(),
-            currentTopicIds: topics.map((t) => t.id).toList(),
-            completedTopicIds: _completedTopicIds);
-      }
-    }
   }
 
   void _changed({bool touchModified = true}) {
@@ -1486,7 +1487,6 @@ class NorieProgression extends ChangeNotifier {
           }
           _applyEconomyProjection();
           _migrateLegacyTopicCompletion();
-          refreshGradeTrophies();
 
           _changed(touchModified: false);
         },

@@ -10,7 +10,6 @@ Future<bool> prepareNorieStartupCollections() async {
     // Also retry a previously failed migration whose rank is already in memory.
     await NorieProfileAppearanceStore.instance.flush();
   }();
-  NorieProgression.instance.refreshGradeTrophies();
   // Optional persistence cannot prevent the offline library from opening.
   // Explicit later saves still report their failures and can retry both stores.
   final results = await Future.wait([

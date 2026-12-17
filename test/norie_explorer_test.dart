@@ -8,7 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:norie_learning/features/profile/domain/norie_profile_appearance.dart';
 import 'package:norie_learning/features/profile/data/norie_profile_appearance_store.dart';
-import 'package:norie_learning/features/profile/presentation/norie_appearance_studio.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -55,10 +54,9 @@ void main() {
         home: MediaQuery(
             data: MediaQueryData(disableAnimations: true),
             child: Scaffold(
-                body: NorieAppearancePreview(
-                    value: NorieProfileAppearance(),
-                    displayName: 'Learner',
-                    subtitle: 'Profile')))));
+                body: Center(
+                    child: NorieExplorerAvatar(
+                        appearance: NorieExplorerAppearance()))))));
     await tester.tap(find.bySemanticsLabel('Your Explorer. Wave hello'));
     await tester.pump();
     expect(
@@ -182,74 +180,6 @@ void main() {
     store.dispose();
   });
   testWidgets(
-      'Explorer controls keep a draft and save alongside equipped cosmetics',
-      (tester) async {
-    SharedPreferences.setMockInitialValues({});
-    final store = NorieProfileAppearanceStore();
-    await store.load();
-    await tester.runAsync(() => store.save(
-        store.value.copyWith(avatarId: 'comet', frameId: 'curious'),
-        expectedRevision: store.revision,
-        level: 5));
-    await tester.pumpWidget(MaterialApp(
-        builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(disableAnimations: true),
-            child: child!),
-        home: Builder(
-            builder: (context) => Scaffold(
-                body: TextButton(
-                    onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                            builder: (_) => NorieAppearanceStudio(
-                                store: store, level: 5, trophyIds: const {}))),
-                    child: const Text('Edit'))))));
-    await tester.tap(find.text('Edit'));
-    await tester.pumpAndSettle();
-    for (final key in [
-      'explorer-skin tone-deep',
-      'explorer-hair-curls',
-      'explorer-outfit-sky',
-      'explorer-accessory-glasses'
-    ]) {
-      final chip = find.byKey(ValueKey(key));
-      await tester.scrollUntilVisible(chip, 200);
-      await tester.ensureVisible(chip);
-      await tester.pumpAndSettle();
-      await tester.tap(chip);
-      await tester.pump();
-    }
-    expect(store.value.explorer.skin, 'warm');
-    await tester.scrollUntilVisible(
-        find.text('Keep this look as a preset'), 450);
-    await tester.ensureVisible(find.text('Keep this look as a preset'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Keep this look as a preset'));
-    await tester.pump();
-    await tester.scrollUntilVisible(find.text('Save appearance'), 450);
-    await Scrollable.ensureVisible(
-        tester.element(find.widgetWithText(FilledButton, 'Save appearance')),
-        alignment: .5);
-    await tester.pumpAndSettle();
-    await tester.runAsync(() async {
-      await tester.tap(find.text('Save appearance'));
-      await store.flush();
-    });
-    await tester.pumpAndSettle();
-    expect(store.value.explorer.toJson(), {
-      'skin': 'deep',
-      'hair': 'curls',
-      'outfit': 'sky',
-      'accessory': 'glasses'
-    });
-    expect(
-        store.presets.single.explorer.toJson(), store.value.explorer.toJson());
-    expect(store.value.avatarId, 'comet');
-    expect(store.value.frameId, 'curious');
-    expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox());
-    store.dispose();
-  });
-  testWidgets(
       'complete frame drawings have different pixels and waving silhouettes',
       (tester) async {
     final rasters = <List<int>>[];
@@ -293,18 +223,5 @@ void main() {
 
     expect(inkInHandRegion(rasters[0]), 0);
     expect(inkInHandRegion(rasters[3]), greaterThan(200));
-  });
-  testWidgets('shared profile and studio preview includes separate Explorer',
-      (tester) async {
-    await tester.pumpWidget(const MaterialApp(
-        home: MediaQuery(
-            data: MediaQueryData(disableAnimations: true),
-            child: Scaffold(
-                body: NorieAppearancePreview(
-                    value: NorieProfileAppearance(),
-                    displayName: 'Learner',
-                    subtitle: 'Profile')))));
-    expect(find.text('Your Explorer'), findsOneWidget);
-    expect(find.bySemanticsLabel('Your Explorer. Wave hello'), findsOneWidget);
   });
 }

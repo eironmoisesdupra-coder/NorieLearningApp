@@ -10,8 +10,7 @@
     "test": "node --test test/asset-policy.test.cjs test/audio-assets.test.cjs test/classroom-lan.test.cjs",
     "package:windows": "node package-windows.cjs",
     "test:offline": "node test/offline-app.cjs",
-    "test:audio": "node test/audio-playback.cjs",
-    "test:lan": "node test/classroom-lan-app.cjs"
+    "test:audio": "node test/audio-playback.cjs"
   },
   "devDependencies": {
     "@electron/packager": "20.3.0",

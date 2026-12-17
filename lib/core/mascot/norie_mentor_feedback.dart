@@ -1,89 +1,114 @@
-import '../progression/norie_adventure_progress.dart';
+import '../../features/science/data/chemistry_catalog.dart';
+import '../progression/norie_lesson_journey.dart';
 import '../progression/norie_progression.dart';
-import '../../features/content/domain/norie_content_models.dart';
-import '../../features/progress/domain/norie_mastery_dashboard.dart';
 
 class NorieMentorMessage {
-  const NorieMentorMessage(
-      {required this.title,
-      required this.body,
-      required this.actionLabel,
-      required this.kind,
-      this.topic});
+  const NorieMentorMessage({
+    required this.title,
+    required this.body,
+    required this.actionLabel,
+    required this.kind,
+    this.place,
+    this.resume,
+  });
+
   final String title, body, actionLabel, kind;
-  final NorieTopicContent? topic;
+
+  /// The Science lesson the action opens, if any.
+  final ScienceLessonPlace? place;
+
+  /// Where to resume [place], for an unfinished lesson.
+  final ScienceLessonBookmark? resume;
 }
 
-/// Offline coaching derived only from the current learner's saved evidence.
+/// Offline coaching from the current learner's own Science progress.
+///
+/// Order: a weak unit first, then an unfinished lesson, then the next lesson
+/// in the course, then a first lesson for a new learner.
 abstract final class NorieMentorFeedback {
   static NorieMentorMessage current(
-      {NorieProgression? progression,
-      NorieAdventureProgress? adventure,
-      DateTime? at,
-      NorieMasteryDashboardSnapshot? snapshot}) {
-    final evidence = adventure ?? NorieAdventureProgress.instance;
-    final signals = snapshot ??
-        NorieMasteryDashboardPolicy.derive(
-            progression: progression, adventure: evidence, at: at);
-    bool early(NorieTopicContent t) =>
-        t.gradeLevel == 'g1' || t.gradeLevel == 'g2';
-    if (signals.priorityLessons.isNotEmpty) {
-      final topic = signals.priorityLessons.first;
-      final concepts = evidence
-              .evidenceFor(topic.id)
-              ?.priorityConcepts
-              .take(2)
-              .join(' and ') ??
-          '';
+      {NorieProgression? progression, NorieLessonJourney? journey}) {
+    final p = progression ?? NorieProgression.instance;
+    final j = journey ?? NorieLessonJourney.instance;
+    final lessons = ChemistryCatalog.allLessons.toList();
+
+    for (final weak in p.weakTopics) {
+      final inUnit = lessons
+          .map((l) => ChemistryCatalog.locate(l.id)!)
+          .where((place) =>
+              place.unit.title == weak.topic && place.course.title.isNotEmpty)
+          .toList();
+      if (inUnit.isEmpty) continue;
+      final target = inUnit.firstWhere(
+          (place) => !p.isTopicCompleted(place.lesson.id),
+          orElse: () => inUnit.first);
+      final percent = (weak.accuracy * 100).round();
       return NorieMentorMessage(
-          title: 'One idea at a time',
-          body: early(topic)
-              ? 'Let us try ${topic.title} again.${concepts.isEmpty ? '' : ' Focus on $concepts.'}'
-              : 'Your last practice on ${topic.title} suggests another look.${concepts.isEmpty ? '' : ' Focus on $concepts.'} Review this lesson before trying a short practice.',
-          actionLabel: 'Review this lesson',
-          kind: 'priority',
-          topic: topic);
+        title: 'One idea at a time',
+        body:
+            'Your practice in ${weak.topic} is at $percent% so far. Review ${target.lesson.title} and its cheat sheet, then try the practice again.',
+        actionLabel: 'Review this lesson',
+        kind: 'priority',
+        place: target,
+      );
     }
-    if (signals.dueLessons.isNotEmpty) {
-      final topic = signals.dueLessons.first;
+
+    final saved = j.scienceLesson;
+    final savedPlace =
+        saved == null ? null : ChemistryCatalog.locate(saved.lessonId);
+    if (saved != null &&
+        savedPlace != null &&
+        saved.step > 0 &&
+        !saved.finished &&
+        !p.isTopicCompleted(saved.lessonId)) {
       return NorieMentorMessage(
-          title: 'See what you remember',
-          body: early(topic)
-              ? 'Ready to revisit ${topic.title}? Try a short review.'
-              : 'You passed an independent check on ${topic.title}. Enough time has passed for a later review. Try it without help to see what you remember.',
-          actionLabel: 'Start later review',
-          kind: 'retention',
-          topic: topic);
+        title: 'Pick up where you left off',
+        body:
+            'You are partway through ${savedPlace.lesson.title}. A few more screens and you reach the practice.',
+        actionLabel: 'Resume lesson',
+        kind: 'resume',
+        place: savedPlace,
+        resume: saved,
+      );
     }
-    if (signals.improvedLessons.isNotEmpty) {
-      final topic = signals.improvedLessons.first;
-      return NorieMentorMessage(
-          title: 'Your progress matters',
-          body:
-              'You earned an improvement badge in ${topic.title}. Build on it with a little optional practice.',
-          actionLabel: 'Build on this progress',
-          kind: 'improvement',
-          topic: topic);
+
+    final done = lessons.where((l) => p.isTopicCompleted(l.id)).length;
+    final next = lessons.where((l) => !p.isTopicCompleted(l.id)).firstOrNull;
+    if (next == null && lessons.isNotEmpty) {
+      return const NorieMentorMessage(
+        title: 'You finished every lesson so far',
+        body:
+            'Great work! Review your cheat sheets or take a challenge while new lessons are on the way.',
+        actionLabel: '',
+        kind: 'strength',
+      );
     }
-    if (signals.strongLessons.isNotEmpty) {
-      final topic = signals.strongLessons.first;
+    if (next == null) {
+      return const NorieMentorMessage(
+        title: 'Lessons are on the way',
+        body: 'New Science lessons will appear here as they are written.',
+        actionLabel: '',
+        kind: 'empty',
+      );
+    }
+    final place = ChemistryCatalog.locate(next.id)!;
+    if (done > 0) {
       return NorieMentorMessage(
-          title: 'Build from a strength',
-          body: early(topic)
-              ? 'You remembered ${topic.title} in a later review. Well done!'
-              : 'You demonstrated ${topic.title} in a later review, and your latest practice is still strong. Try connecting it with a new example.',
-          actionLabel: 'Practice this strength',
-          kind: 'strength',
-          topic: topic);
+        title: 'Ready for the next one?',
+        body:
+            'You finished $done ${done == 1 ? 'lesson' : 'lessons'}. Next up: ${next.title}, about ${next.minutes} minutes.',
+        actionLabel: 'Start next lesson',
+        kind: 'next',
+        place: place,
+      );
     }
     return NorieMentorMessage(
-        title: signals.completedLessons > 0
-            ? 'Ready for your next check'
-            : 'Start a small discovery',
-        body: signals.completedLessons > 0
-            ? 'Your completed lessons are saved. A lesson assessment can help show what you understand independently.'
-            : 'Complete a lesson and try its practice. Your own results will help Norie suggest what to learn or review next.',
-        actionLabel: 'Open Learn',
-        kind: 'start');
+      title: 'Start a small discovery',
+      body:
+          'Try ${next.title}: a quick guess, a few short cards and some practice. About ${next.minutes} minutes.',
+      actionLabel: 'Start lesson',
+      kind: 'start',
+      place: place,
+    );
   }
 }

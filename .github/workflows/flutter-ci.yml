@@ -84,7 +84,16 @@ jobs:
           old = "minSdk = flutter.minSdkVersion"
           if old not in text:
               raise SystemExit("Could not find Flutter minSdk declaration")
-          gradle.write_text(text.replace(old, "minSdk = 24"))
+          text = text.replace(old, "minSdk = 24")
+          # Study reminders (flutter_local_notifications) need core library
+          # desugaring for scheduled notifications.
+          java = "targetCompatibility = JavaVersion.VERSION_17"
+          if java not in text:
+              raise SystemExit("Could not find compileOptions to enable desugaring")
+          text = text.replace(
+              java, java + "\n        isCoreLibraryDesugaringEnabled = true", 1)
+          text += '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n'
+          gradle.write_text(text)
           PY
 
       - name: Install dependencies
@@ -93,19 +102,13 @@ jobs:
       - name: Analyze
         run: flutter analyze --no-pub
 
-      - name: Run tests
-        run: flutter test --no-pub
+      # Full suite with frozen features (leagues, shop, membership) enabled,
+      # then the store build's science checks with the default flags.
+      - name: Run tests (development flags)
+        run: flutter test --no-pub --dart-define=NORIE_SCIENCE_FOCUS=false
 
-      - name: Check curriculum structure and produce editorial report
-        run: dart tool/curriculum_health.dart --json --output build/curriculum-health.json
-
-      - name: Upload curriculum health report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: curriculum-health
-          path: build/curriculum-health.json
-          if-no-files-found: warn
+      - name: Run tests (store science focus)
+        run: flutter test --no-pub test/norie_product_focus_test.dart test/norie_science_focus_ui_test.dart test/science test/ui_refresh_test.dart
 
       - name: Test offline web cache
         run: |
@@ -115,8 +118,6 @@ jobs:
 
       - name: Verify private league scoring and database permissions
         run: |
-          dart run scripts/export_ranked_bank.dart
-          git diff --exit-code -- supabase/functions/verified-leagues/ranked-bank.json
           node --test test/verified_leagues_test.mjs
           npm install --prefix "$RUNNER_TEMP/norie-league-validation" --no-save --no-package-lock --no-audit --no-fund @electric-sql/pglite@0.3.14
           node scripts/verify_league_database.mjs "$RUNNER_TEMP/norie-league-validation/node_modules/@electric-sql/pglite/dist/index.js"

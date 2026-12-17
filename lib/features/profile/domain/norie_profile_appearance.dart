@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'norie_cosmetics.dart';
 import 'norie_explorer_appearance.dart';
 
 /// Cosmetic choices only. No learning history is included in this display value.
@@ -201,12 +202,10 @@ abstract final class NorieAppearanceCatalog {
         'Prismatic profile aura'),
   ];
   static Iterable<String> get bundleIds => bundles.map((b) => b.id);
-  static const avatars = {
-    'norie': 'Norie',
-    'comet': 'Comet',
-    'leaf': 'Leaf',
-    'orbit': 'Orbit',
-    'prism': 'Prism'
+
+  /// Profile pictures, from the collection catalog.
+  static final Map<String, String> avatars = {
+    for (final item in NorieCosmetics.pictures) item.id: item.title
   };
   static const poses = {
     'welcome': 'Welcome',
@@ -232,31 +231,17 @@ abstract final class NorieAppearanceCatalog {
     'orbit': 'Orbit halo',
     'prism': 'Prismatic aura'
   };
-  static const _backgroundLevels = {
-    'plain': 1,
-    'stars': 5,
-    'aurora': 15,
-    'constellation': 30
-  };
-  static const _nameplateLevels = {
-    'explorer': 1,
-    'curious': 5,
-    'scholar': 15,
-    'specialist': 30,
-    'master': 50
-  };
-  static const _frameEffectLevels = {
-    'none': 1,
-    'glow': 5,
-    'orbit': 30,
-    'prism': 50
-  };
+  static Map<String, int> _levels(NorieCosmeticKind kind) =>
+      {for (final item in NorieCosmetics.of(kind)) item.id: item.level};
+  static final _backgroundLevels = _levels(NorieCosmeticKind.background);
+  static final _nameplateLevels = _levels(NorieCosmeticKind.nameplate);
+  static final _frameEffectLevels = _levels(NorieCosmeticKind.effect);
   static NorieRankBundle bundle(String id) =>
       bundles.firstWhere((b) => b.id == id);
   static NorieRankBundle bundleForLevel(int level) =>
       bundles.lastWhere((b) => b.level <= level, orElse: () => bundles.first);
   static int avatarLevel(String id) =>
-      bundles.firstWhere((b) => b.avatar == id).level;
+      NorieCosmetics.find(NorieCosmeticKind.picture, id)?.level ?? 99;
   static int poseLevel(String id) => id == 'welcome'
       ? 1
       : id == 'study'
@@ -264,8 +249,29 @@ abstract final class NorieAppearanceCatalog {
           : 15;
   static Color accent(NorieProfileAppearance value) =>
       bundle(value.paletteId).colors[value.accentIndex.clamp(0, 2)];
+
+  /// The collection items [value] uses, one per kind.
+  static List<NorieCosmetic?> itemsOf(NorieProfileAppearance value) => [
+        NorieCosmetics.find(NorieCosmeticKind.picture, value.avatarId),
+        NorieCosmetics.find(NorieCosmeticKind.frame, value.frameId),
+        NorieCosmetics.find(NorieCosmeticKind.background, value.backgroundId),
+        NorieCosmetics.find(NorieCosmeticKind.nameplate, value.nameplateId),
+        NorieCosmetics.find(NorieCosmeticKind.effect, value.frameEffectId),
+      ];
+
+  /// Whether [value] may be saved. With [unlocked] (economy item ids), paid
+  /// items must also have been unlocked with credits; items already in
+  /// [grandfathered] (the learner's saved look) stay usable.
   static bool canEquip(
-          NorieProfileAppearance value, int level, Set<String> trophies) =>
+          NorieProfileAppearance value, int level, Set<String> trophies,
+          {Set<String>? unlocked, NorieProfileAppearance? grandfathered}) =>
+      (unlocked == null ||
+          itemsOf(value).every((item) =>
+              item != null &&
+              (NorieCosmetics.owns(item, level, unlocked) ||
+                  grandfathered != null &&
+                      itemsOf(grandfathered)
+                          .any((old) => old?.unlockId == item.unlockId)))) &&
       avatarLevel(value.avatarId) <= level &&
       bundle(value.frameId).level <= level &&
       bundle(value.paletteId).level <= level &&

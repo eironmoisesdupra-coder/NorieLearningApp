@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:norie_learning/features/curriculum/domain/curriculum_fingerprint.dart';
+import 'package:norie_learning/core/integrity/curriculum_fingerprint.dart';
 import 'package:norie_learning/features/learning/domain/anatomy_hint_library.dart';
 
 // Synthetic editorial fixtures only. These are not shipped anatomical claims.

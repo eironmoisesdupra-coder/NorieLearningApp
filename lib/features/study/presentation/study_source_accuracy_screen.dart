@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../domain/norie_study_models.dart';
 import '../domain/study_source_review.dart';
 import '../data/norie_study_service.dart';
-import '../../curriculum/presentation/curriculum_session_guard.dart';
+import '../../../core/account/curriculum_session_guard.dart';
 
 /// Human source inspection, not an AI or scientific correctness certification.
 /// Decisions persist by learner and content revision, never as expert approval.

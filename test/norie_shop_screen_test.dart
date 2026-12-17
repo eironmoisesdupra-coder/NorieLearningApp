@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:norie_learning/features/learning/presentation/science_tracks.dart';
 import 'package:norie_learning/core/progression/norie_progression.dart';
 import 'package:norie_learning/features/commerce/presentation/norie_shop_placeholder_screen.dart';
 import 'package:norie_learning/features/profile/data/norie_profile_appearance_store.dart';
@@ -121,7 +122,7 @@ void main() {
     expect(find.text('Confirm purchase'), findsNothing);
     await tester.tap(find.text('Explore lessons'));
     await tester.pumpAndSettle();
-    expect(find.text('Subject World Map'), findsOneWidget);
+    expect(find.byType(ScienceHubScreen), findsOneWidget);
     expect(NorieProgression.instance.credits, 0);
     await tester.pageBack();
     await tester.pumpAndSettle();

@@ -44,7 +44,7 @@ jobs:
       - name: Build bundled Flutter app
         run: |
           flutter pub get --enforce-lockfile
-          flutter build web --no-pub --release --base-href "/" --no-web-resources-cdn
+          flutter build web --no-pub --release --base-href "/" --no-web-resources-cdn --dart-define=NORIE_SCIENCE_FOCUS=false
       - name: Install desktop build dependencies
         working-directory: desktop
         run: npm ci --no-audit --no-fund
@@ -53,8 +53,8 @@ jobs:
         run: npm test
       - name: Verify browser updates preserve offline progress across tabs
         run: node desktop/test/web-update.cjs
-      - name: Verify classroom file exchange and seasonal navigation
-        run: node desktop/test/classroom-seasonal-web.cjs
+      - name: Verify Science Learn navigation and retired features
+        run: node desktop/test/science-learn-web.cjs
       - name: Verify private diagnostics export and offline reward controls
         run: node desktop/test/economy-diagnostics-web.cjs
       - name: Verify durable source comparisons in compiled phone UI
@@ -67,11 +67,6 @@ jobs:
       - name: Package Windows app
         working-directory: desktop
         run: npm run package:windows
-      - name: Verify packaged LAN classroom with a native Dart learner
-        working-directory: desktop
-        run: |
-          flutter precache --windows
-          npm run test:lan
       - name: Verify offline audio playback and persisted settings
         working-directory: desktop
         run: npm run test:audio

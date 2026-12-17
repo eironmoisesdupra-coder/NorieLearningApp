@@ -1,42 +1,41 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:norie_learning/core/progression/norie_lesson_journey.dart';
-import 'package:norie_learning/features/content/data/norie_foundation_curriculum.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final journey = NorieLessonJourney.instance;
-  final topic = NorieFoundationCurriculum.topicsFor('Science', 'g2').first;
+  // A reading-lesson ID from the retired curriculum: still stored and synced.
+  const topicId = 'science.g2.retired-sample';
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     await journey.reset();
   });
   test('last lesson and reading offset survive reload and export', () async {
-    journey.openTopic(topic.id);
-    journey.recordOffset(topic.id, 456);
+    journey.openTopic(topicId);
+    journey.recordOffset(topicId, 456);
     await journey.flush();
     final state = journey.exportState();
     await journey.load();
-    expect(journey.lastTopic?.id, topic.id);
-    expect(journey.offsetFor(topic.id), 456);
+    expect(journey.lastTopicId, topicId);
+    expect(journey.offsetFor(topicId), 456);
     expect(journey.exportState(), state);
   });
-  test('missing curriculum IDs remain portable but have no resume target',
-      () async {
+  test('retired reading bookmarks stay portable in backups', () async {
     await journey.replaceState({
       'last_topic_id': 'removed.lesson',
       'reading_offsets': {'removed.lesson': 72},
     });
-    expect(journey.lastTopic, isNull);
     expect(journey.exportState()['last_topic_id'], 'removed.lesson');
+    expect(journey.scienceLesson, isNull);
   });
   test('invalid replacement leaves existing state intact', () async {
-    journey.openTopic(topic.id);
+    journey.openTopic(topicId);
     final before = journey.exportState();
     await expectLater(
         journey.replaceState({
-          'last_topic_id': topic.id,
-          'reading_offsets': {topic.id: -1},
+          'last_topic_id': topicId,
+          'reading_offsets': {topicId: -1},
         }),
         throwsFormatException);
     expect(journey.exportState(), before);
@@ -46,8 +45,8 @@ void main() {
     for (final offset in [double.nan, double.infinity, '300', null]) {
       expect(
           () => NorieLessonJourney.validateState({
-                'last_topic_id': topic.id,
-                'reading_offsets': {topic.id: offset},
+                'last_topic_id': topicId,
+                'reading_offsets': {topicId: offset},
               }),
           throwsFormatException);
     }
@@ -59,17 +58,17 @@ void main() {
         throwsFormatException);
   });
   test('reset clears saved offsets and pending writes', () async {
-    journey.openTopic(topic.id);
-    journey.recordOffset(topic.id, 800);
+    journey.openTopic(topicId);
+    journey.recordOffset(topicId, 800);
     await journey.reset();
     await journey.load();
-    expect(journey.lastTopic, isNull);
-    expect(journey.offsetFor(topic.id), 0);
+    expect(journey.lastTopicId, isNull);
+    expect(journey.offsetFor(topicId), 0);
   });
   test('guarded replacement does not apply after account ownership changes',
       () async {
     var current = false;
-    journey.openTopic(topic.id);
+    journey.openTopic(topicId);
     await journey.flush();
     final before = journey.exportState();
     await journey.replaceState(
@@ -108,7 +107,7 @@ void main() {
 
   test('guard cancellation during preparation cannot partially apply state',
       () async {
-    journey.openTopic(topic.id);
+    journey.openTopic(topicId);
     var current = true;
     var committed = false;
     final operation = journey.replaceState(NorieLessonJourney.emptyState,
@@ -116,7 +115,7 @@ void main() {
     current = false;
     expect(await operation, isFalse);
     expect(committed, isFalse);
-    expect(journey.lastTopicId, topic.id);
+    expect(journey.lastTopicId, topicId);
   });
 
   test('malformed map offsets and unknown journey fields are rejected', () {
