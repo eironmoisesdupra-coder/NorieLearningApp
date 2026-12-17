@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/audio/norie_audio_manager.dart';
 
 import '../../../core/mascot/norie_app_context.dart';
 import '../../../core/mascot/norie_mascot_scope.dart';
@@ -44,6 +45,7 @@ class _MainShellState extends State<MainShell> {
   void _selectTab(int index) {
     final safeIndex = index.clamp(0, 4).toInt();
     if (_index == safeIndex) return;
+    NorieAudioManager.instance.playUiSelect();
     setState(() => _index = safeIndex);
     _reportContext(safeIndex);
   }
@@ -96,13 +98,13 @@ class _MainShellState extends State<MainShell> {
             onTabSelected: _selectTab,
           ),
           ChallengeScreen(onTabSelected: _selectTab),
-          ProgressScreen(
-            embedded: true,
-            onTabSelected: _selectTab,
+          TickerMode(
+            enabled: _index == 3,
+            child: ProgressScreen(embedded: true, onTabSelected: _selectTab),
           ),
-          ProfileScreen(
-            embedded: true,
-            onTabSelected: _selectTab,
+          TickerMode(
+            enabled: _index == 4,
+            child: ProfileScreen(embedded: true, onTabSelected: _selectTab),
           ),
         ],
       ),
@@ -227,12 +229,24 @@ class _DockItem extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(
-                  icon,
-                  size: selected ? 24 : 22,
-                  color: selected
-                      ? NorieColors.cyan
-                      : NorieColors.textSecondary,
+                AnimatedScale(
+                  scale: selected ? 1.18 : 1,
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 420),
+                  curve: Curves.elasticOut,
+                  child: AnimatedSlide(
+                    offset: selected ? const Offset(0, -.12) : Offset.zero,
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutBack,
+                    child: Icon(
+                      icon,
+                      size: 22,
+                      color: selected
+                          ? NorieColors.cyan
+                          : NorieColors.textSecondary,
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 3),
                 Text(
@@ -241,8 +255,7 @@ class _DockItem extends StatelessWidget {
                   overflow: TextOverflow.fade,
                   style: TextStyle(
                     fontSize: 8.5,
-                    fontWeight:
-                        selected ? FontWeight.w900 : FontWeight.w700,
+                    fontWeight: selected ? FontWeight.w900 : FontWeight.w700,
                     color: selected
                         ? NorieColors.textPrimary
                         : NorieColors.textSecondary,

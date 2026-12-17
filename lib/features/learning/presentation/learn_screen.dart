@@ -1,19 +1,19 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/assets/norie_assets.dart';
 import '../../../core/mascot/norie_mascot_scope.dart';
 import '../../../core/mascot/tutorial/norie_tutorial_models.dart';
 import '../../../core/mascot/tutorial/norie_tutorial_overlay.dart';
 import '../../../core/progression/norie_progression.dart';
 import '../../../core/theme/norie_theme.dart';
+import '../../../core/widgets/norie_fun.dart';
 import '../../common/presentation/coming_soon_screen.dart';
-import '../../content/presentation/norie_grade_select_screen.dart';
 import '../../navigation/presentation/norie_drawer.dart';
 import '../../progress/presentation/progress_screen.dart';
 import '../../study/presentation/study_generator_screen.dart';
 import '../../study/presentation/study_hub_screen.dart';
 import 'anatomy_lab_placeholder_screen.dart';
-
+import 'learn_continue_card.dart';
+import 'science_tracks.dart';
 
 class LearnScreen extends StatefulWidget {
   const LearnScreen({
@@ -30,196 +30,221 @@ class LearnScreen extends StatefulWidget {
 }
 
 class _LearnScreenState extends State<LearnScreen> {
-  int _questionCount = 10;
+  static const _defaultQuestionCount = 10;
 
-  void _previewOnly(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+  void _push(Widget screen) => Navigator.of(context)
+      .push(MaterialPageRoute<void>(builder: (_) => screen));
+
+  void _openAi() => _push(
+      const StudyGeneratorScreen(initialQuestionCount: _defaultQuestionCount));
+
+  void _openAnatomy() {
+    NorieProgression.instance.recordSubjectExplored('3D Anatomy Lab');
+    _push(const AnatomyLabPlaceholderScreen());
   }
+
+  List<_HubDoor> get _toolDoors => [
+        _HubDoor('3D Anatomy Lab', 'Explore structures · identification quiz',
+            Icons.accessibility_new_rounded, NorieColors.cyan, _openAnatomy),
+        _HubDoor(
+            'AI Study Material Generator',
+            'Turn your notes, files and photos into practice',
+            Icons.auto_awesome_rounded,
+            NorieColors.violet,
+            _openAi,
+            tutorialId: 'learn.ai'),
+        _HubDoor(
+            'Saved Study Sets',
+            'Review sets you already made',
+            Icons.library_books_rounded,
+            NorieColors.magenta,
+            () => _push(const StudyHubScreen())),
+      ];
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        drawer: NorieDrawer(
+            selectedSection: NorieDrawerSection.learn,
+            onTabSelected: widget.onTabSelected),
+        drawerEdgeDragWidth: 48,
+        body: NorieTutorialEntry(
+          definition: NorieTutorialCatalog.learn,
+          autoStart: false,
+          child: SafeArea(
+              child: Center(
+                  child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: ListView(
+              key: const PageStorageKey('learn-hub'),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 110),
+              children: [
+                Builder(
+                    builder: (drawerContext) => _LearnHeader(
+                        onMenuPressed: () =>
+                            Scaffold.of(drawerContext).openDrawer())),
+                const SizedBox(height: 14),
+                NoriePopIn(
+                    child:
+                        LearnContinueCard(onChooseSubject: _scrollToSubjects)),
+                const SizedBox(height: 22),
+                NorieTutorialTarget(
+                  id: 'learn.subjects',
+                  child: _SectionTitle(
+                    key: _subjectsKey,
+                    title: 'Science',
+                    subtitle:
+                        'Pick a field. Grade 11 to college, and lessons work offline.',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const ScienceFieldGrid(compact: true),
+                const SizedBox(height: 22),
+                const _SectionTitle(
+                  title: 'Labs & study tools',
+                  subtitle:
+                      'Explore the body in 3D, or turn your own material into practice.',
+                ),
+                const SizedBox(height: 12),
+                _HubGrid(doors: _toolDoors),
+              ],
+            ),
+          ))),
+        ),
+        bottomNavigationBar: widget.embedded
+            ? null
+            : _LearnBottomNavigation(onTabSelected: widget.onTabSelected),
+      );
+
+  final _subjectsKey = GlobalKey();
+
+  void _scrollToSubjects() {
+    final target = _subjectsKey.currentContext;
+    if (target != null) {
+      Scrollable.ensureVisible(target,
+          duration: const Duration(milliseconds: 350), alignment: .05);
+    }
+  }
+}
+
+class _HubDoor {
+  const _HubDoor(this.title, this.subtitle, this.icon, this.color, this.onTap,
+      {this.tutorialId});
+
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final Color color;
+  final VoidCallback onTap;
+  final String? tutorialId;
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle({super.key, required this.title, required this.subtitle});
+
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title,
+              style:
+                  const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 4),
+          Text(subtitle,
+              style: const TextStyle(
+                  color: NorieColors.textSecondary, fontSize: 12, height: 1.4)),
+        ],
+      );
+}
+
+/// Two columns on ordinary phones; one column on narrow screens or with large
+/// text so titles never clip. A lone item always takes the full width.
+class _HubGrid extends StatelessWidget {
+  const _HubGrid({required this.doors});
+
+  final List<_HubDoor> doors;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, c) {
+        final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+        final columns =
+            doors.length > 1 && c.maxWidth >= 340 && scale < 1.35 ? 2 : 1;
+        const gap = 12.0;
+        final width = (c.maxWidth - gap * (columns - 1)) / columns;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (var i = 0; i < doors.length; i++)
+              SizedBox(
+                // An odd last tile spans the row instead of leaving a hole.
+                width:
+                    columns == 2 && i == doors.length - 1 && doors.length.isOdd
+                        ? c.maxWidth
+                        : width,
+                child: _wrapTarget(doors[i], i),
+              ),
+          ],
+        );
+      });
+
+  Widget _wrapTarget(_HubDoor door, int index) {
+    final tile = NoriePopIn(index: index + 1, child: _HubTile(door: door));
+    return door.tutorialId == null
+        ? tile
+        : NorieTutorialTarget(id: door.tutorialId!, child: tile);
+  }
+}
+
+class _HubTile extends StatelessWidget {
+  const _HubTile({required this.door});
+
+  final _HubDoor door;
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      drawer: NorieDrawer(
-        selectedSection: NorieDrawerSection.learn,
-        onTabSelected: widget.onTabSelected,
-      ),
-      drawerEdgeDragWidth: 48,
-      body: NorieTutorialEntry(
-        definition: NorieTutorialCatalog.learn,
-        child: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 760),
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 110),
-              children: [
-                Builder(
-                  builder: (drawerContext) => _LearnHeader(
-                    onMenuPressed: () =>
-                        Scaffold.of(drawerContext).openDrawer(),
-                  ),
+    final color = door.color;
+    return NorieChunkyCard(
+      accent: color,
+      onTap: door.onTap,
+      semanticLabel: door.title,
+      radius: 22,
+      padding: const EdgeInsets.all(15),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 106),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(children: [
+              NorieSticker(icon: door.icon, color: color, size: 46, wiggles: 1),
+              const Spacer(),
+              Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: .2),
+                  shape: BoxShape.circle,
                 ),
-                const SizedBox(height: 18),
-                NorieTutorialTarget(
-                  id: 'learn.ai',
-                  child: _LearnHero(
-                    onAiTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => StudyGeneratorScreen(
-                          initialQuestionCount: _questionCount,
-                        ),
-                      ),
-                    );
-                    },
-                  ),
-                ),
-                const SizedBox(height: 28),
-                const Text(
-                  'Explore Subjects',
-                  style: TextStyle(
-                    fontSize: 29,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -.7,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  'Choose a learning area, then dive into focused topics and mastery paths.',
-                  style: TextStyle(
+                child:
+                    Icon(Icons.arrow_forward_rounded, size: 16, color: color),
+              ),
+            ]),
+            const SizedBox(height: 12),
+            Text(door.title,
+                style: const TextStyle(
+                    fontSize: 15, fontWeight: FontWeight.w900, height: 1.2)),
+            const SizedBox(height: 4),
+            Text(door.subtitle,
+                style: const TextStyle(
                     color: NorieColors.textSecondary,
-                    height: 1.45,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                NorieTutorialTarget(
-                  id: 'learn.subjects',
-                  child: _SubjectTile(
-                    title: 'Mathematics',
-                  subtitle: 'Algebra · Geometry · Calculus · Statistics',
-                  icon: Icons.calculate_rounded,
-                  color: NorieColors.primary,
-                  progress: .68,
-                  badge: 'EXPANDING',
-                  onTap: () {
-                    NorieProgression.instance
-                        .recordSubjectExplored('Mathematics');
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const NorieGradeSelectScreen(
-                          subject: 'Mathematics',
-                          icon: Icons.calculate_rounded,
-                          accent: NorieColors.primary,
-                        ),
-                      ),
-                    );
-                    },
-                  ),
-                ),
-                const SizedBox(height: 12),
-                _SubjectTile(
-                  title: 'Science',
-                  subtitle: 'Chemistry · Biology · Physics · Earth Science',
-                  icon: Icons.science_rounded,
-                  color: NorieColors.green,
-                  progress: .72,
-                  badge: 'LIVE',
-                  onTap: () {
-                    NorieProgression.instance.recordSubjectExplored('Science');
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const NorieGradeSelectScreen(
-                          subject: 'Science',
-                          icon: Icons.science_rounded,
-                          accent: NorieColors.green,
-                        ),
-                      ),
-                    );
-                  },
-                ),
-                const SizedBox(height: 12),
-                _SubjectTile(
-                  title: '3D Anatomy Lab',
-                  subtitle: 'Layered human anatomy · 3D viewer · Identification',
-                  icon: Icons.accessibility_new_rounded,
-                  color: NorieColors.cyan,
-                  progress: 0,
-                  badge: 'LIVE',
-                  onTap: () {
-                    NorieProgression.instance
-                        .recordSubjectExplored('3D Anatomy Lab');
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const AnatomyLabPlaceholderScreen(),
-                      ),
-                    );
-                  },
-                ),
-                const SizedBox(height: 12),
-                _SubjectTile(
-                  title: 'English',
-                  subtitle: 'Grammar · Vocabulary · Reading · Communication',
-                  icon: Icons.menu_book_rounded,
-                  color: NorieColors.orange,
-                  progress: .45,
-                  badge: 'EXPANDING',
-                  onTap: () {
-                    NorieProgression.instance.recordSubjectExplored('English');
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const NorieGradeSelectScreen(
-                          subject: 'English',
-                          icon: Icons.menu_book_rounded,
-                          accent: NorieColors.orange,
-                        ),
-                      ),
-                    );
-                  },
-                ),
-                const SizedBox(height: 28),
-                _AiQaPreview(
-                  selectedCount: _questionCount,
-                  onCountSelected: (value) {
-                    if (value == 100) {
-                      _previewOnly(
-                        '100 questions is a Premium-plan preview option.',
-                      );
-                      return;
-                    }
-                    setState(() => _questionCount = value);
-                  },
-                  onPreviewTap: (action) {
-                    if (action == 'hub') {
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const StudyHubScreen(),
-                        ),
-                      );
-                      return;
-                    }
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => StudyGeneratorScreen(
-                          initialQuestionCount: _questionCount,
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ],
-            ),
-          ),
+                    fontSize: 11,
+                    height: 1.35)),
+          ],
         ),
       ),
-      ),
-      bottomNavigationBar: widget.embedded
-          ? null
-          : _LearnBottomNavigation(onTabSelected: widget.onTabSelected),
     );
   }
 }
@@ -285,656 +310,6 @@ class _LearnHeader extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _LearnHero extends StatelessWidget {
-  const _LearnHero({required this.onAiTap});
-
-  final VoidCallback onAiTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(30),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color(0xFF10295A),
-            Color(0xFF20235D),
-            Color(0xFF441A5F),
-          ],
-        ),
-        border: Border.all(
-          color: NorieColors.violet.withValues(alpha: .42),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: NorieColors.violet.withValues(alpha: .13),
-            blurRadius: 32,
-            offset: const Offset(0, 15),
-          ),
-        ],
-      ),
-      child: Stack(
-        children: [
-          const Positioned(
-            right: -24,
-            top: -34,
-            child: _HeroGlow(
-              size: 150,
-              color: Color(0x3322D3EE),
-            ),
-          ),
-          const Positioned(
-            left: -38,
-            bottom: -70,
-            child: _HeroGlow(
-              size: 180,
-              color: Color(0x22EC4899),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 18, 10, 18),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 9,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: .07),
-                          borderRadius: BorderRadius.circular(99),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: .10),
-                          ),
-                        ),
-                        child: const Text(
-                          'YOUR LEARNING UNIVERSE',
-                          style: TextStyle(
-                            fontSize: 8,
-                            letterSpacing: 1.35,
-                            fontWeight: FontWeight.w900,
-                            color: Color(0xFFB7F5FF),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 11),
-                      const Text(
-                        'Choose a path.\nBuild real mastery.',
-                        style: TextStyle(
-                          fontSize: 25,
-                          height: 1.02,
-                          letterSpacing: -.65,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      const SizedBox(height: 9),
-                      const Text(
-                        'Lessons, challenges, AI study tools, and future interactive labs all connect to one progression system.',
-                        style: TextStyle(
-                          color: Color(0xFFC5D0EA),
-                          fontSize: 11,
-                          height: 1.42,
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      FilledButton.icon(
-                        onPressed: onAiTap,
-                        icon: const Icon(
-                          Icons.auto_awesome_rounded,
-                          size: 17,
-                        ),
-                        label: const Text('Create with Norie AI'),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: NorieColors.cyan,
-                          foregroundColor: NorieColors.background,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 13,
-                            vertical: 11,
-                          ),
-                          textStyle: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 4),
-                SizedBox(
-                  width: 124,
-                  height: 150,
-                  child: Image.asset(
-                    NorieAssets.mascotStudying,
-                    fit: BoxFit.contain,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _HeroGlow extends StatelessWidget {
-  const _HeroGlow({
-    required this.size,
-    required this.color,
-  });
-
-  final double size;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: color,
-      ),
-    );
-  }
-}
-
-class _SubjectTile extends StatelessWidget {
-  const _SubjectTile({
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-    required this.color,
-    required this.progress,
-    required this.onTap,
-    this.badge,
-  });
-
-  final String title;
-  final String subtitle;
-  final IconData icon;
-  final Color color;
-  final double progress;
-  final VoidCallback onTap;
-  final String? badge;
-
-  @override
-  Widget build(BuildContext context) {
-    final safeProgress = progress.clamp(0.0, 1.0).toDouble();
-
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(24),
-        child: Ink(
-          padding: const EdgeInsets.all(17),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                color.withValues(alpha: .13),
-                NorieColors.surface.withValues(alpha: .96),
-                NorieColors.surface.withValues(alpha: .82),
-              ],
-            ),
-            border: Border.all(
-              color: color.withValues(alpha: .33),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: color.withValues(alpha: .055),
-                blurRadius: 22,
-                offset: const Offset(0, 10),
-              ),
-            ],
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 58,
-                height: 58,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(18),
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      color.withValues(alpha: .30),
-                      color.withValues(alpha: .08),
-                    ],
-                  ),
-                  border: Border.all(
-                    color: color.withValues(alpha: .34),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: color.withValues(alpha: .14),
-                      blurRadius: 18,
-                    ),
-                  ],
-                ),
-                child: Icon(icon, color: color, size: 30),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            title,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                        ),
-                        if (badge != null)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 7,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: color.withValues(alpha: .10),
-                              borderRadius: BorderRadius.circular(99),
-                              border: Border.all(
-                                color: color.withValues(alpha: .27),
-                              ),
-                            ),
-                            child: Text(
-                              badge!,
-                              style: TextStyle(
-                                color: color,
-                                fontSize: 7,
-                                letterSpacing: .7,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      subtitle,
-                      style: const TextStyle(
-                        color: NorieColors.textSecondary,
-                        fontSize: 10.5,
-                        height: 1.35,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: LinearProgressIndicator(
-                            value: safeProgress,
-                            minHeight: 5,
-                            borderRadius: BorderRadius.circular(99),
-                            color: color,
-                            backgroundColor: color.withValues(alpha: .10),
-                          ),
-                        ),
-                        const SizedBox(width: 9),
-                        Text(
-                          safeProgress == 0
-                              ? 'Preview'
-                              : '${(safeProgress * 100).round()}%',
-                          style: TextStyle(
-                            fontSize: 9,
-                            color: color,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 10),
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: .04),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: .08),
-                  ),
-                ),
-                child: const Icon(
-                  Icons.arrow_forward_rounded,
-                  size: 17,
-                  color: NorieColors.textSecondary,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _AiQaPreview extends StatelessWidget {
-  const _AiQaPreview({
-    required this.selectedCount,
-    required this.onCountSelected,
-    required this.onPreviewTap,
-  });
-
-  final int selectedCount;
-  final ValueChanged<int> onCountSelected;
-  final ValueChanged<String> onPreviewTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(19),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(26),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color(0xFF141E47),
-            Color(0xFF26194D),
-            Color(0xFF35164B),
-          ],
-        ),
-        border: Border.all(
-          color: NorieColors.violet.withValues(alpha: .58),
-        ),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x285B5CE2),
-            blurRadius: 26,
-            offset: Offset(0, 12),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _PreviewPill(),
-                    SizedBox(height: 10),
-                    Text(
-                      'AI Study Material Generator',
-                      style: TextStyle(
-                        fontSize: 23,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    SizedBox(height: 6),
-                    Text(
-                      'Turn your own notes, documents, and images into grounded practice and source-based Q&A.',
-                      style: TextStyle(
-                        color: NorieColors.textSecondary,
-                        height: 1.4,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 10),
-              SizedBox(
-                width: 100,
-                height: 100,
-                child: Image.asset(
-                  NorieAssets.mascotStudying,
-                  fit: BoxFit.contain,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          _SourceOption(
-            number: '1',
-            icon: Icons.notes_rounded,
-            title: 'Paste Notes',
-            subtitle: 'Paste notes, textbook content, or copied text.',
-            color: NorieColors.violet,
-            onTap: () => onPreviewTap('create'),
-          ),
-          const SizedBox(height: 9),
-          _SourceOption(
-            number: '2',
-            icon: Icons.upload_file_rounded,
-            title: 'Upload Source',
-            subtitle:
-                'PDF, PowerPoint, Word, TXT, Markdown, and supported files.',
-            color: NorieColors.cyan,
-            onTap: () => onPreviewTap('create'),
-          ),
-          const SizedBox(height: 9),
-          _SourceOption(
-            number: '3',
-            icon: Icons.image_rounded,
-            title: 'Upload Images',
-            subtitle: 'Photos of notes, textbook pages, diagrams, and more.',
-            color: NorieColors.magenta,
-            onTap: () => onPreviewTap('create'),
-          ),
-          const SizedBox(height: 18),
-          const Row(
-            children: [
-              Icon(
-                Icons.tag_rounded,
-                size: 19,
-                color: NorieColors.cyan,
-              ),
-              SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  '4. Number of Items / Questions',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-              ),
-              Text(
-                'Free max: 40',
-                style: TextStyle(
-                  color: NorieColors.textSecondary,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final value in const [5, 10, 20, 40])
-                ChoiceChip(
-                  label: Text('$value'),
-                  selected: selectedCount == value,
-                  onSelected: (_) => onCountSelected(value),
-                ),
-              ActionChip(
-                avatar: const Icon(
-                  Icons.workspace_premium_rounded,
-                  size: 17,
-                  color: NorieColors.orange,
-                ),
-                label: const Text('100 · Premium'),
-                onPressed: () => onCountSelected(100),
-              ),
-            ],
-          ),
-          const SizedBox(height: 17),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: () => onPreviewTap('create'),
-              icon: const Icon(Icons.auto_awesome_rounded),
-              label: const Text('Create Study Set'),
-              style: FilledButton.styleFrom(
-                backgroundColor: NorieColors.violet,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 15),
-              ),
-            ),
-          ),
-          const SizedBox(height: 9),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: () => onPreviewTap('hub'),
-              icon: const Icon(Icons.library_books_rounded),
-              label: const Text('Open Saved Study Sets'),
-            ),
-          ),
-          const SizedBox(height: 9),
-          const Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.fact_check_outlined,
-                size: 14,
-                color: NorieColors.textSecondary,
-              ),
-              SizedBox(width: 5),
-              Text(
-                'Grounded in your source · synced to your Norie account',
-                style: TextStyle(
-                  fontSize: 10,
-                  color: NorieColors.textSecondary,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _PreviewPill extends StatelessWidget {
-  const _PreviewPill();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-      decoration: BoxDecoration(
-        color: NorieColors.violet.withValues(alpha: .16),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(
-          color: NorieColors.violet.withValues(alpha: .48),
-        ),
-      ),
-      child: const Text(
-        'AI STUDY LAB · LIVE',
-        style: TextStyle(
-          fontSize: 9,
-          letterSpacing: 1,
-          color: NorieColors.violet,
-          fontWeight: FontWeight.w900,
-        ),
-      ),
-    );
-  }
-}
-
-class _SourceOption extends StatelessWidget {
-  const _SourceOption({
-    required this.number,
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.color,
-    required this.onTap,
-  });
-
-  final String number;
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final Color color;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: const Color(0xCC101B36),
-      borderRadius: BorderRadius.circular(17),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(17),
-        child: Padding(
-          padding: const EdgeInsets.all(13),
-          child: Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: .13),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(icon, color: color, size: 21),
-              ),
-              const SizedBox(width: 11),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '$number. $title',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      style: const TextStyle(
-                        color: NorieColors.textSecondary,
-                        fontSize: 10,
-                        height: 1.35,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const Icon(
-                Icons.chevron_right_rounded,
-                color: NorieColors.textSecondary,
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

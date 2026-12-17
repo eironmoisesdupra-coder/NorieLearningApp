@@ -4,21 +4,21 @@
 
 | Level | Rank |
 | ---: | --- |
-| 1 | Explorer |
-| 5 | Curious Mind |
+| 1 | Rookie |
+| 5 | Explorer |
 | 15 | Scholar |
-| 30 | Specialist |
-| 50 | Master |
+| 30 | Expert |
+| 50 | Professor |
 
 A learner keeps the most recently unlocked rank until the next milestone.
 
 Examples:
 
-- Level 3 → Explorer
-- Level 8 → Curious Mind
+- Level 3 → Rookie
+- Level 8 → Explorer
 - Level 21 → Scholar
-- Level 37 → Specialist
-- Level 50 → Master
+- Level 37 → Expert
+- Level 50 → Professor
 
 ## XP curve
 
@@ -44,12 +44,12 @@ Examples:
 
 Level 50 is currently the maximum level.
 
-## Current demo state
+## XP example
 
-The prototype begins with **1,250 total XP**, which resolves to:
+A learner with **1,250 total XP** resolves to:
 
 - Level 8
-- Curious Mind
+- Explorer
 - 25 / 275 XP toward Level 9
 
 The Home screen reads this data dynamically instead of using a hard-coded level.
@@ -63,6 +63,12 @@ The Home screen reads this data dynamically instead of using a hard-coded level.
 
 The results screen awards earned XP, updates the level bar, and announces level-ups and rank unlocks.
 
-## Future persistence
+## Persistence
 
-The current prototype keeps progression in app memory for the active session. Persistent progression will later move into the learner account/backend so XP survives refreshes and syncs across devices.
+Learning progress is saved locally and survives ordinary app restarts. Available account backup/sync has its own status; do not assume an unsynced change is already available on another device.
+
+## Rank visuals and saved cosmetics
+
+Ranks use original bundled Flutter pencil, compass, book, science-flask and graduation illustrations. Large views retain restrained glow and particle accents; small badges and rank rows remain static. OS accessibility, app reduced motion and inactive-route TickerMode stop motion. Cosmetics grant no extra XP, mastery or lesson access.
+
+Persistent IDs remain unchanged: `explorer` = Rookie (1), `curious` = Explorer (5), `scholar` = Scholar (15), `specialist` = Expert (30), `master` = Professor (50). Appearance presets, ownership and cloud/backup data retain their meaning. Labels derive from levels; the ambiguous old visible title Scholar is never used as a saved cosmetic identifier. Legacy rank image files remain available.

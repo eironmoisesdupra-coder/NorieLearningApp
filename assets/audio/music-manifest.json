@@ -1,0 +1,69 @@
+{
+  "origin": "original-synthesis",
+  "artist": "NorieLearning original procedural compositions",
+  "license": "CC0-1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "description": "Original major-key instrumental synth adventure; no samples or vocals.",
+  "tracks": [
+    {
+      "file": "norie_starbound.mp3",
+      "seconds": 94.403,
+      "bytes": 1889219,
+      "sha256": "10e19fc0f298f71d38d783e05d3782b7d87557947f98e2bd216a61bb7cbb86f8",
+      "generator": "scripts/generate_adventure_audio.py",
+      "title": "Starbound Adventure",
+      "bpm": 124,
+      "keyMidi": 62,
+      "bars": 48,
+      "seed": 11
+    },
+    {
+      "file": "norie_bright_horizons.mp3",
+      "seconds": 97.5,
+      "bytes": 1951391,
+      "sha256": "250004988cb855877673fe41c4c302a6a50c5e7dc3ea20ef25044b76d3ad5ee9",
+      "generator": "scripts/generate_adventure_audio.py",
+      "title": "Bright Horizons",
+      "bpm": 120,
+      "keyMidi": 69,
+      "bars": 48,
+      "seed": 23
+    },
+    {
+      "file": "norie_discovery_run.mp3",
+      "seconds": 90.115,
+      "bytes": 1803537,
+      "sha256": "0bf4859b066f7c9b42dcd88d5ccd15513f86fa55a6f7a9d605ea597d143d0a74",
+      "generator": "scripts/generate_adventure_audio.py",
+      "title": "Discovery Run",
+      "bpm": 130,
+      "keyMidi": 67,
+      "bars": 48,
+      "seed": 37
+    },
+    {
+      "file": "norie_cosmic_trail.mp3",
+      "seconds": 100.81,
+      "bytes": 2017742,
+      "sha256": "c90681f51e776fafe744bafad356eafa5babb9a912c6653fa1b84f885e213cac",
+      "generator": "scripts/generate_adventure_audio.py",
+      "title": "Cosmic Trail",
+      "bpm": 116,
+      "keyMidi": 60,
+      "bars": 48,
+      "seed": 41
+    },
+    {
+      "file": "norie_next_frontier.mp3",
+      "seconds": 91.5,
+      "bytes": 1831227,
+      "sha256": "1e28539f39b807655c1c6ebb149233064f9f35f7faa361ed1ef078b5a4b332a1",
+      "generator": "scripts/generate_adventure_audio.py",
+      "title": "Next Frontier",
+      "bpm": 128,
+      "keyMidi": 64,
+      "bars": 48,
+      "seed": 59
+    }
+  ]
+}

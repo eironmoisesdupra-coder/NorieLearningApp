@@ -1,10 +1,19 @@
 import 'dart:async';
 import 'dart:convert';
+import '../sync/norie_feature_state.dart';
+import '../sync/norie_economy_store.dart';
+import '../account/norie_account_service.dart';
+import 'package:uuid/uuid.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../features/commerce/domain/norie_shop_models.dart';
+import 'norie_lesson_journey.dart';
+import 'norie_progress_backup.dart';
+import 'norie_adventure_progress.dart';
+import '../../features/profile/data/norie_profile_appearance_store.dart';
+import '../../features/profile/domain/norie_profile_appearance.dart';
 
 class NorieLevelSnapshot {
   const NorieLevelSnapshot({
@@ -127,11 +136,9 @@ class NorieTopicMastery {
 
   double get accuracy => attempts == 0 ? 0 : correct / attempts;
 
-  double get confidence =>
-      (attempts / 5).clamp(0.0, 1.0).toDouble();
+  double get confidence => (attempts / 5).clamp(0.0, 1.0).toDouble();
 
-  double get score =>
-      (accuracy * confidence).clamp(0.0, 1.0).toDouble();
+  double get score => (accuracy * confidence).clamp(0.0, 1.0).toDouble();
 
   NorieMasteryLevel get level {
     if (score < .40) return NorieMasteryLevel.learning;
@@ -184,11 +191,11 @@ abstract final class NorieLevelSystem {
   static const int xpIncreasePerLevel = 25;
 
   static String titleForLevel(int level) {
-    if (level >= 50) return 'Master';
-    if (level >= 30) return 'Specialist';
+    if (level >= 50) return 'Professor';
+    if (level >= 30) return 'Expert';
     if (level >= 15) return 'Scholar';
-    if (level >= 5) return 'Curious Mind';
-    return 'Explorer';
+    if (level >= 5) return 'Explorer';
+    return 'Rookie';
   }
 
   static int xpRequiredToAdvanceFrom(int level) {
@@ -222,9 +229,8 @@ abstract final class NorieLevelSystem {
 
     final isMaxLevel = level >= maxLevel;
     final requirement = isMaxLevel ? 0 : xpRequiredToAdvanceFrom(level);
-    final progress = isMaxLevel
-        ? 1.0
-        : (remaining / requirement).clamp(0.0, 1.0).toDouble();
+    final progress =
+        isMaxLevel ? 1.0 : (remaining / requirement).clamp(0.0, 1.0).toDouble();
 
     final nextRank = _nextRankAfter(level);
 
@@ -242,10 +248,10 @@ abstract final class NorieLevelSystem {
   }
 
   static (String, int)? _nextRankAfter(int level) {
-    if (level < 5) return ('Curious Mind', 5);
+    if (level < 5) return ('Explorer', 5);
     if (level < 15) return ('Scholar', 15);
-    if (level < 30) return ('Specialist', 30);
-    if (level < 50) return ('Master', 50);
+    if (level < 30) return ('Expert', 30);
+    if (level < 50) return ('Professor', 50);
     return null;
   }
 }
@@ -321,6 +327,8 @@ class NorieProgression extends ChangeNotifier {
   static const _equippedThemeKey = 'norie.equippedTheme';
   static const _streakShieldsKey = 'norie.streakShields';
   static const _creditTransactionsKey = 'norie.creditTransactions';
+  static const _assessmentAttemptsKey = 'norie.rewardedAssessmentAttempts';
+  Set<String> _rewardedAssessmentAttempts = {};
 
   int _totalXp = 0;
   int _credits = 0;
@@ -335,8 +343,7 @@ class NorieProgression extends ChangeNotifier {
   String? _equippedFrameId;
   String? _equippedBadgeId;
   String? _equippedThemeId;
-  List<NorieCreditTransaction> _creditTransactions =
-      <NorieCreditTransaction>[];
+  List<NorieCreditTransaction> _creditTransactions = <NorieCreditTransaction>[];
   Set<String> _exploredSubjects = <String>{};
   Set<String> _studyDates = <String>{};
   Set<String> _dailyChallengeDates = <String>{};
@@ -346,7 +353,8 @@ class NorieProgression extends ChangeNotifier {
   Set<String> _rewardedLessonTopics = <String>{};
   Set<String> _rewardedPerfectLessonTopics = <String>{};
   Map<String, NorieTopicMastery> _topicMastery = <String, NorieTopicMastery>{};
-  DateTime _lastModifiedAt = DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+  DateTime _lastModifiedAt =
+      DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
   bool _onboardingComplete = false;
 
   int get totalXp => _totalXp;
@@ -383,9 +391,7 @@ class NorieProgression extends ChangeNotifier {
   }
 
   List<NorieTopicMastery> get weakTopics {
-    final items = _topicMastery.values
-        .where((topic) => topic.isWeak)
-        .toList()
+    final items = _topicMastery.values.where((topic) => topic.isWeak).toList()
       ..sort((a, b) => a.score.compareTo(b.score));
     return List.unmodifiable(items);
   }
@@ -406,6 +412,9 @@ class NorieProgression extends ChangeNotifier {
     if (_questionsAnswered == 0) return 0;
     return _correctAnswers / _questionsAnswered;
   }
+
+  /// True once any study has been recorded today.
+  bool get studiedToday => _studyDates.contains(_dateKey(DateTime.now()));
 
   int get currentStreak {
     if (_studyDates.isEmpty) return 0;
@@ -436,8 +445,7 @@ class NorieProgression extends ChangeNotifier {
   bool get speedRewardEarnedToday =>
       _speedRewardDates.contains(_dateKey(DateTime.now()));
 
-  int get weeklyChallengeDays =>
-      _weeklyChallengeDaysAt(DateTime.now());
+  int get weeklyChallengeDays => _weeklyChallengeDaysAt(DateTime.now());
 
   double get weeklyChallengeProgress =>
       (weeklyChallengeDays / NorieChallengeRules.weeklyGoalDays)
@@ -472,8 +480,7 @@ class NorieProgression extends ChangeNotifier {
           title: 'Subject Explorer',
           description: 'Explore two different subject areas.',
           unlocked: _exploredSubjects.length >= 2,
-          progress:
-              (_exploredSubjects.length / 2).clamp(0.0, 1.0).toDouble(),
+          progress: (_exploredSubjects.length / 2).clamp(0.0, 1.0).toDouble(),
           progressLabel: '${_exploredSubjects.length.clamp(0, 2)} / 2 subjects',
         ),
         NorieAchievement(
@@ -490,7 +497,11 @@ class NorieProgression extends ChangeNotifier {
       achievements.where((achievement) => achievement.unlocked).length;
 
   Future<void> load() async {
+    await NorieFeatureState.load(force: true);
     final prefs = await SharedPreferences.getInstance();
+    _rewardedAssessmentAttempts =
+        (prefs.getStringList(_assessmentAttemptsKey) ?? const <String>[])
+            .toSet();
     _totalXp = prefs.getInt(_xpKey) ?? _totalXp;
     _credits = prefs.getInt(_creditsKey) ?? _credits;
     _completedLessons = prefs.getInt(_lessonsKey) ?? 0;
@@ -519,8 +530,8 @@ class NorieProgression extends ChangeNotifier {
         _creditTransactions = <NorieCreditTransaction>[];
       }
     }
-    _exploredSubjects = (prefs.getStringList(_subjectsKey) ?? const <String>[])
-        .toSet();
+    _exploredSubjects =
+        (prefs.getStringList(_subjectsKey) ?? const <String>[]).toSet();
     _studyDates =
         (prefs.getStringList(_studyDatesKey) ?? const <String>[]).toSet();
     _dailyChallengeDates =
@@ -563,6 +574,9 @@ class NorieProgression extends ChangeNotifier {
     _lastModifiedAt = DateTime.tryParse(rawModified ?? '')?.toUtc() ??
         DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
     _onboardingComplete = prefs.getBool(_onboardingKey) ?? false;
+    await NorieEconomyStore.instance
+        .load(_legacyEconomyBaseline(), force: true);
+    _applyEconomyProjection();
     final migratedLegacyTopic = _migrateLegacyTopicCompletion();
     notifyListeners();
     if (migratedLegacyTopic) {
@@ -570,55 +584,136 @@ class NorieProgression extends ChangeNotifier {
     }
   }
 
-  NorieXpAward addXp(int amount) {
-    final safeAmount = amount < 0 ? 0 : amount;
-    final before = snapshot;
-    _totalXp += safeAmount;
-    final after = snapshot;
+  Map<String, dynamic> _legacyEconomyBaseline() => {
+        'total_xp': _totalXp,
+        'credits': _credits,
+        'owned_shop_items': _ownedShopItems.toList()..sort(),
+        'streak_shields': _streakShields,
+        'modified_at': _lastModifiedAt.toIso8601String(),
+        'claim_keys': [
+          ..._rewardedLessonTopics.map((id) => 'lesson:$id'),
+          ..._rewardedPerfectLessonTopics.map((id) => 'perfect:$id'),
+          ..._dailyChallengeDates.map((id) => 'daily:$id'),
+          ..._speedRewardDates.map((id) => 'speed:$id'),
+          ..._weeklyRewardedWeeks.map((id) => 'weekly:$id'),
+          ..._rewardedAssessmentAttempts.map((id) => 'assessment:$id'),
+          if (_onboardingComplete) 'onboarding',
+        ],
+      };
 
-    if (safeAmount > 0) {
-      _changed();
-    }
-
-    return NorieXpAward(
-      amount: safeAmount,
-      before: before,
-      after: after,
-    );
+  void _applyEconomyProjection() {
+    final economy = NorieEconomyStore.instance;
+    _totalXp = economy.totalXp;
+    _credits = economy.credits;
+    _ownedShopItems = economy.ownedShopItems;
+    _streakShields = economy.streakShields;
+    if (!_ownedShopItems.contains(_equippedFrameId)) _equippedFrameId = null;
+    if (!_ownedShopItems.contains(_equippedBadgeId)) _equippedBadgeId = null;
+    if (!_ownedShopItems.contains(_equippedThemeId)) _equippedThemeId = null;
   }
 
-  void addCredits(int amount) {
-    final safeAmount = amount < 0 ? 0 : amount;
-    if (safeAmount == 0) return;
-    _credits += safeAmount;
-    _recordCreditTransaction(safeAmount, 'Credits earned');
+  Future<void> reconcileEconomyResult(Map<String, dynamic> result,
+      {required bool Function() stillCurrent}) async {
+    final before = jsonEncode(
+        [_totalXp, _credits, _streakShields, _ownedShopItems.toList()..sort()]);
+    await NorieEconomyStore.instance
+        .applyServerResult(result, stillCurrent: stillCurrent);
+    if (!stillCurrent()) return;
+    _applyEconomyProjection();
+    final after = jsonEncode(
+        [_totalXp, _credits, _streakShields, _ownedShopItems.toList()..sort()]);
+    if (before != after) _changed();
+  }
+
+  String? get economyMessage => NorieEconomyStore.instance.lastMessage;
+
+  bool reward(String claimKey, {int xp = 0, int credits = 0}) {
+    final awarded =
+        NorieEconomyStore.instance.reward(claimKey, xp: xp, credits: credits);
+    if (!awarded) return false;
+    _applyEconomyProjection();
+    if (credits > 0) _recordCreditTransaction(credits, 'Credits earned');
     _changed();
+    return true;
+  }
+
+  NorieXpAward addXp(int amount, {String? claimKey}) {
+    final before = snapshot;
+    final safeAmount = amount < 0 ? 0 : amount;
+    final granted = safeAmount > 0 &&
+        reward(claimKey ?? 'award:${const Uuid().v4()}', xp: safeAmount);
+    return NorieXpAward(
+        amount: granted ? safeAmount : 0, before: before, after: snapshot);
+  }
+
+  void addCredits(int amount, {String? claimKey}) {
+    if (amount > 0) {
+      reward(claimKey ?? 'award:${const Uuid().v4()}', credits: amount);
+    }
   }
 
   bool spendCredits(int amount) {
-    final safeAmount = amount < 0 ? 0 : amount;
-    if (safeAmount == 0) return true;
-    if (_credits < safeAmount) return false;
-    _credits -= safeAmount;
+    if (amount <= 0) return true;
+    if (!NorieEconomyStore.instance.spend(amount,
+        requiresReservation: NorieAccountService.instance.isSignedIn)) {
+      return false;
+    }
+    _applyEconomyProjection();
     _changed();
     return true;
   }
 
   bool purchaseShopItem(NorieShopItem item) {
-    if (!item.consumable && _ownedShopItems.contains(item.id)) return false;
-    if (_credits < item.price) return false;
-
-    _credits -= item.price;
-    _recordCreditTransaction(-item.price, 'Purchased ${item.title}');
-
-    if (item.id == NorieShopCatalog.streakShield.id) {
-      _streakShields++;
-    } else {
-      _ownedShopItems.add(item.id);
+    if (!NorieShopCatalog.accountPricingReady &&
+        (NorieAccountService.instance.isSignedIn ||
+            NorieEconomyStore.instance.active)) {
+      return false;
     }
-
+    if (!item.consumable && _ownedShopItems.contains(item.id)) return false;
+    if (!NorieEconomyStore.instance.spend(item.price,
+        itemId: item.id,
+        requiresReservation: NorieAccountService.instance.isSignedIn)) {
+      return false;
+    }
+    _applyEconomyProjection();
+    _recordCreditTransaction(
+        -item.price,
+        NorieEconomyStore.instance.pendingPurchases.contains(item.id)
+            ? 'Purchase requested: ${item.title}'
+            : 'Purchased ${item.title}');
     _changed();
     return true;
+  }
+
+  /// Unlocks a profile collection item with credits. Returns null when the
+  /// item is unlocked (or already was), otherwise a short reason to show.
+  String? unlockCosmetic({
+    required String unlockId,
+    required String title,
+    required int price,
+    required int level,
+  }) {
+    if (_ownedShopItems.contains(unlockId)) return null;
+    if (snapshot.level < level) return 'Reach Level $level to unlock this.';
+    if (price <= 0) return null;
+    // Signed-in spending is checked by the server's price list, which does
+    // not list collection items yet (see NorieShopCatalog).
+    if (!NorieShopCatalog.accountPricingReady &&
+        (NorieAccountService.instance.isSignedIn ||
+            NorieEconomyStore.instance.active)) {
+      return 'Unlocking with credits on a signed-in account opens with the next server update.';
+    }
+    if (credits < price) return 'You need ${price - credits} more credits.';
+    if (!NorieEconomyStore.instance.spend(price,
+        itemId: unlockId,
+        requiresReservation: NorieAccountService.instance.isSignedIn)) {
+      return NorieEconomyStore.instance.lastMessage ??
+          'Could not unlock this right now.';
+    }
+    _applyEconomyProjection();
+    _recordCreditTransaction(-price, 'Unlocked $title');
+    _changed();
+    return null;
   }
 
   bool equipShopItem(NorieShopItem item) {
@@ -638,9 +733,30 @@ class NorieProgression extends ChangeNotifier {
     return true;
   }
 
+  bool unequipShopItem(NorieShopItem item) {
+    switch (item.type) {
+      case NorieShopItemType.profileFrame:
+        if (_equippedFrameId != item.id) return false;
+        _equippedFrameId = null;
+      case NorieShopItemType.badge:
+        if (_equippedBadgeId != item.id) return false;
+        _equippedBadgeId = null;
+      case NorieShopItemType.theme:
+        if (_equippedThemeId != item.id) return false;
+        _equippedThemeId = null;
+      case NorieShopItemType.consumable:
+        return false;
+    }
+    _changed();
+    return true;
+  }
+
   bool useStreakShield() {
-    if (_streakShields < 1) return false;
-    _streakShields--;
+    if (!NorieEconomyStore.instance.consumeShield(
+        requiresReservation: NorieAccountService.instance.isSignedIn)) {
+      return false;
+    }
+    _applyEconomyProjection();
     _changed();
     return true;
   }
@@ -684,8 +800,7 @@ class NorieProgression extends ChangeNotifier {
     int challengeAttempts = 3,
   }) {
     final safeQuizAttempts = quizAttempts < 0 ? 0 : quizAttempts;
-    final safeChallengeAttempts =
-        challengeAttempts < 0 ? 0 : challengeAttempts;
+    final safeChallengeAttempts = challengeAttempts < 0 ? 0 : challengeAttempts;
     final totalAttempts = safeQuizAttempts + safeChallengeAttempts;
     final totalCorrect =
         (quizScore + challengeScore).clamp(0, totalAttempts).toInt();
@@ -704,20 +819,37 @@ class NorieProgression extends ChangeNotifier {
     if (normalizedTopicId.isNotEmpty) {
       _completedTopicIds.add(normalizedTopicId);
 
-      if (_rewardedLessonTopics.add(normalizedTopicId)) {
+      if (!_rewardedLessonTopics.contains(normalizedTopicId) &&
+          NorieEconomyStore.instance.reward('lesson:$normalizedTopicId',
+              credits: NorieEconomyRules.lessonCompletionCredits)) {
+        _rewardedLessonTopics.add(normalizedTopicId);
         creditsAwarded += NorieEconomyRules.lessonCompletionCredits;
         lessonRewardAwarded = true;
       }
 
       if (totalAttempts > 0 &&
           totalCorrect == totalAttempts &&
-          _rewardedPerfectLessonTopics.add(normalizedTopicId)) {
+          !_rewardedPerfectLessonTopics.contains(normalizedTopicId) &&
+          NorieEconomyStore.instance.reward('perfect:$normalizedTopicId',
+              credits: NorieEconomyRules.perfectLessonCredits)) {
+        _rewardedPerfectLessonTopics.add(normalizedTopicId);
         creditsAwarded += NorieEconomyRules.perfectLessonCredits;
         perfectRewardAwarded = true;
       }
     }
 
-    _credits += creditsAwarded;
+    if (normalizedTopicId.isNotEmpty) {
+      NorieFeatureState.recordFact('lesson_completed', normalizedTopicId);
+      if (lessonRewardAwarded) {
+        NorieFeatureState.recordFact(
+            'reward_claimed', 'lesson:$normalizedTopicId');
+      }
+      if (perfectRewardAwarded) {
+        NorieFeatureState.recordFact(
+            'reward_claimed', 'perfect:$normalizedTopicId');
+      }
+    }
+    _applyEconomyProjection();
     _recordTopicBatch(
       category: category,
       topic: topic,
@@ -738,11 +870,13 @@ class NorieProgression extends ChangeNotifier {
     _recordStudyDay(DateTime.now());
     _changed();
   }
+
   void recordGeneratedStudyAttempt({
     required int correct,
     required int total,
     required int xpAwarded,
     required String topic,
+    String? claimKey,
   }) {
     final safeTotal = total < 0 ? 0 : total;
     final safeCorrect = correct.clamp(0, safeTotal).toInt();
@@ -753,7 +887,11 @@ class NorieProgression extends ChangeNotifier {
     _studySessions++;
     _correctAnswers += safeCorrect;
     _questionsAnswered += safeTotal;
-    _totalXp += safeXp;
+    if (safeXp > 0) {
+      NorieEconomyStore.instance
+          .reward(claimKey ?? 'study:${const Uuid().v4()}', xp: safeXp);
+    }
+    _applyEconomyProjection();
     _recordStudyDay(DateTime.now());
 
     if (safeTotal > 0) {
@@ -767,7 +905,6 @@ class NorieProgression extends ChangeNotifier {
 
     _changed();
   }
-
 
   void recordTopicAnswer({
     required String category,
@@ -875,8 +1012,41 @@ class NorieProgression extends ChangeNotifier {
       }
     }
 
-    _totalXp += baseXp + bonusXp;
-    _credits += creditsAwarded;
+    NorieFeatureState.recordFact(
+        'challenge_completed', '${mode.name}:$dateKey');
+    if (dailyRewardAwarded) {
+      NorieFeatureState.recordFact('reward_claimed', 'daily:$dateKey');
+    }
+    if (baseXp > 0 && mode == NorieChallengeMode.speed) {
+      NorieFeatureState.recordFact('reward_claimed', 'speed:$dateKey');
+    }
+    if (weeklyRewardAwarded) {
+      NorieFeatureState.recordFact('reward_claimed', 'weekly:${_weekKey(now)}');
+    }
+    final weeklyXp =
+        weeklyRewardAwarded ? NorieChallengeRules.weeklyGoalBonus : 0;
+    final weeklyCredits =
+        weeklyRewardAwarded ? NorieEconomyRules.weeklyGoalCredits : 0;
+    if (baseXp + bonusXp - weeklyXp > 0 || creditsAwarded - weeklyCredits > 0) {
+      final awarded = NorieEconomyStore.instance.reward(
+          '${mode == NorieChallengeMode.daily ? 'daily' : 'speed'}:$dateKey',
+          xp: baseXp + bonusXp - weeklyXp,
+          credits: creditsAwarded - weeklyCredits);
+      if (!awarded) {
+        baseXp = 0;
+        bonusXp = weeklyXp;
+        creditsAwarded = weeklyCredits;
+        dailyRewardAwarded = false;
+      }
+    }
+    if (weeklyRewardAwarded &&
+        !NorieEconomyStore.instance.reward('weekly:${_weekKey(now)}',
+            xp: weeklyXp, credits: weeklyCredits)) {
+      bonusXp -= weeklyXp;
+      creditsAwarded -= weeklyCredits;
+      weeklyRewardAwarded = false;
+    }
+    _applyEconomyProjection();
     final after = snapshot;
     _changed();
 
@@ -909,17 +1079,92 @@ class NorieProgression extends ChangeNotifier {
     _studyDates.add(_dateKey(date));
   }
 
+  int _journeyRestores = 0;
+
+  void recordJourneyChange() {
+    if (_journeyRestores == 0) _changed();
+  }
+
+  /// A replayed completed route cannot award its quiz XP a second time.
+  bool claimAssessmentAttempt(String receipt) {
+    if (receipt.isEmpty || receipt.length > 512) return false;
+    final claimed = _rewardedAssessmentAttempts.add(receipt);
+    if (claimed) NorieFeatureState.recordFact('assessment_claimed', receipt);
+    return claimed;
+  }
+
   void _changed({bool touchModified = true}) {
     if (touchModified) {
       _lastModifiedAt = DateTime.now().toUtc();
     }
     notifyListeners();
+    unawaited(NorieProfileAppearanceStore.instance
+        .unlockRank(snapshot.level)
+        .catchError((Object _) {}));
     unawaited(_save());
   }
 
-  Future<void> _save() async {
-    final prefs = await SharedPreferences.getInstance();
+  Future<void> flushPendingSaves({bool retry = false}) async {
+    await NorieEconomyStore.instance.flush(retry: retry);
+    if (retry) {
+      await _save();
+    } else {
+      await _saves;
+    }
     await Future.wait([
+      NorieAdventureProgress.instance.flush(retry: retry),
+      NorieProfileAppearanceStore.instance.flush(),
+      NorieFeatureState.flush(retry: retry)
+    ]);
+  }
+
+  /// Recovery keeps the damaged economy document separately; ordinary backup
+  /// still requires a complete, healthy economy envelope.
+  Future<void> flushForRewardRecovery() async {
+    if (NorieEconomyStore.instance.available) {
+      await flushPendingSaves(retry: true);
+      return;
+    }
+    await _save();
+    await NorieFeatureState.flush(retry: true);
+    await NorieAdventureProgress.instance.flush(retry: true);
+    await NorieProfileAppearanceStore.instance.flush();
+  }
+
+  Future<void> _saves = Future<void>.value();
+
+  /// Call only after the previous test has drained its pending persistence.
+  @visibleForTesting
+  void resetAsyncQueuesForTesting() {
+    _saves = Future<void>.value();
+    // This annotated test-only wrapper coordinates the other stores' fixtures.
+    // ignore: invalid_use_of_visible_for_testing_member
+    NorieAdventureProgress.instance.resetAsyncQueuesForTesting();
+    // ignore: invalid_use_of_visible_for_testing_member
+    NorieProfileAppearanceStore.instance.resetAsyncQueuesForTesting();
+    // ignore: invalid_use_of_visible_for_testing_member
+    NorieFeatureState.resetAsyncQueuesForTesting();
+    // ignore: invalid_use_of_visible_for_testing_member
+    NorieEconomyStore.instance.resetAsyncQueuesForTesting();
+  }
+
+  Future<void> _save() {
+    final operation = _saves.catchError((Object _) {}).then((_) => _persist());
+    _saves = operation;
+    // Automatic writes may fail, but explicit flush still reports that failure.
+    // Handle the background listener so failure cannot crash the active lesson.
+    unawaited(operation.catchError((Object _) {}));
+    return operation;
+  }
+
+  Future<void> _persist() async {
+    if (NorieEconomyStore.instance.available) {
+      await NorieEconomyStore.instance.flush();
+    }
+    final prefs = await SharedPreferences.getInstance();
+    final saved = await Future.wait<bool>([
+      prefs.setStringList(
+          _assessmentAttemptsKey, _rewardedAssessmentAttempts.toList()..sort()),
       prefs.setInt(_xpKey, _totalXp),
       prefs.setInt(_creditsKey, _credits),
       prefs.setInt(_lessonsKey, _completedLessons),
@@ -983,40 +1228,78 @@ class NorieProgression extends ChangeNotifier {
       prefs.setBool(_onboardingKey, _onboardingComplete),
       prefs.setString(_lastModifiedKey, _lastModifiedAt.toIso8601String()),
     ]);
+    if (saved.any((success) => !success)) {
+      throw StateError('Learning progress could not be saved on this device.');
+    }
   }
 
-  Future<void> resetForNewAccount() async {
-    _totalXp = 0;
-    _credits = 0;
-    _completedLessons = 0;
-    _studySessions = 0;
-    _correctAnswers = 0;
-    _questionsAnswered = 0;
-    _challengeSessions = 0;
-    _speedBestScore = 0;
-    _streakShields = 0;
-    _ownedShopItems = <String>{};
-    _equippedFrameId = null;
-    _equippedBadgeId = null;
-    _equippedThemeId = null;
-    _creditTransactions = <NorieCreditTransaction>[];
-    _exploredSubjects = <String>{};
-    _studyDates = <String>{};
-    _dailyChallengeDates = <String>{};
-    _speedRewardDates = <String>{};
-    _weeklyRewardedWeeks = <String>{};
-    _completedTopicIds = <String>{};
-    _rewardedLessonTopics = <String>{};
-    _rewardedPerfectLessonTopics = <String>{};
-    _topicMastery = <String, NorieTopicMastery>{};
-    _onboardingComplete = true;
-    _lastModifiedAt = DateTime.now().toUtc();
+  Future<bool> resetForNewAccount({bool Function()? stillCurrent}) async {
+    _journeyRestores++;
+    try {
+      final applied = await NorieLessonJourney.instance.reset(
+        stillCurrent: stillCurrent,
+        onApply: () {
+          _rewardedAssessmentAttempts = {};
+          NorieFeatureState.applyValidatedState({});
+          NorieAdventureProgress.instance
+              .applyValidatedState(NorieAdventureProgress.emptyState);
+          NorieProfileAppearanceStore.instance.applyValidatedState(
+              {'appearance': const NorieProfileAppearance().toJson()});
+          _totalXp = 0;
+          _credits = 0;
+          _completedLessons = 0;
+          _studySessions = 0;
+          _correctAnswers = 0;
+          _questionsAnswered = 0;
+          _challengeSessions = 0;
+          _speedBestScore = 0;
+          _streakShields = 0;
+          _ownedShopItems = <String>{};
+          _equippedFrameId = null;
+          _equippedBadgeId = null;
+          _equippedThemeId = null;
+          _creditTransactions = <NorieCreditTransaction>[];
+          _exploredSubjects = <String>{};
+          _studyDates = <String>{};
+          _dailyChallengeDates = <String>{};
+          _speedRewardDates = <String>{};
+          _weeklyRewardedWeeks = <String>{};
+          _completedTopicIds = <String>{};
+          _rewardedLessonTopics = <String>{};
+          _rewardedPerfectLessonTopics = <String>{};
+          _topicMastery = <String, NorieTopicMastery>{};
+          _onboardingComplete = true;
+          _lastModifiedAt = DateTime.now().toUtc();
+          NorieEconomyStore.instance.reset(_legacyEconomyBaseline());
 
-    notifyListeners();
-    await _save();
+          notifyListeners();
+          unawaited(_save());
+        },
+      );
+      await _saves;
+      if (applied) {
+        await Future.wait([
+          NorieAdventureProgress.instance.flush(),
+          NorieProfileAppearanceStore.instance.flush(),
+          NorieFeatureState.flush()
+        ]);
+      }
+      return applied;
+    } finally {
+      _journeyRestores--;
+    }
   }
 
-  Map<String, dynamic> exportCloudState() => {
+  Map<String, dynamic> exportCloudState({bool includeEconomy = true}) => {
+        ...NorieFeatureState.exportState(),
+        if (includeEconomy)
+          'economy_state': NorieEconomyStore.instance.exportState(),
+        'adventure_progress': NorieAdventureProgress.instance.exportState(),
+        'profile_appearance':
+            NorieProfileAppearanceStore.instance.exportState(),
+        'rewarded_assessment_attempts': _rewardedAssessmentAttempts.toList()
+          ..sort(),
+        'lesson_journey': NorieLessonJourney.instance.exportState(),
         'schema_version': 1,
         'total_xp': _totalXp,
         'credits': _credits,
@@ -1040,8 +1323,8 @@ class NorieProgression extends ChangeNotifier {
         'weekly_rewarded_weeks': _weeklyRewardedWeeks.toList()..sort(),
         'completed_topic_ids': _completedTopicIds.toList()..sort(),
         'rewarded_lesson_topics': _rewardedLessonTopics.toList()..sort(),
-        'rewarded_perfect_lesson_topics':
-            _rewardedPerfectLessonTopics.toList()..sort(),
+        'rewarded_perfect_lesson_topics': _rewardedPerfectLessonTopics.toList()
+          ..sort(),
         'topic_mastery': _topicMastery.map(
           (key, value) => MapEntry(key, value.toJson()),
         ),
@@ -1049,76 +1332,177 @@ class NorieProgression extends ChangeNotifier {
         'modified_at': _lastModifiedAt.toIso8601String(),
       };
 
-  Future<void> importCloudState(
+  /// Used only for the same authenticated owner, never guest/account transfers.
+  /// XP remains a snapshot maximum; independent offline XP is not summed.
+  static Map<String, dynamic> mergePermanentCollections(
+      Map<String, dynamic> primary, Map<String, dynamic> secondary) {
+    NorieProgressBackup.validateState(primary);
+    NorieProgressBackup.validateState(secondary);
+    final result = Map<String, dynamic>.from(primary);
+    for (final key in [
+      'completed_topic_ids',
+      'rewarded_lesson_topics',
+      'rewarded_perfect_lesson_topics',
+      'owned_shop_items',
+      'rewarded_assessment_attempts'
+    ]) {
+      result[key] = {
+        ..._readStringSet(primary[key]),
+        ..._readStringSet(secondary[key])
+      }.toList()
+        ..sort();
+    }
+    for (final key in ['total_xp', 'completed_lessons']) {
+      if ((secondary[key] as int) > (primary[key] as int)) {
+        result[key] = secondary[key];
+      }
+    }
+    result.addAll(NorieFeatureState.merge(primary, secondary));
+    result['adventure_progress'] = NorieAdventureProgress.mergePermanent(
+        Map<String, dynamic>.from(
+            primary['adventure_progress'] ?? NorieAdventureProgress.emptyState),
+        Map<String, dynamic>.from(secondary['adventure_progress'] ??
+            NorieAdventureProgress.emptyState));
+    final defaults = {'appearance': const NorieProfileAppearance().toJson()};
+    final appearance = NorieProfileAppearanceStore.validateState(
+        primary['profile_appearance'] ?? defaults);
+    final other = NorieProfileAppearanceStore.validateState(
+        secondary['profile_appearance'] ?? defaults);
+    if ((other['rankLevel'] as int) > (appearance['rankLevel'] as int)) {
+      appearance['rankLevel'] = other['rankLevel'];
+    }
+    result['profile_appearance'] = appearance;
+    if (primary.containsKey('economy_state') ||
+        secondary.containsKey('economy_state')) {
+      result['economy_state'] = NorieEconomyStore.merge(
+          primary['economy_state'], secondary['economy_state']);
+    }
+    NorieProgressBackup.validateState(result);
+    return result;
+  }
+
+  Future<bool> importCloudState(
     Map<String, dynamic> state, {
     DateTime? remoteModifiedAt,
+    bool Function()? stillCurrent,
+    bool restoreEconomy = false,
   }) async {
-    _totalXp = _readInt(state['total_xp'], fallback: _totalXp);
-    _credits = _readInt(state['credits'], fallback: _credits);
-    _streakShields =
-        _readInt(state['streak_shields'], fallback: _streakShields);
-    _ownedShopItems = _readStringSet(state['owned_shop_items']);
-    _equippedFrameId = state['equipped_frame_id']?.toString();
-    _equippedBadgeId = state['equipped_badge_id']?.toString();
-    _equippedThemeId = state['equipped_theme_id']?.toString();
-    final rawTransactions = state['credit_transactions'];
-    if (rawTransactions is List) {
-      _creditTransactions = rawTransactions
-          .whereType<Map>()
-          .map((item) => NorieCreditTransaction.fromJson(
-                Map<String, dynamic>.from(item),
-              ))
-          .toList();
-    }
-    _completedLessons =
-        _readInt(state['completed_lessons'], fallback: _completedLessons);
-    _studySessions =
-        _readInt(state['study_sessions'], fallback: _studySessions);
-    _correctAnswers =
-        _readInt(state['correct_answers'], fallback: _correctAnswers);
-    _questionsAnswered =
-        _readInt(state['questions_answered'], fallback: _questionsAnswered);
-    _challengeSessions =
-        _readInt(state['challenge_sessions'], fallback: _challengeSessions);
-    _speedBestScore =
-        _readInt(state['speed_best_score'], fallback: _speedBestScore);
+    if (stillCurrent != null && !stillCurrent()) return false;
+    NorieProgressBackup.validateState(state);
+    final journey = NorieLessonJourney.validateState(
+        state['lesson_journey'] ?? NorieLessonJourney.emptyState);
+    final adventure = NorieAdventureProgress.validateState(
+        state['adventure_progress'] ?? NorieAdventureProgress.emptyState);
+    final appearance = NorieProfileAppearanceStore.validateState(
+        state['profile_appearance'] ??
+            {'appearance': const NorieProfileAppearance().toJson()});
+    _journeyRestores++;
+    try {
+      final applied = await NorieLessonJourney.instance.replaceState(
+        journey,
+        stillCurrent: stillCurrent,
+        onApply: () {
+          _rewardedAssessmentAttempts =
+              _readStringSet(state['rewarded_assessment_attempts']);
+          NorieFeatureState.applyValidatedState(state);
+          NorieAdventureProgress.instance.applyValidatedState(adventure);
+          NorieProfileAppearanceStore.instance.applyValidatedState(appearance);
+          _totalXp = _readInt(state['total_xp'], fallback: _totalXp);
+          _credits = _readInt(state['credits'], fallback: _credits);
+          _streakShields =
+              _readInt(state['streak_shields'], fallback: _streakShields);
+          _ownedShopItems = _readStringSet(state['owned_shop_items']);
+          _equippedFrameId = state['equipped_frame_id']?.toString();
+          _equippedBadgeId = state['equipped_badge_id']?.toString();
+          _equippedThemeId = state['equipped_theme_id']?.toString();
+          final rawTransactions = state['credit_transactions'];
+          if (rawTransactions is List) {
+            _creditTransactions = rawTransactions
+                .whereType<Map>()
+                .map((item) => NorieCreditTransaction.fromJson(
+                      Map<String, dynamic>.from(item),
+                    ))
+                .toList();
+          }
+          _completedLessons =
+              _readInt(state['completed_lessons'], fallback: _completedLessons);
+          _studySessions =
+              _readInt(state['study_sessions'], fallback: _studySessions);
+          _correctAnswers =
+              _readInt(state['correct_answers'], fallback: _correctAnswers);
+          _questionsAnswered = _readInt(state['questions_answered'],
+              fallback: _questionsAnswered);
+          _challengeSessions = _readInt(state['challenge_sessions'],
+              fallback: _challengeSessions);
+          _speedBestScore =
+              _readInt(state['speed_best_score'], fallback: _speedBestScore);
 
-    _exploredSubjects = _readStringSet(state['explored_subjects']);
-    _studyDates = _readStringSet(state['study_dates']);
-    _dailyChallengeDates = _readStringSet(state['daily_challenge_dates']);
-    _speedRewardDates = _readStringSet(state['speed_reward_dates']);
-    _weeklyRewardedWeeks = _readStringSet(state['weekly_rewarded_weeks']);
-    _completedTopicIds = _readStringSet(state['completed_topic_ids']);
-    _rewardedLessonTopics = _readStringSet(state['rewarded_lesson_topics']);
-    _rewardedPerfectLessonTopics =
-        _readStringSet(state['rewarded_perfect_lesson_topics']);
+          _exploredSubjects = _readStringSet(state['explored_subjects']);
+          _studyDates = _readStringSet(state['study_dates']);
+          _dailyChallengeDates = _readStringSet(state['daily_challenge_dates']);
+          _speedRewardDates = _readStringSet(state['speed_reward_dates']);
+          _weeklyRewardedWeeks = _readStringSet(state['weekly_rewarded_weeks']);
+          _completedTopicIds = _readStringSet(state['completed_topic_ids']);
+          _rewardedLessonTopics =
+              _readStringSet(state['rewarded_lesson_topics']);
+          _rewardedPerfectLessonTopics =
+              _readStringSet(state['rewarded_perfect_lesson_topics']);
 
-    final rawMastery = state['topic_mastery'];
-    if (rawMastery is Map) {
-      _topicMastery = rawMastery.map(
-        (key, value) => MapEntry(
-          key.toString(),
-          NorieTopicMastery.fromJson(
-            Map<String, dynamic>.from(value as Map),
-          ),
-        ),
+          final rawMastery = state['topic_mastery'];
+          if (rawMastery is Map) {
+            _topicMastery = rawMastery.map(
+              (key, value) => MapEntry(
+                key.toString(),
+                NorieTopicMastery.fromJson(
+                  Map<String, dynamic>.from(value as Map),
+                ),
+              ),
+            );
+          }
+
+          final cloudOnboarding = state['onboarding_complete'];
+          if (cloudOnboarding is bool) {
+            _onboardingComplete = cloudOnboarding;
+          }
+
+          final stateModified = DateTime.tryParse(
+            state['modified_at']?.toString() ?? '',
+          );
+          _lastModifiedAt =
+              (remoteModifiedAt ?? stateModified ?? DateTime.now()).toUtc();
+          if (state.containsKey('economy_state')) {
+            NorieEconomyStore.instance.applyValidatedState(
+                state['economy_state'],
+                preserveLocalPending: !restoreEconomy);
+          } else {
+            if (restoreEconomy && !NorieEconomyStore.instance.available) {
+              NorieEconomyStore.instance.reset(_legacyEconomyBaseline());
+            } else if (restoreEconomy && NorieEconomyStore.instance.active) {
+              NorieEconomyStore.instance.applyValidatedState(
+                  NorieEconomyStore.instance.exportState(),
+                  preserveLocalPending: false);
+            } else {
+              NorieEconomyStore.instance.applyLegacy(_legacyEconomyBaseline());
+            }
+          }
+          _applyEconomyProjection();
+          _migrateLegacyTopicCompletion();
+
+          _changed(touchModified: false);
+        },
       );
+      await _saves;
+      if (applied) {
+        await Future.wait([
+          NorieAdventureProgress.instance.flush(),
+          NorieProfileAppearanceStore.instance.flush(),
+          NorieFeatureState.flush()
+        ]);
+      }
+      return applied;
+    } finally {
+      _journeyRestores--;
     }
-
-    final cloudOnboarding = state['onboarding_complete'];
-    if (cloudOnboarding is bool) {
-      _onboardingComplete = cloudOnboarding;
-    }
-
-    final stateModified = DateTime.tryParse(
-      state['modified_at']?.toString() ?? '',
-    );
-    _lastModifiedAt = (remoteModifiedAt ?? stateModified ?? DateTime.now())
-        .toUtc();
-    _migrateLegacyTopicCompletion();
-
-    _changed(touchModified: false);
-    await _save();
   }
 
   bool _migrateLegacyTopicCompletion() {
@@ -1164,6 +1548,7 @@ class NorieProgression extends ChangeNotifier {
   @visibleForTesting
   void setTotalXpForTesting(int value) {
     _totalXp = value < 0 ? 0 : value;
+    NorieEconomyStore.instance.reset(_legacyEconomyBaseline());
     notifyListeners();
   }
 }

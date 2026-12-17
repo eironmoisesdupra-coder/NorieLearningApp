@@ -3,9 +3,12 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/norie_theme.dart';
+import '../domain/anatomy_hotspot_models.dart';
+import '../domain/anatomy_hotspot_viewer_policy.dart';
 import '../domain/anatomy_models.dart';
 import '../domain/anatomy_render_policy.dart';
 import 'anatomy_animated_backdrop.dart';
+import 'anatomy_atlas_screen.dart';
 import 'anatomy_body_model.dart';
 import 'anatomy_quiz_screen.dart';
 import 'anatomy_real_3d_model.dart';
@@ -15,6 +18,7 @@ enum _ViewerGestureMode { rotate, pan }
 class AnatomyViewerScreen extends StatefulWidget {
   const AnatomyViewerScreen({
     super.key,
+    this.skeletonFundamentals = false,
     this.initialSystems = const {
       AnatomySystemId.skeletal,
       AnatomySystemId.muscular,
@@ -22,6 +26,9 @@ class AnatomyViewerScreen extends StatefulWidget {
   });
 
   final Set<AnatomySystemId> initialSystems;
+
+  /// Explicit opt-in to the original calibrated skeleton lesson.
+  final bool skeletonFundamentals;
 
   @override
   State<AnatomyViewerScreen> createState() => _AnatomyViewerScreenState();
@@ -33,11 +40,13 @@ class _AnatomyViewerScreenState extends State<AnatomyViewerScreen>
   late final AnimationController _autoRotateController = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 18),
-  )..repeat();
+  );
 
   late Set<AnatomySystemId> _selectedSystems;
+  late bool _showAtlas;
   AnatomyStructure? _selectedStructure;
   _ViewerGestureMode _gestureMode = _ViewerGestureMode.rotate;
+  AnatomyHotspotMode _hotspotMode = AnatomyHotspotMode.explore;
 
   double _rotationY = 0;
   double _rotationX = 0;
@@ -48,9 +57,7 @@ class _AnatomyViewerScreenState extends State<AnatomyViewerScreen>
   double _maxZoom = 4.2;
   double _realTheta = 0;
   double _realPhi = 75;
-  double _realRadius = 4.5;
-  double _realTargetX = 0;
-  double _realTargetY = 0;
+  double _realFieldOfView = 35;
 
   bool _showLabels = false;
   bool _showMarkers = true;
@@ -60,20 +67,29 @@ class _AnatomyViewerScreenState extends State<AnatomyViewerScreen>
   bool get _useRealSkeleton =>
       AnatomyRenderPolicy.useRealSkeleton(_selectedSystems);
 
-  String get _realCameraOrbit =>
-      '${_realTheta.toStringAsFixed(1)}deg '
-      '${_realPhi.toStringAsFixed(1)}deg '
-      '${_realRadius.toStringAsFixed(2)}m';
+  bool get _useRealOrgans =>
+      AnatomyRenderPolicy.useRealOrgans(_selectedSystems);
 
-  String get _realCameraTarget =>
-      '${_realTargetX.toStringAsFixed(2)}m '
-      '${_realTargetY.toStringAsFixed(2)}m 0m';
+  bool get _useReal3D => _useRealSkeleton || _useRealOrgans;
+
+  Anatomy3DAssetKind get _real3DKind =>
+      _useRealOrgans ? Anatomy3DAssetKind.organs : Anatomy3DAssetKind.skeleton;
+
+  String get _realCameraOrbit => '${_realTheta.toStringAsFixed(1)}deg '
+      '${_realPhi.toStringAsFixed(1)}deg auto';
+
+  String get _realFieldOfViewValue =>
+      '${_realFieldOfView.toStringAsFixed(1)}deg';
 
   @override
   void initState() {
     super.initState();
     _selectedSystems = Set<AnatomySystemId>.from(widget.initialSystems);
+    _showAtlas = !widget.skeletonFundamentals ||
+        _selectedSystems.length != 1 ||
+        !_selectedSystems.contains(AnatomySystemId.skeletal);
     _autoRotateController.addListener(_tickAutoRotate);
+    if (!_showAtlas) _autoRotateController.repeat();
   }
 
   @override
@@ -86,7 +102,7 @@ class _AnatomyViewerScreenState extends State<AnatomyViewerScreen>
   }
 
   void _tickAutoRotate() {
-    if (!_autoRotate || !mounted || _useRealSkeleton) return;
+    if (_showAtlas || !_autoRotate || !mounted || _useReal3D) return;
     setState(() {
       _rotationY = (_autoRotateController.value * math.pi * 2) - math.pi;
     });
@@ -97,13 +113,11 @@ class _AnatomyViewerScreenState extends State<AnatomyViewerScreen>
   }
 
   void _resetView() {
-    if (_useRealSkeleton) {
+    if (_useReal3D) {
       setState(() {
         _realTheta = 0;
         _realPhi = 75;
-        _realRadius = 4.5;
-        _realTargetX = 0;
-        _realTargetY = 0;
+        _realFieldOfView = 35;
         _selectedStructure = null;
       });
       return;
@@ -118,7 +132,7 @@ class _AnatomyViewerScreenState extends State<AnatomyViewerScreen>
   }
 
   void _presetView(String view) {
-    if (_useRealSkeleton) {
+    if (_useReal3D) {
       setState(() {
         switch (view) {
           case 'front':
@@ -163,9 +177,9 @@ class _AnatomyViewerScreenState extends State<AnatomyViewerScreen>
   }
 
   void _adjustZoom(double factor) {
-    if (_useRealSkeleton) {
+    if (_useReal3D) {
       setState(() {
-        _realRadius = (_realRadius / factor).clamp(2.0, 8.0);
+        _realFieldOfView = (_realFieldOfView / factor).clamp(18.0, 52.0);
       });
       return;
     }
@@ -177,16 +191,12 @@ class _AnatomyViewerScreenState extends State<AnatomyViewerScreen>
     _transform.value = scale * _transform.value;
   }
 
-  void _panRealSkeleton(DragUpdateDetails details) {
-    setState(() {
-      _realTargetX =
-          (_realTargetX - details.delta.dx * .004).clamp(-1.4, 1.4);
-      _realTargetY =
-          (_realTargetY + details.delta.dy * .004).clamp(-1.8, 1.8);
-    });
-  }
-
   void _toggleSystem(AnatomySystemId id) {
+    if (id != AnatomySystemId.skeletal) {
+      _selectedSystems.add(id);
+      _openAtlas();
+      return;
+    }
     setState(() {
       if (_selectedSystems.contains(id)) {
         if (_selectedSystems.length > 1) _selectedSystems.remove(id);
@@ -200,8 +210,67 @@ class _AnatomyViewerScreenState extends State<AnatomyViewerScreen>
     });
   }
 
+  void _openAtlas() {
+    _autoRotateController.stop();
+    setState(() => _showAtlas = true);
+  }
+
+  void _selectRealHotspot(String hotspotId) {
+    final structure =
+        AnatomyHotspotViewerPolicy.structureForHotspotId(hotspotId);
+    if (structure == null) return;
+
+    setState(() {
+      _selectedStructure = structure;
+      _autoRotate = false;
+    });
+  }
+
+  Future<void> _openStructureList() async {
+    final structures = AnatomyHotspotViewerPolicy.fallbackStructures(
+      selectedSystems: _selectedSystems,
+      realSkeleton: _useRealSkeleton,
+    );
+
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF0C1730),
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: ListView.separated(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+          itemCount: structures.length,
+          separatorBuilder: (_, __) => const Divider(height: 1),
+          itemBuilder: (context, index) {
+            final structure = structures[index];
+            return ListTile(
+              title: Text(
+                structure.name,
+                style: const TextStyle(fontWeight: FontWeight.w900),
+              ),
+              subtitle: Text(
+                structure.function,
+                style: const TextStyle(
+                  color: NorieColors.textSecondary,
+                  fontSize: 10,
+                ),
+              ),
+              onTap: () {
+                setState(() => _selectedStructure = structure);
+                Navigator.of(sheetContext).pop();
+              },
+            );
+          },
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (_showAtlas) {
+      return AnatomyAtlasScreen(initialSystems: _selectedSystems);
+    }
     final structures = AnatomyCatalog.structuresFor(_selectedSystems);
 
     return Scaffold(
@@ -231,6 +300,11 @@ class _AnatomyViewerScreenState extends State<AnatomyViewerScreen>
                   selected: _selectedSystems,
                   onToggle: _toggleSystem,
                 ),
+                TextButton.icon(
+                  onPressed: _openAtlas,
+                  icon: const Icon(Icons.view_in_ar),
+                  label: const Text('Open full 3D atlas'),
+                ),
                 Expanded(
                   child: Stack(
                     children: [
@@ -251,6 +325,7 @@ class _AnatomyViewerScreenState extends State<AnatomyViewerScreen>
                           onReset: _resetView,
                           onFront: () => _presetView('front'),
                           onBack: () => _presetView('back'),
+                          onStructures: _openStructureList,
                         ),
                       ),
                       Positioned(
@@ -258,6 +333,23 @@ class _AnatomyViewerScreenState extends State<AnatomyViewerScreen>
                         top: 10,
                         child: _OrientationPad(onView: _presetView),
                       ),
+                      if (_useRealSkeleton)
+                        Positioned(
+                          left: 86,
+                          right: 86,
+                          top: 12,
+                          child: Center(
+                            child: _HotspotModeSelector(
+                              mode: _hotspotMode,
+                              onChanged: (mode) => setState(() {
+                                _hotspotMode = mode;
+                                if (mode == AnatomyHotspotMode.clean) {
+                                  _selectedStructure = null;
+                                }
+                              }),
+                            ),
+                          ),
+                        ),
                       if (_selectedStructure != null)
                         Positioned(
                           left: 10,
@@ -265,6 +357,11 @@ class _AnatomyViewerScreenState extends State<AnatomyViewerScreen>
                           bottom: 10,
                           child: _StructureInfoCard(
                             structure: _selectedStructure!,
+                            sourceNode: _useRealSkeleton
+                                ? AnatomyHotspotCatalog.hotspotForStructureId(
+                                    _selectedStructure!.id,
+                                  )?.sourceNode
+                                : null,
                             onClose: () => setState(
                               () => _selectedStructure = null,
                             ),
@@ -275,7 +372,7 @@ class _AnatomyViewerScreenState extends State<AnatomyViewerScreen>
                           left: 18,
                           right: 18,
                           bottom: 16,
-                          child: _ViewerHint(real3D: _useRealSkeleton),
+                          child: _ViewerHint(real3D: _useReal3D),
                         ),
                     ],
                   ),
@@ -289,8 +386,8 @@ class _AnatomyViewerScreenState extends State<AnatomyViewerScreen>
   }
 
   Widget _buildViewer(List<AnatomyStructure> structures) {
-    if (_useRealSkeleton) {
-      return _buildRealSkeletonViewer();
+    if (_useReal3D) {
+      return _buildReal3DViewer();
     }
 
     return LayoutBuilder(
@@ -364,7 +461,7 @@ class _AnatomyViewerScreenState extends State<AnatomyViewerScreen>
     );
   }
 
-  Widget _buildRealSkeletonViewer() {
+  Widget _buildReal3DViewer() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
       child: ClipRRect(
@@ -373,19 +470,26 @@ class _AnatomyViewerScreenState extends State<AnatomyViewerScreen>
           children: [
             Positioned.fill(
               child: AnatomyReal3DModel(
+                kind: _real3DKind,
                 cameraOrbit: _realCameraOrbit,
-                cameraTarget: _realCameraTarget,
+                fieldOfView: _realFieldOfViewValue,
                 autoRotate: _autoRotate,
-                enableTouch: _gestureMode == _ViewerGestureMode.rotate,
+                enableTouch: true,
+                enablePan: _gestureMode == _ViewerGestureMode.pan,
+                hotspots: _useRealSkeleton
+                    ? AnatomyHotspotCatalog.skeletal
+                    : const <AnatomyHotspot>[],
+                hotspotMode:
+                    _useRealSkeleton ? _hotspotMode : AnatomyHotspotMode.clean,
+                selectedHotspotId:
+                    _useRealSkeleton && _selectedStructure != null
+                        ? AnatomyHotspotCatalog.hotspotForStructureId(
+                                _selectedStructure!.id)
+                            ?.id
+                        : null,
+                onHotspotSelected: _useRealSkeleton ? _selectRealHotspot : null,
               ),
             ),
-            if (_gestureMode == _ViewerGestureMode.pan)
-              Positioned.fill(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onPanUpdate: _panRealSkeleton,
-                ),
-              ),
           ],
         ),
       ),
@@ -530,11 +634,11 @@ class _TopBar extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Norie Anatomy Lab',
+                  'Skeleton fundamentals',
                   style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900),
                 ),
                 Text(
-                  'Interactive layered viewer',
+                  'Calibrated skeleton study view',
                   style: TextStyle(
                     color: NorieColors.textSecondary,
                     fontSize: 9,
@@ -614,6 +718,7 @@ class _ViewerToolbar extends StatelessWidget {
     required this.onReset,
     required this.onFront,
     required this.onBack,
+    required this.onStructures,
   });
 
   final _ViewerGestureMode gestureMode;
@@ -624,6 +729,7 @@ class _ViewerToolbar extends StatelessWidget {
   final VoidCallback onReset;
   final VoidCallback onFront;
   final VoidCallback onBack;
+  final VoidCallback onStructures;
 
   @override
   Widget build(BuildContext context) {
@@ -670,7 +776,52 @@ class _ViewerToolbar extends StatelessWidget {
         action(Icons.restart_alt_rounded, 'Reset', onReset),
         action(Icons.face_rounded, 'Front', onFront),
         action(Icons.flip_rounded, 'Back', onBack),
+        action(Icons.list_alt_rounded, 'Structure list', onStructures),
       ],
+    );
+  }
+}
+
+class _HotspotModeSelector extends StatelessWidget {
+  const _HotspotModeSelector({
+    required this.mode,
+    required this.onChanged,
+  });
+
+  final AnatomyHotspotMode mode;
+  final ValueChanged<AnatomyHotspotMode> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return SegmentedButton<AnatomyHotspotMode>(
+      showSelectedIcon: false,
+      segments: const [
+        ButtonSegment(
+          value: AnatomyHotspotMode.explore,
+          icon: Icon(Icons.label_rounded, size: 14),
+          label: Text('Explore'),
+        ),
+        ButtonSegment(
+          value: AnatomyHotspotMode.identification,
+          icon: Icon(Icons.pin_rounded, size: 14),
+          label: Text('Identify'),
+        ),
+        ButtonSegment(
+          value: AnatomyHotspotMode.clean,
+          icon: Icon(Icons.visibility_off_rounded, size: 14),
+          label: Text('Clean'),
+        ),
+      ],
+      selected: {mode},
+      onSelectionChanged: (selection) {
+        if (selection.isNotEmpty) onChanged(selection.first);
+      },
+      style: const ButtonStyle(
+        visualDensity: VisualDensity.compact,
+        textStyle: WidgetStatePropertyAll(
+          TextStyle(fontSize: 8, fontWeight: FontWeight.w800),
+        ),
+      ),
     );
   }
 }
@@ -820,9 +971,11 @@ class _StructureInfoCard extends StatelessWidget {
   const _StructureInfoCard({
     required this.structure,
     required this.onClose,
+    this.sourceNode,
   });
 
   final AnatomyStructure structure;
+  final String? sourceNode;
   final VoidCallback onClose;
 
   @override
@@ -859,6 +1012,17 @@ class _StructureInfoCard extends StatelessWidget {
                     fontWeight: FontWeight.w900,
                   ),
                 ),
+                if (sourceNode != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    AnatomyHotspotCatalog.displaySourceNode(sourceNode!),
+                    style: const TextStyle(
+                      color: NorieColors.cyan,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 2),
                 Text(
                   system.label.toUpperCase(),
@@ -918,7 +1082,7 @@ class _ViewerHint extends StatelessWidget {
         ),
         child: Text(
           real3D
-              ? 'Real 3D skeleton · drag to orbit · pinch to zoom · Pan mode shifts the camera target'
+              ? 'Real 3D anatomy · drag to orbit · pinch to zoom · Pan mode shifts the camera target'
               : 'Drag to rotate · pinch to zoom · Pan mode moves the model · tap numbered markers to inspect',
           textAlign: TextAlign.center,
           style: const TextStyle(

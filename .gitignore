@@ -1,6 +1,7 @@
 # Miscellaneous
 *.class
 *.lock
+!pubspec.lock
 *.log
 *.pyc
 *.swp
@@ -107,6 +108,17 @@ unlinked_spec.ds
 # Coverage
 coverage/
 
+# Desktop build dependencies (release packages stay under build/).
+desktop/node_modules/
+anatomy_viewer/node_modules/
+assets/anatomy/male-*.glb
+assets/anatomy/female-*.glb
+assets/anatomy/detail-*.glb
+assets/anatomy/atlas-catalog.json
+assets/anatomy/atlas-viewer.js
+assets/anatomy/atlas-viewer.html
+assets/anatomy/ATLAS_RENDERER_LICENSES.txt
+
 # Symbols
 app.*.symbols
 
@@ -117,3 +129,8 @@ app.*.symbols
 !**/ios/**/default.perspectivev3
 !/packages/flutter_tools/test/data/dart_dependencies_test/**/.packages
 !/dev/ci/**/Gemfile.lock
+
+# Licensed music fetched and verified before builds.
+assets/audio/music/*.mp3
+!assets/audio/music/norie_*.mp3
+supabase/.temp/

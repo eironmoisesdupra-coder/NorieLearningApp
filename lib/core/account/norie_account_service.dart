@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../cloud/supabase_config.dart';
+import 'norie_learner_identity.dart';
 
 enum NorieAccountStatus {
   localOnly,
@@ -19,7 +20,20 @@ class NorieAccountService extends ChangeNotifier {
   static final NorieAccountService instance = NorieAccountService._();
 
   StreamSubscription<AuthState>? _authSubscription;
-  User? _user;
+  User? _userValue;
+  final _identity = NorieLearnerIdentity();
+  User? get _user => _userValue;
+  set _user(User? value) {
+    final switched = _userValue?.id != value?.id;
+    _identity.update(value?.id);
+    _userValue = value;
+    if (switched) {
+      _displayName = null;
+      notifyListeners();
+    }
+  }
+
+  bool Function() captureLearnerGuard() => _identity.capture();
   String? _displayName;
   NorieAccountStatus _status = NorieAccountStatus.localOnly;
   String? _message;
@@ -72,6 +86,13 @@ class NorieAccountService extends ChangeNotifier {
         await _loadProfile();
       }
 
+      notifyListeners();
+    }, onError: (Object error, StackTrace stack) {
+      // A failed token refresh must not discard locally restored learning.
+      _status = _user == null
+          ? NorieAccountStatus.localOnly
+          : NorieAccountStatus.signedIn;
+      _message = 'Cloud connection unavailable. Continue learning offline.';
       notifyListeners();
     });
 
@@ -240,8 +261,7 @@ class NorieAccountService extends ChangeNotifier {
         target,
         redirectTo: NorieSupabase.appUrl,
       );
-      _message =
-          'Password reset email sent. Open the link to return to Norie.';
+      _message = 'Password reset email sent. Open the link to return to Norie.';
       notifyListeners();
       return null;
     } on AuthException catch (error) {
@@ -321,6 +341,7 @@ class NorieAccountService extends ChangeNotifier {
   }
 
   Future<void> _loadProfile() async {
+    final stillCurrent = captureLearnerGuard();
     final client = NorieSupabase.client;
     final currentUser = _user;
     if (client == null || currentUser == null) return;
@@ -330,15 +351,17 @@ class NorieAccountService extends ChangeNotifier {
           .from('profiles')
           .select('display_name')
           .eq('id', currentUser.id)
-          .maybeSingle();
+          .maybeSingle()
+          .timeout(const Duration(seconds: 5));
 
       final value = row?['display_name'] as String?;
+      if (!stillCurrent()) return;
       _displayName = value?.trim().isNotEmpty == true
           ? value!.trim()
           : (currentUser.userMetadata?['display_name'] as String?);
     } catch (_) {
-      _displayName =
-          currentUser.userMetadata?['display_name'] as String?;
+      if (!stillCurrent()) return;
+      _displayName = currentUser.userMetadata?['display_name'] as String?;
     }
   }
 

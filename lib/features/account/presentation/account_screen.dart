@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core/account/norie_account_service.dart';
 import '../../../core/cloud/norie_cloud_sync.dart';
@@ -74,8 +75,8 @@ class _AccountScreenState extends State<AccountScreen> {
       if (!mounted) return;
       _show(
         _createAccount
-            ? 'Account connected. Norie is verifying private-demo access.'
-            : 'Signed in. Norie is restoring your private-demo progress.',
+            ? 'Account connected. Learning remains available offline.'
+            : 'Signed in. Learning remains available offline.',
       );
       return;
     }
@@ -93,14 +94,12 @@ class _AccountScreenState extends State<AccountScreen> {
         : NorieAccountService.instance.pendingEmail ?? '';
 
     setState(() => _submitting = true);
-    final result =
-        await NorieAccountService.instance.resendConfirmation(email);
+    final result = await NorieAccountService.instance.resendConfirmation(email);
     if (!mounted) return;
     setState(() => _submitting = false);
 
     _show(
-      result ??
-          'Confirmation email resent. Check your inbox and spam folder.',
+      result ?? 'Confirmation email resent. Check your inbox and spam folder.',
     );
   }
 
@@ -120,8 +119,7 @@ class _AccountScreenState extends State<AccountScreen> {
     setState(() => _submitting = false);
 
     _show(
-      result ??
-          'Password reset email sent. Open the link to return to Norie.',
+      result ?? 'Password reset email sent. Open the link to return to Norie.',
     );
   }
 
@@ -139,8 +137,7 @@ class _AccountScreenState extends State<AccountScreen> {
           controller: controller,
           autofocus: true,
           textInputAction: TextInputAction.done,
-          onSubmitted: (value) =>
-              Navigator.of(dialogContext).pop(value),
+          onSubmitted: (value) => Navigator.of(dialogContext).pop(value),
           decoration: const InputDecoration(
             labelText: 'Display name',
             prefixIcon: Icon(Icons.person_rounded),
@@ -152,8 +149,7 @@ class _AccountScreenState extends State<AccountScreen> {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () =>
-                Navigator.of(dialogContext).pop(controller.text),
+            onPressed: () => Navigator.of(dialogContext).pop(controller.text),
             child: const Text('Save'),
           ),
         ],
@@ -175,6 +171,33 @@ class _AccountScreenState extends State<AccountScreen> {
         behavior: SnackBarBehavior.floating,
       ),
     );
+  }
+
+  Future<void> _chooseGuest(bool transferLocal) async {
+    final sync = NorieCloudSync.instance;
+    final stillCurrent = sync.captureSessionGuard();
+    final accepted =
+        await sync.resolveGuestTransfer(transferLocal: transferLocal);
+    if (!mounted || !stillCurrent()) return;
+    _show(accepted
+        ? transferLocal
+            ? 'Guest progress transferred. Your recovery backup remains on this device.'
+            : 'Account progress selected. Your guest recovery backup remains on this device.'
+        : sync.message ?? 'The active account changed. Please choose again.');
+  }
+
+  Future<void> _copyGuestRecovery() async {
+    final backup = await NorieCloudSync.instance.readGuestRecovery();
+    if (!mounted) return;
+    if (backup == null) {
+      _show('No guest recovery backup has been saved on this device yet.');
+      return;
+    }
+    await Clipboard.setData(ClipboardData(text: backup));
+    if (mounted) {
+      _show(
+          'Guest recovery backup copied. Keep it in a private file for later import.');
+    }
   }
 
   @override
@@ -209,6 +232,9 @@ class _AccountScreenState extends State<AccountScreen> {
                             sync: sync,
                             onSync: () => sync.syncNow(),
                             onEditName: _editDisplayName,
+                            onTransferGuest: () => _chooseGuest(true),
+                            onUseAccount: () => _chooseGuest(false),
+                            onCopyGuestRecovery: _copyGuestRecovery,
                             onSignOut: () async {
                               await account.signOut();
                               if (mounted) {
@@ -228,10 +254,8 @@ class _AccountScreenState extends State<AccountScreen> {
                             },
                           ),
                           const SizedBox(height: 12),
-                          if (_createAccount)
-                            const _PrivateDemoInviteNote(),
-                          if (_createAccount)
-                            const SizedBox(height: 12),
+                          if (_createAccount) const _PrivateDemoInviteNote(),
+                          if (_createAccount) const SizedBox(height: 12),
                           if (_createAccount) ...[
                             TextField(
                               controller: _nameController,
@@ -261,12 +285,12 @@ class _AccountScreenState extends State<AccountScreen> {
                             onSubmitted: (_) => _submit(),
                             decoration: InputDecoration(
                               labelText: 'Password',
-                              prefixIcon: const Icon(Icons.lock_outline_rounded),
+                              prefixIcon:
+                                  const Icon(Icons.lock_outline_rounded),
                               suffixIcon: IconButton(
                                 onPressed: () {
                                   setState(
-                                    () => _obscurePassword =
-                                        !_obscurePassword,
+                                    () => _obscurePassword = !_obscurePassword,
                                   );
                                 },
                                 icon: Icon(
@@ -281,9 +305,7 @@ class _AccountScreenState extends State<AccountScreen> {
                             Align(
                               alignment: Alignment.centerRight,
                               child: TextButton(
-                                onPressed: _submitting
-                                    ? null
-                                    : _forgotPassword,
+                                onPressed: _submitting ? null : _forgotPassword,
                                 child: const Text('Forgot password?'),
                               ),
                             ),
@@ -581,6 +603,9 @@ class _SignedInAccount extends StatelessWidget {
     required this.onSync,
     required this.onEditName,
     required this.onSignOut,
+    required this.onTransferGuest,
+    required this.onUseAccount,
+    required this.onCopyGuestRecovery,
   });
 
   final NorieAccountService account;
@@ -588,6 +613,7 @@ class _SignedInAccount extends StatelessWidget {
   final VoidCallback onSync;
   final VoidCallback onEditName;
   final VoidCallback onSignOut;
+  final VoidCallback onTransferGuest, onUseAccount, onCopyGuestRecovery;
 
   @override
   Widget build(BuildContext context) {
@@ -595,6 +621,44 @@ class _SignedInAccount extends StatelessWidget {
 
     return Column(
       children: [
+        if (sync.guestTransferPending) ...[
+          Card(
+              child: Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Choose where your guest progress belongs',
+                            style: TextStyle(
+                                fontSize: 20, fontWeight: FontWeight.w900)),
+                        const SizedBox(height: 10),
+                        const Text(
+                            'This device has learning progress saved before sign-in. Nothing will upload until you choose. Both choices keep a private guest recovery backup on this device.'),
+                        const SizedBox(height: 10),
+                        const Text(
+                            'Transfer combines completed lessons and permanent rewards with this account. Lifetime XP uses the higher saved total rather than adding overlapping rewards.'),
+                        const SizedBox(height: 12),
+                        FilledButton(
+                            onPressed: sync.guestTransferInProgress
+                                ? null
+                                : onTransferGuest,
+                            child: const Text(
+                                'Transfer guest progress to this account')),
+                        const SizedBox(height: 8),
+                        OutlinedButton(
+                            onPressed: sync.guestTransferInProgress
+                                ? null
+                                : onUseAccount,
+                            child: const Text(
+                                'Use account progress without guest data')),
+                        if (sync.guestTransferInProgress)
+                          const Padding(
+                              padding: EdgeInsets.only(top: 10),
+                              child: Text(
+                                  'Preserving guest progress and applying your choice…')),
+                      ]))),
+          const SizedBox(height: 14),
+        ],
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(22),
@@ -689,7 +753,8 @@ class _SignedInAccount extends StatelessWidget {
         SizedBox(
           width: double.infinity,
           child: FilledButton.icon(
-            onPressed: sync.isSyncing ? null : onSync,
+            onPressed:
+                sync.isSyncing || sync.guestTransferPending ? null : onSync,
             icon: sync.isSyncing
                 ? const SizedBox(
                     width: 17,
@@ -718,6 +783,11 @@ class _SignedInAccount extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 18),
+        TextButton.icon(
+            onPressed: onCopyGuestRecovery,
+            icon: const Icon(Icons.copy_rounded),
+            label: const Text('Copy guest recovery backup')),
+        const SizedBox(height: 10),
         const _LocalFirstNote(),
       ],
     );
@@ -740,6 +810,11 @@ class _SignedInAccount extends StatelessWidget {
         NorieCloudSyncStatus.syncing => (
             Icons.sync_rounded,
             'Synchronizing…',
+            NorieColors.orange,
+          ),
+        NorieCloudSyncStatus.pending => (
+            Icons.cloud_upload_outlined,
+            'Waiting to synchronize',
             NorieColors.orange,
           ),
         NorieCloudSyncStatus.synced => (

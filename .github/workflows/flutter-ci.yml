@@ -22,19 +22,38 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: 3.47.8
           cache: true
 
       - name: Show Flutter version
         run: flutter --version
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: anatomy_viewer/package-lock.json
+
+      - uses: actions/cache@v4
+        with:
+          path: build/anatomy-research
+          key: anatomy-sources-${{ hashFiles('scripts/anatomy/sources.json') }}
+          restore-keys: anatomy-sources-
+
       - name: Generate Android and web platform scaffolding
-        run: flutter create --platforms=android,web --project-name norie_learning .
+        run: |
+          flutter create --no-pub --platforms=android,web --project-name norie_learning .
+          git restore --source=HEAD -- pubspec.lock
 
       - name: Apply Norie platform branding
         run: |
           cp branding/web/index.html web/index.html
           cp branding/web/manifest.json web/manifest.json
           cp branding/web/norie-logo.svg web/norie-logo.svg
+          cp branding/web/norie-sw.js web/norie-sw.js
+          cp branding/web/norie-updates.mjs web/norie-updates.mjs
+          cp branding/web/downloads.html web/downloads.html
+          cp branding/web/downloads.mjs web/downloads.mjs
           mkdir -p android/app/src/main/res/drawable
           cp branding/android/norie_launcher_icon.xml android/app/src/main/res/drawable/norie_launcher_icon.xml
           cp branding/android/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
@@ -42,8 +61,18 @@ jobs:
       - name: Remove generated default test
         run: rm -f test/widget_test.dart
 
+      - name: Fetch licensed offline music
+        run: python scripts/fetch_music_assets.py
+
       - name: Fetch anatomy 3D assets
         run: bash scripts/fetch_anatomy_assets.sh
+
+      - name: Upload anatomy provenance and coverage audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: Anatomy-coverage-audit
+          path: build/anatomy-coverage-audit.json
+          if-no-files-found: error
 
       - name: Configure Android for 3D viewer
         run: |
@@ -55,17 +84,84 @@ jobs:
           old = "minSdk = flutter.minSdkVersion"
           if old not in text:
               raise SystemExit("Could not find Flutter minSdk declaration")
-          gradle.write_text(text.replace(old, "minSdk = 24"))
+          text = text.replace(old, "minSdk = 24")
+          # Study reminders (flutter_local_notifications) need core library
+          # desugaring for scheduled notifications.
+          java = "targetCompatibility = JavaVersion.VERSION_17"
+          if java not in text:
+              raise SystemExit("Could not find compileOptions to enable desugaring")
+          text = text.replace(
+              java, java + "\n        isCoreLibraryDesugaringEnabled = true", 1)
+          text += '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n'
+          gradle.write_text(text)
           PY
 
       - name: Install dependencies
-        run: flutter pub get
+        run: flutter pub get --enforce-lockfile
 
       - name: Analyze
-        run: flutter analyze
+        run: flutter analyze --no-pub
 
-      - name: Run tests
-        run: flutter test
+      # Full suite with frozen features (leagues, shop, membership) enabled,
+      # then the store build's science checks with the default flags.
+      - name: Run tests (development flags)
+        run: flutter test --no-pub --dart-define=NORIE_SCIENCE_FOCUS=false
+
+      - name: Run tests (store science focus)
+        run: flutter test --no-pub test/norie_product_focus_test.dart test/norie_science_focus_ui_test.dart test/science test/ui_refresh_test.dart
+
+      - name: Test offline web cache
+        run: |
+          node --test test/norie_service_worker_test.mjs test/norie_updates_test.mjs test/downloads_test.mjs test/release_shell_test.mjs
+          python -m unittest discover -s test -p '*release*test.py'
+          python -m unittest discover -s test -p device_certification_tools_test.py
+
+      - name: Verify private league scoring and database permissions
+        run: |
+          node --test test/verified_leagues_test.mjs
+          npm install --prefix "$RUNNER_TEMP/norie-league-validation" --no-save --no-package-lock --no-audit --no-fund @electric-sql/pglite@0.3.14
+          node scripts/verify_league_database.mjs "$RUNNER_TEMP/norie-league-validation/node_modules/@electric-sql/pglite/dist/index.js"
+          node scripts/verify_guarded_cloud_database.mjs "$RUNNER_TEMP/norie-league-validation/node_modules/@electric-sql/pglite/dist/index.js"
+          node scripts/verify_feature_bundle_database.mjs "$RUNNER_TEMP/norie-league-validation/node_modules/@electric-sql/pglite/dist/index.js"
+          node scripts/verify_economy_database.mjs "$RUNNER_TEMP/norie-league-validation/node_modules/@electric-sql/pglite/dist/index.js"
+          node scripts/verify_curriculum_publication_database.mjs "$RUNNER_TEMP/norie-league-validation/node_modules/@electric-sql/pglite/dist/index.js"
+          node scripts/verify_ai_quota_database.mjs "$RUNNER_TEMP/norie-league-validation/node_modules/@electric-sql/pglite/dist/index.js"
+          node scripts/test_curriculum_publication_offline.mjs
+
+      - name: Install local AI test dependencies
+        working-directory: local-ai
+        run: npm ci --no-audit --no-fund
+
+      - name: Test source-based study generation and local AI
+        run: node --test test/study_generation_test.mjs test/ai_providers_test.mjs test/local_ai_test.mjs
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check AI edge functions
+        working-directory: supabase/functions
+        run: |
+          for fn in generate-study-set study-qa norie-ai-gateway; do
+            deno check --config "$fn/deno.json" "$fn/index.ts"
+          done
+
+      - name: Verify offline text and math glyph coverage
+        run: |
+          python -m pip install fonttools==4.60.1
+          python tools/build_science_text_font.py --check
+
+      - name: Verify licensed audio assets and downloader
+        run: |
+          python -m unittest discover -s test -p music_assets_test.py
+          node --test desktop/test/audio-assets.test.cjs
+
+      - name: Verify detailed atlas
+        run: |
+          python -m unittest discover -s test -p 'anatomy*_test.py'
+          node --test anatomy_viewer/test/*.test.mjs
+          python scripts/anatomy/catalog.py
 
       - name: Verify Android launcher branding
         run: |
@@ -74,7 +170,36 @@ jobs:
           test -f android/app/src/main/res/drawable/norie_launcher_icon.xml
 
       - name: Build Android APK
-        run: flutter build apk --release
+        run: flutter build apk --no-pub --release
+
+      - name: Audit exact Android APK against reviewed preview budget
+        run: python scripts/release/asset_budget.py --android build/app/outputs/flutter-apk/app-release.apk --json-output build/android-package-size-report.json --fail-on-growth
+
+      - name: Build preview Android App Bundle (not production signed)
+        run: flutter build appbundle --no-pub --release
+
+      - name: Bind tested AAB bytes to this exact source and build
+        run: |
+          bundle_version=$(python -c 'import re; from pathlib import Path; print(re.search(r"^version:\s*(\S+)", Path("pubspec.yaml").read_text(), re.M).group(1))')
+          python scripts/release/production_aab.py provenance build/app/outputs/bundle/release/app-release.aab --revision "$GITHUB_SHA" --version "$bundle_version" --output build/aab-build-provenance.json
+          mkdir -p build/aab-preview-artifact
+          cp build/app/outputs/bundle/release/app-release.aab build/aab-preview-artifact/
+          cp build/aab-build-provenance.json build/aab-preview-artifact/
+
+      - name: Upload preview Android App Bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: NorieLearning-android-bundle-preview
+          path: build/aab-preview-artifact/
+          if-no-files-found: error
+
+      - name: Upload measured Android budget report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Android-package-size-report
+          path: build/android-package-size-report.json
+          if-no-files-found: warn
 
       - name: Upload branded Android APK
         uses: actions/upload-artifact@v4
@@ -82,5 +207,26 @@ jobs:
           name: NorieLearning-android-release
           path: build/app/outputs/flutter-apk/app-release.apk
 
+      - name: Verify offline web configuration
+        run: |
+          grep -q 'norie-updates.mjs' branding/web/index.html
+          grep -q 'overview-skeleton.glb' branding/web/norie-sw.js
+          if grep -q 'registration.unregister' branding/web/index.html; then
+            echo "Offline mode must not unregister service workers" >&2
+            exit 1
+          fi
+          if grep -q 'caches.delete' branding/web/index.html; then
+            echo "Offline mode must not clear browser caches on startup" >&2
+            exit 1
+          fi
+
       - name: Build web release
-        run: flutter build web --release
+        run: flutter build web --no-pub --release --no-web-resources-cdn
+
+      - name: Verify offline web artifacts
+        run: |
+          test -f build/web/norie-sw.js
+          test -f build/web/assets/assets/anatomy/overview-skeleton.glb
+          test -f build/web/assets/assets/anatomy/anatomy-organs.glb
+          test -f build/web/assets/packages/model_viewer_plus/assets/model-viewer.min.js
+          test -d build/web/canvaskit

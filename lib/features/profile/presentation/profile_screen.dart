@@ -1,15 +1,24 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/account/norie_account_service.dart';
-import '../../../core/assets/norie_assets.dart';
+import '../../../core/mascot/tutorial/norie_tutorial_models.dart';
+import '../../../core/mascot/tutorial/norie_tutorial_overlay.dart';
 import '../../../core/cloud/norie_cloud_sync.dart';
 import '../../../core/progression/norie_progression.dart';
+import '../../../core/progression/norie_adventure_progress.dart';
+import '../data/norie_profile_appearance_store.dart';
+import 'norie_appearance_studio.dart';
 import '../../../core/theme/norie_theme.dart';
+import '../../../core/widgets/norie_fun.dart';
+import '../data/norie_profile_photo_store.dart';
 import '../../../core/widgets/norie_ambient_backdrop.dart';
 import '../../commerce/presentation/norie_shop_placeholder_screen.dart';
 import '../../commerce/presentation/subscription_placeholder_screen.dart';
 import '../../account/presentation/account_screen.dart';
 import '../../navigation/presentation/norie_drawer.dart';
+import '../../progress/presentation/progress_screen.dart';
+import '../../settings/presentation/norie_settings_screen.dart';
+import '../../../core/product/norie_product_focus.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({
@@ -33,6 +42,10 @@ class ProfileScreen extends StatelessWidget {
           ? null
           : AppBar(
               title: const Text('Profile'),
+              actions: const [
+                NorieTutorialReplayButton(
+                    definition: NorieTutorialCatalog.profile)
+              ],
               backgroundColor: Colors.transparent,
             ),
       body: Stack(
@@ -45,270 +58,161 @@ class ProfileScreen extends StatelessWidget {
           ),
           SafeArea(
             child: AnimatedBuilder(
-          animation: NorieAccountService.instance,
-          builder: (context, _) {
-            return AnimatedBuilder(
-              animation: NorieProgression.instance,
+              animation: Listenable.merge([
+                NorieAccountService.instance,
+                NorieProfileAppearanceStore.instance,
+                NorieAdventureProgress.instance,
+                NorieProfilePhotoStore.instance,
+              ]),
               builder: (context, _) {
-                final progression = NorieProgression.instance;
-                final account = NorieAccountService.instance;
-            final snapshot = progression.snapshot;
-            final accuracy = (progression.quizAccuracy * 100).round();
+                return AnimatedBuilder(
+                  animation: NorieProgression.instance,
+                  builder: (context, _) {
+                    final progression = NorieProgression.instance;
+                    final account = NorieAccountService.instance;
+                    final snapshot = progression.snapshot;
 
-            return Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 760),
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 110),
-                  children: [
-                    if (embedded)
-                      Builder(
-                        builder: (drawerContext) => Row(
+                    return Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 760),
+                        child: ListView(
+                          padding: const EdgeInsets.fromLTRB(20, 16, 20, 110),
                           children: [
-                            IconButton(
-                              onPressed: () =>
-                                  Scaffold.of(drawerContext).openDrawer(),
-                              tooltip: 'Open menu',
-                              style: IconButton.styleFrom(
-                                backgroundColor: NorieColors.surface,
-                                side:
-                                    const BorderSide(color: NorieColors.border),
+                            if (embedded)
+                              Builder(
+                                builder: (drawerContext) => Row(
+                                  children: [
+                                    IconButton(
+                                      onPressed: () =>
+                                          Scaffold.of(drawerContext)
+                                              .openDrawer(),
+                                      tooltip: 'Open menu',
+                                      style: IconButton.styleFrom(
+                                        backgroundColor: NorieColors.surface,
+                                        side: const BorderSide(
+                                            color: NorieColors.border),
+                                      ),
+                                      icon: const Icon(Icons.menu_rounded),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    const Expanded(
+                                        child: Text(
+                                      'Profile',
+                                      style: TextStyle(
+                                        fontSize: 21,
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    )),
+                                    const NorieTutorialReplayButton(
+                                        definition:
+                                            NorieTutorialCatalog.profile),
+                                  ],
+                                ),
                               ),
-                              icon: const Icon(Icons.menu_rounded),
-                            ),
-                            const SizedBox(width: 10),
-                            const Text(
-                              'Profile',
-                              style: TextStyle(
-                                fontSize: 21,
-                                fontWeight: FontWeight.w900,
+                            if (embedded) const SizedBox(height: 22),
+                            _AccountSummaryCard(account: account),
+                            const SizedBox(height: 14),
+                            if (NorieProductFocus.showsShop ||
+                                NorieProductFocus.showsMembership)
+                              _CommercePreviewRow(
+                                onMembershipTap: () {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) =>
+                                          const SubscriptionPlaceholderScreen(),
+                                    ),
+                                  );
+                                },
+                                onShopTap: () {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) =>
+                                          const NorieShopPlaceholderScreen(),
+                                    ),
+                                  );
+                                },
                               ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    if (embedded) const SizedBox(height: 22),
-                    _AccountSummaryCard(account: account),
-                    const SizedBox(height: 14),
-                    _CommercePreviewRow(
-                      onMembershipTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) =>
-                                const SubscriptionPlaceholderScreen(),
-                          ),
-                        );
-                      },
-                      onShopTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const NorieShopPlaceholderScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 14),
-                    Container(
-                      padding: const EdgeInsets.all(22),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(30),
-                        gradient: const LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            Color(0xFF101F49),
-                            Color(0xFF25205D),
-                            Color(0xFF421D58),
-                          ],
-                        ),
-                        border: Border.all(
-                          color: NorieColors.cyan.withValues(alpha: .34),
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: NorieColors.violet.withValues(alpha: .12),
-                            blurRadius: 32,
-                            offset: const Offset(0, 14),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          SizedBox(
-                            width: 104,
-                            height: 104,
-                            child: Image.asset(
-                              NorieAssets.mascotBase,
-                              fit: BoxFit.contain,
-                            ),
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
+                            const SizedBox(height: 14),
+                            NorieAppearancePreview(
+                              shopFrameId: progression.equippedFrameId,
+                              shopBadgeId: progression.equippedBadgeId,
+                              shopThemeId: progression.equippedThemeId,
+                              rankLevel: snapshot.level,
+                              value: NorieProfileAppearanceStore.instance.value,
+                              displayName:
                                   account.displayName?.isNotEmpty == true
                                       ? account.displayName!
                                       : 'Norie Learner',
-                                  style: const TextStyle(
-                                    fontSize: 23,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                const Text(
-                                  'Building knowledge one session at a time.',
-                                  style: TextStyle(
-                                    color: NorieColors.textSecondary,
-                                    fontSize: 11,
-                                    height: 1.35,
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-                                Row(
-                                  children: [
-                                    SizedBox(
-                                      width: 42,
-                                      height: 42,
-                                      child: Image.asset(
-                                        NorieAssets.rankForTitle(snapshot.title),
-                                        fit: BoxFit.contain,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Text(
-                                        'Level ${snapshot.level} · ${snapshot.title}',
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w900,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
+                              subtitle:
+                                  'Level ${snapshot.level} / ${snapshot.title}',
+                              trophyLabels: NorieProfileAppearanceStore
+                                  .instance.value.showcase
+                                  .where(NorieAdventureProgress
+                                      .instance.trophyIds.contains)
+                                  .map(trophyLabel)
+                                  .toList(),
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    GridView.count(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      crossAxisCount:
-                          MediaQuery.sizeOf(context).width >= 600 ? 4 : 2,
-                      crossAxisSpacing: 10,
-                      mainAxisSpacing: 10,
-                      childAspectRatio: 1.45,
-                      children: [
-                        _StatCard(
-                          label: 'Total XP',
-                          value: '${snapshot.totalXp}',
-                          icon: Icons.star_rounded,
-                          color: NorieColors.orange,
-                        ),
-                        _StatCard(
-                          label: 'Streak',
-                          value: '${progression.currentStreak} days',
-                          icon: Icons.local_fire_department_rounded,
-                          color: NorieColors.magenta,
-                        ),
-                        _StatCard(
-                          label: 'Lessons',
-                          value: '${progression.completedLessons}',
-                          icon: Icons.menu_book_rounded,
-                          color: NorieColors.cyan,
-                        ),
-                        _StatCard(
-                          label: 'Accuracy',
-                          value: progression.questionsAnswered == 0
-                              ? '—'
-                              : '$accuracy%',
-                          icon: Icons.analytics_rounded,
-                          color: NorieColors.green,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 24),
-                    const Text(
-                      'Learning activity',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    _ActivityCard(
-                      icon: Icons.track_changes_rounded,
-                      title: 'Focused sessions',
-                      value: '${progression.studySessions}',
-                    ),
-                    const SizedBox(height: 10),
-                    _ActivityCard(
-                      icon: Icons.emoji_events_rounded,
-                      title: 'Challenge sessions',
-                      value: '${progression.challengeSessions}',
-                      subtitle:
-                          'Speed best: ${progression.speedBestScore}/10 · Weekly: ${progression.weeklyChallengeDays}/${NorieChallengeRules.weeklyGoalDays}',
-                    ),
-                    const SizedBox(height: 10),
-                    _ActivityCard(
-                      icon: Icons.psychology_alt_rounded,
-                      title: 'Topic mastery',
-                      value:
-                          '${progression.masteredTopicCount}/${progression.topicMastery.length}',
-                      subtitle:
-                          '${progression.weakTopics.length} weak topics detected',
-                    ),
-                    const SizedBox(height: 10),
-                    _ActivityCard(
-                      icon: Icons.explore_rounded,
-                      title: 'Subjects explored',
-                      value: '${progression.exploredSubjects.length}',
-                      subtitle: progression.exploredSubjects.isEmpty
-                          ? 'Open subjects from Learn to build this list.'
-                          : progression.exploredSubjects.join(' · '),
-                    ),
-                    const SizedBox(height: 24),
-                    Row(
-                      children: [
-                        const Expanded(
-                          child: Text(
-                            'Achievements',
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w900,
+                            const SizedBox(height: 12),
+                            NorieLedge(
+                              color: NorieColors.violet,
+                              child: FilledButton.icon(
+                                onPressed: () => Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                        builder: (_) => NorieAppearanceStudio(
+                                            displayName: account.displayName
+                                                        ?.isNotEmpty ==
+                                                    true
+                                                ? account.displayName!
+                                                : 'Norie Learner'))),
+                                icon: const Icon(Icons.palette_rounded),
+                                label: const Text(
+                                    'Profile studio · picture & collection'),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: NorieColors.violet,
+                                  foregroundColor: Colors.white,
+                                  minimumSize: const Size.fromHeight(48),
+                                  textStyle: const TextStyle(
+                                      fontWeight: FontWeight.w900),
+                                  shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(16)),
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
-                        Text(
-                          '${progression.unlockedAchievementCount} / ${progression.achievements.length}',
-                          style: const TextStyle(
-                            color: NorieColors.cyan,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    for (final achievement in progression.achievements)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 9),
-                        child: _AchievementStatus(
-                          achievement: achievement,
+                            const SizedBox(height: 22),
+                            // Profile is you, your account and settings. Every
+                            // number lives on Progress.
+                            _ProfileLink(
+                              icon: Icons.insights_rounded,
+                              color: NorieColors.cyan,
+                              title: 'Your progress',
+                              subtitle:
+                                  'Level ${snapshot.level} · ${snapshot.totalXp} XP · ${progression.currentStreak}-day streak',
+                              onTap: () => onTabSelected != null
+                                  ? onTabSelected!(3)
+                                  : Navigator.of(context).push(
+                                      MaterialPageRoute<void>(
+                                          builder: (_) =>
+                                              const ProgressScreen())),
+                            ),
+                            const SizedBox(height: 10),
+                            _ProfileLink(
+                              icon: Icons.settings_rounded,
+                              color: NorieColors.violet,
+                              title: 'Settings',
+                              subtitle:
+                                  'Sound, accessibility, progress backup and about',
+                              onTap: () => Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                      builder: (_) =>
+                                          const NorieSettingsScreen())),
+                            ),
+                          ],
                         ),
                       ),
-                  ],
-                ),
-              ),
+                    );
+                  },
                 );
               },
-            );
-          },
             ),
           ),
         ],
@@ -431,7 +335,7 @@ class _CommerceTile extends StatelessWidget {
                       subtitle,
                       style: const TextStyle(
                         color: NorieColors.textSecondary,
-                        fontSize: 9.5,
+                        fontSize: 11,
                       ),
                     ),
                   ],
@@ -449,175 +353,6 @@ class _CommerceTile extends StatelessWidget {
   }
 }
 
-class _StatCard extends StatelessWidget {
-  const _StatCard({
-    required this.label,
-    required this.value,
-    required this.icon,
-    required this.color,
-  });
-
-  final String label;
-  final String value;
-  final IconData icon;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        color: NorieColors.surface,
-        borderRadius: BorderRadius.circular(19),
-        border: Border.all(color: color.withValues(alpha: .35)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, color: color, size: 21),
-          const SizedBox(height: 8),
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 10,
-              color: NorieColors.textSecondary,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ActivityCard extends StatelessWidget {
-  const _ActivityCard({
-    required this.icon,
-    required this.title,
-    required this.value,
-    this.subtitle,
-  });
-
-  final IconData icon;
-  final String title;
-  final String value;
-  final String? subtitle;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: NorieColors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: NorieColors.border),
-      ),
-      child: Row(
-        children: [
-          const SizedBox(width: 2),
-          Icon(icon, color: NorieColors.violet),
-          const SizedBox(width: 13),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(fontWeight: FontWeight.w800),
-                ),
-                if (subtitle != null) ...[
-                  const SizedBox(height: 3),
-                  Text(
-                    subtitle!,
-                    style: const TextStyle(
-                      color: NorieColors.textSecondary,
-                      fontSize: 10,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          Text(
-            value,
-            style: const TextStyle(
-              color: NorieColors.cyan,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AchievementStatus extends StatelessWidget {
-  const _AchievementStatus({required this.achievement});
-
-  final NorieAchievement achievement;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: achievement.unlocked
-            ? NorieColors.green.withValues(alpha: .07)
-            : NorieColors.surface,
-        borderRadius: BorderRadius.circular(17),
-        border: Border.all(
-          color: achievement.unlocked
-              ? NorieColors.green.withValues(alpha: .45)
-              : NorieColors.border,
-        ),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            achievement.unlocked
-                ? Icons.check_circle_rounded
-                : Icons.lock_outline_rounded,
-            color: achievement.unlocked
-                ? NorieColors.green
-                : NorieColors.textSecondary,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  achievement.title,
-                  style: const TextStyle(fontWeight: FontWeight.w900),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  achievement.unlocked
-                      ? 'Unlocked'
-                      : achievement.progressLabel,
-                  style: const TextStyle(
-                    color: NorieColors.textSecondary,
-                    fontSize: 10,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-
 class _AccountSummaryCard extends StatelessWidget {
   const _AccountSummaryCard({required this.account});
 
@@ -633,6 +368,7 @@ class _AccountSummaryCard extends StatelessWidget {
         final status = signedIn
             ? switch (sync.status) {
                 NorieCloudSyncStatus.syncing => 'Synchronizing…',
+                NorieCloudSyncStatus.pending => 'Waiting to synchronize',
                 NorieCloudSyncStatus.synced => 'Cloud synchronized',
                 NorieCloudSyncStatus.error => 'Sync needs attention',
                 _ => 'Cloud account connected',
@@ -646,6 +382,7 @@ class _AccountSummaryCard extends StatelessWidget {
                 NorieCloudSyncStatus.synced => NorieColors.green,
                 NorieCloudSyncStatus.error => NorieColors.magenta,
                 NorieCloudSyncStatus.syncing => NorieColors.orange,
+                NorieCloudSyncStatus.pending => NorieColors.orange,
                 _ => NorieColors.cyan,
               }
             : NorieColors.textSecondary;
@@ -703,7 +440,7 @@ class _AccountSummaryCard extends StatelessWidget {
                           status,
                           style: TextStyle(
                             color: statusColor,
-                            fontSize: 10,
+                            fontSize: 11.5,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -722,4 +459,48 @@ class _AccountSummaryCard extends StatelessWidget {
       },
     );
   }
+}
+
+class _ProfileLink extends StatelessWidget {
+  const _ProfileLink({
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => NorieChunkyCard(
+        accent: color,
+        onTap: onTap,
+        semanticLabel: title,
+        radius: 20,
+        padding: const EdgeInsets.all(15),
+        child: Row(children: [
+          NorieSticker(icon: icon, color: color, size: 42, wiggles: 0),
+          const SizedBox(width: 12),
+          Expanded(
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title,
+                  style: const TextStyle(
+                      fontSize: 15, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 2),
+              Text(subtitle,
+                  style: const TextStyle(
+                      color: NorieColors.textSecondary,
+                      fontSize: 12,
+                      height: 1.3)),
+            ]),
+          ),
+          Icon(Icons.chevron_right_rounded, color: color),
+        ]),
+      );
 }
