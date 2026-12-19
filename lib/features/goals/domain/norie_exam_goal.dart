@@ -19,6 +19,7 @@ class NorieExamGoal {
     required this.date,
     required this.setOn,
     required this.lessonsLeftWhenSet,
+    this.lessonIds,
     this.name = '',
   });
 
@@ -35,6 +36,9 @@ class NorieExamGoal {
   final DateTime setOn;
   final int lessonsLeftWhenSet;
 
+  /// Freeze the plan so a new catalog release does not put a learner behind.
+  final List<String>? lessonIds;
+
   /// "LET", or the kind's label when no name was given.
   String get title => name.trim().isEmpty ? kind.label : name.trim();
 
@@ -44,6 +48,7 @@ class NorieExamGoal {
         'date': _day(date).toIso8601String(),
         'setOn': _day(setOn).toIso8601String(),
         'lessonsLeftWhenSet': lessonsLeftWhenSet,
+        if (lessonIds != null) 'lessonIds': lessonIds!,
       };
 
   static NorieExamGoal? fromJson(Map<String, Object?> json) {
@@ -51,13 +56,20 @@ class NorieExamGoal {
         NorieExamKind.values.where((k) => k.name == json['kind']).firstOrNull;
     final date = DateTime.tryParse('${json['date']}');
     final setOn = DateTime.tryParse('${json['setOn']}');
-    if (kind == null || date == null || setOn == null) return null;
+    final ids = json['lessonIds'];
+    if (kind == null ||
+        date == null ||
+        setOn == null ||
+        (ids != null && (ids is! List || ids.any((id) => id is! String)))) {
+      return null;
+    }
     return NorieExamGoal(
       kind: kind,
       name: '${json['name'] ?? ''}',
       date: _day(date),
       setOn: _day(setOn),
       lessonsLeftWhenSet: (json['lessonsLeftWhenSet'] as num?)?.toInt() ?? 0,
+      lessonIds: ids is List ? ids.whereType<String>().toSet().toList() : null,
     );
   }
 }

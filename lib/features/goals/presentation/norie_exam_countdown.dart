@@ -36,9 +36,12 @@ class NorieExamCountdown extends StatelessWidget {
           }
           final plan = NorieExamPlan.from(goal,
               today: today ?? DateTime.now(),
-              lessonsLeft: norieReadyLessonsLeft());
+              lessonsLeft:
+                  norieLessonsLeftForGoal(goal, NorieProgression.instance));
           final headline = plan.headline(goal);
-          final advice = plan.advice(norieReadyScope);
+          final advice = plan.advice(goal.lessonIds == null
+              ? 'Scientific Measurement'
+              : 'planned science');
           final urgent = plan.phase == NoriePacePhase.review ||
               plan.phase == NoriePacePhase.examDay;
           final color = urgent ? NorieColors.orange : NorieColors.cyan;

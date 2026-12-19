@@ -2,21 +2,57 @@
 
 **Play. Learn. Grow Further.**
 
-Norie Learning is a modern, gamified learning platform designed for:
+Norie Learning is an offline-first science learning app. The built-in lessons
+are senior high previews, not a complete syllabus or a board-exam reviewer.
 
-- Junior and Senior High School students
-- College learners
-- Professional and self-directed learners
+## Playable science
 
-## Initial learning areas
+- Chemistry 1–4: measurement, atomic structure, bonding, reactions,
+  equilibria, electrochemistry, and organic chemistry.
+- Biology 1–4: cells, energetics, organ systems, movement with the Anatomy
+  Lab, genetics, evolution and ecology.
+- Physics 1–4: motion, forces, fluids, waves, heat, electricity, magnetism,
+  optics and modern physics.
+- ESS 1–4: Earth materials, resources, tectonics, geologic history,
+  oceans, weather, hazards, astronomy and satellite observations.
 
-- Mathematics
-- Science
-  - Chemistry
-  - Biology
-  - Physics
-  - Earth Science
-- English Language Proficiency
+Learn lists 138 playable lessons. Filter by Grade 11 (Q1–Q4) or Grade 12
+(Terms 1–3). The college outline is planned only.
+See [curriculum status](docs/curriculum-alignment.md) for review limits.
+
+Open a field and choose **My Grade 11 plan & starting check** (or Grade 12).
+The optional check samples three lessons from each course. Today's plan puts
+unresolved errors ahead of other weak topics, due reviews and new lessons.
+It links to earlier foundations where needed. The roadmap and weekly report
+are for the selected grade, even when a quarter or term is selected.
+
+Each lesson includes an applied case. Finish every lesson in a unit to unlock
+its cumulative exam. Exams and starting checks show feedback on submission;
+six-question adaptive practice gives feedback immediately. Leaving these
+activities early discards the attempt. They update review and the local
+report, not XP, credits, completion or mastery. Progress from earlier builds
+is not backfilled into the report.
+
+Use the interactive model in each grade plan to vary one quantity, inspect
+the graph and test a prediction. The eight examples cover gas pressure,
+buffer pH, forearm leverage, trophic energy, free fall, current, radioactive
+decay and stellar luminosity.
+
+Choose one or both grades and mixed science or a single field in Challenge. Daily Challenge draws
+five reasoning questions; Speed Quiz draws ten short questions in 60 seconds.
+Both prioritize finished lessons, with weaker topics first. If the pool is
+too small, **Starter practice** labels questions from new lessons. Results
+link back to the lessons. Changing fields does not reset daily rewards.
+
+Search Learn by lesson title, unit, course or concept. Due today and Mistakes
+offer up to ten questions at a time without extra XP. A missed question stays
+available until corrected. Successful reviews return after 1, 3, 7, 14 and
+then 30 days; early retries do not extend the interval. These schedules are
+local to the device and separated by learner. Challenges favor due questions
+from completed lessons in the selected mode, field and grade.
+
+Biology 2 links directly to the stomach, aortic arch, left kidney, spleen
+and cerebellum in the bundled atlas. Filter unit trophies by field in Progress.
 
 ## Product direction
 
@@ -107,7 +143,7 @@ web builds must finish their initial online asset cache before offline use.
 
 ## Offline learning
 
-Home, built-in Mathematics/Science/English lessons, practice, challenges,
+Home, built-in science lessons, practice, challenges,
 progress, and mascot tutorials open without signing in. Local learning starts
 before optional account and cloud services connect. Downloaded curriculum is
 read locally while updates happen in the background.

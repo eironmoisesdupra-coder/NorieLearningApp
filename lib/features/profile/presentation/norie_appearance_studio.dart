@@ -935,38 +935,68 @@ class NorieAppearancePreview extends StatelessWidget {
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                NorieBob(
-                  cycles: 1,
-                  height: 4,
-                  child: NoriePfp(
-                    avatarId: value.avatarId,
-                    frame: frame,
-                    effectId: value.frameEffectId,
-                    color: color,
-                    size: 96,
-                    frameOverride: NorieShopCosmetics.frameColor(shopFrameId),
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
+                Icon(Icons.shield_rounded, color: color, size: 18),
+                const SizedBox(width: 7),
+                const Expanded(
+                    child: Text('PLAYER CARD',
+                        style: TextStyle(
+                            fontSize: 12, fontWeight: FontWeight.w900))),
+                for (final opacity in [.3, .6, 1.0])
+                  Transform(
+                      transform: Matrix4.skewX(-.32),
+                      child: Container(
+                          width: 6,
+                          height: 14,
+                          margin: const EdgeInsets.only(left: 4),
+                          color: color.withValues(alpha: opacity))),
+              ]),
+              const SizedBox(height: 14),
+              Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 18,
+                  runSpacing: 12,
+                  children: [
+                    Stack(clipBehavior: Clip.none, children: [
+                      NorieBob(
+                        cycles: 1,
+                        height: 4,
+                        child: NoriePfp(
+                          avatarId: value.avatarId,
+                          frame: frame,
+                          effectId: value.frameEffectId,
+                          color: color,
+                          size: 96,
+                          frameOverride:
+                              NorieShopCosmetics.frameColor(shopFrameId),
+                        ),
+                      ),
+                      if (rankLevel != null)
+                        Positioned(
+                            bottom: -5,
+                            right: -8,
+                            child: NorieAnimatedRankBadge(
+                                level: rankLevel!, size: 44, animate: false)),
+                    ]),
+                    SizedBox(
+                      width: MediaQuery.sizeOf(context).width < 420 ||
+                              MediaQuery.textScalerOf(context).scale(14) > 19
+                          ? double.infinity
+                          : 200,
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
                         _NorieNameplate(
                             id: value.nameplateId,
                             color: color,
                             name: displayName),
                         const SizedBox(height: 6),
                         Text(subtitle,
+                            textAlign: TextAlign.center,
                             style: const TextStyle(
                                 color: Color(0xFFD8E6FF),
                                 fontWeight: FontWeight.w700)),
                       ]),
-                ),
-                if (rankLevel != null)
-                  NorieAnimatedRankBadge(
-                      level: rankLevel!, size: 56, animate: false),
-              ]),
+                    ),
+                  ]),
               if (shopBadge != null || trophyLabels.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 Wrap(spacing: 6, runSpacing: 6, children: [

@@ -4,6 +4,7 @@ import '../../../core/audio/norie_audio_manager.dart';
 import '../../../core/mascot/norie_app_context.dart';
 import '../../../core/mascot/norie_mascot_scope.dart';
 import '../../../core/theme/norie_theme.dart';
+import '../../../core/widgets/norie_fun.dart';
 import '../../challenge/presentation/challenge_screen.dart';
 import '../../home/presentation/home_screen.dart';
 import '../../learning/presentation/learn_screen.dart';
@@ -89,23 +90,25 @@ class _MainShellState extends State<MainShell> {
       body: IndexedStack(
         index: _index,
         children: [
-          HomeScreen(
-            embedded: true,
-            onTabSelected: _selectTab,
-          ),
-          LearnScreen(
-            embedded: true,
-            onTabSelected: _selectTab,
-          ),
-          ChallengeScreen(onTabSelected: _selectTab),
-          TickerMode(
-            enabled: _index == 3,
-            child: ProgressScreen(embedded: true, onTabSelected: _selectTab),
-          ),
-          TickerMode(
-            enabled: _index == 4,
-            child: ProfileScreen(embedded: true, onTabSelected: _selectTab),
-          ),
+          for (final (index, screen) in <Widget>[
+            HomeScreen(embedded: true, onTabSelected: _selectTab),
+            LearnScreen(embedded: true, onTabSelected: _selectTab),
+            ChallengeScreen(onTabSelected: _selectTab),
+            ProgressScreen(embedded: true, onTabSelected: _selectTab),
+            ProfileScreen(embedded: true, onTabSelected: _selectTab),
+          ].indexed)
+            TickerMode(
+                enabled: _index == index,
+                child: AnimatedSlide(
+                  duration: _index == index && !NorieMotion.reduced(context)
+                      ? const Duration(milliseconds: 170)
+                      : Duration.zero,
+                  curve: Curves.easeOutCubic,
+                  offset: _index == index || NorieMotion.reduced(context)
+                      ? Offset.zero
+                      : const Offset(0, .012),
+                  child: screen,
+                )),
         ],
       ),
       bottomNavigationBar: _NorieDock(
@@ -126,11 +129,11 @@ class _NorieDock extends StatelessWidget {
   final ValueChanged<int> onSelected;
 
   static const _items = [
-    (Icons.home_rounded, 'Home'),
-    (Icons.menu_book_rounded, 'Learn'),
-    (Icons.emoji_events_rounded, 'Challenge'),
-    (Icons.bar_chart_rounded, 'Progress'),
-    (Icons.person_rounded, 'Profile'),
+    (Icons.home_rounded, 'Home', NorieColors.cyan),
+    (Icons.auto_stories_rounded, 'Learn', Color(0xFF66E6BA)),
+    (Icons.emoji_events_rounded, 'Challenge', Color(0xFFFFCA58)),
+    (Icons.insights_rounded, 'Progress', Color(0xFFFF9082)),
+    (Icons.account_circle_rounded, 'Profile', Color(0xFFC6A6FF)),
   ];
 
   @override
@@ -169,6 +172,7 @@ class _NorieDock extends StatelessWidget {
                     child: _DockItem(
                       icon: _items[index].$1,
                       label: _items[index].$2,
+                      accent: _items[index].$3,
                       selected: selectedIndex == index,
                       onTap: () => onSelected(index),
                     ),
@@ -185,29 +189,33 @@ class _NorieDock extends StatelessWidget {
 class _DockItem extends StatelessWidget {
   const _DockItem({
     required this.icon,
+    required this.accent,
     required this.label,
     required this.selected,
     required this.onTap,
   });
 
   final IconData icon;
+  final Color accent;
   final String label;
   final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final reduced = NorieMotion.reduced(context);
+    final duration =
+        reduced ? Duration.zero : const Duration(milliseconds: 220);
     return Semantics(
       button: true,
       selected: selected,
-      label: label,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(18),
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
+            duration: duration,
             curve: Curves.easeOutCubic,
             padding: const EdgeInsets.symmetric(horizontal: 5),
             decoration: BoxDecoration(
@@ -215,14 +223,14 @@ class _DockItem extends StatelessWidget {
               gradient: selected
                   ? LinearGradient(
                       colors: [
-                        NorieColors.primary.withValues(alpha: .36),
-                        NorieColors.violet.withValues(alpha: .22),
+                        accent.withValues(alpha: .22),
+                        accent.withValues(alpha: .04),
                       ],
                     )
                   : null,
               border: selected
                   ? Border.all(
-                      color: NorieColors.cyan.withValues(alpha: .18),
+                      color: accent.withValues(alpha: .4),
                     )
                   : null,
             ),
@@ -230,21 +238,26 @@ class _DockItem extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 AnimatedScale(
-                  scale: selected ? 1.18 : 1,
-                  duration: MediaQuery.disableAnimationsOf(context)
+                  scale: selected ? 1.08 : 1,
+                  duration: reduced
                       ? Duration.zero
                       : const Duration(milliseconds: 420),
                   curve: Curves.elasticOut,
                   child: AnimatedSlide(
-                    offset: selected ? const Offset(0, -.12) : Offset.zero,
-                    duration: const Duration(milliseconds: 220),
+                    offset: selected ? const Offset(0, -.04) : Offset.zero,
+                    duration: duration,
                     curve: Curves.easeOutBack,
-                    child: Icon(
-                      icon,
-                      size: 22,
-                      color: selected
-                          ? NorieColors.cyan
-                          : NorieColors.textSecondary,
+                    child: AnimatedContainer(
+                      duration: duration,
+                      width: 30,
+                      height: 26,
+                      decoration: BoxDecoration(
+                        color: selected ? accent : accent.withValues(alpha: .1),
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      child: Icon(icon,
+                          size: 20,
+                          color: selected ? NorieColors.background : accent),
                     ),
                   ),
                 ),

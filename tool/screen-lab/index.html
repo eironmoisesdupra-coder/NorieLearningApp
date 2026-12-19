@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Norie | Screen lab</title>
+<style>
+  * { box-sizing:border-box }
+  body { margin:0; color:#152839; background:#eef3f4; font:15px 'Segoe UI',sans-serif }
+  main { display:grid; grid-template-columns:264px minmax(0,1fr); height:100dvh }
+  aside { padding:24px; overflow:auto; background:white; border-right:1px solid #cddadd }
+  h1 { margin:0 0 24px; font-size:22px }
+  h1 span { color:#007564 }
+  label { display:grid; gap:6px; font-size:13px; font-weight:600 }
+  select,input,button { font:inherit; color:inherit; background:white; padding:10px; border:1px solid #a8bcc1; border-radius:6px; min-width:0; width:100% }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:16px 0 }
+  button { cursor:pointer; font-weight:600 }
+  button:hover { background:#e0f5ee }
+  #rotate { background:#006c60; color:white; border-color:#006c60 }
+  section { min-height:0; display:grid; grid-template-rows:auto minmax(0,1fr) }
+  header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; padding:10px 20px; background:#fff; border-bottom:1px solid #cddadd; gap:8px }
+  output { font-variant-numeric:tabular-nums; font-weight:600 }
+  #stage { overflow:auto; display:flex; background:radial-gradient(#c1cfd2 1px,transparent 1px) 0 0/16px 16px }
+  #frame { margin:auto; flex:none; overflow:hidden; box-shadow:0 0 0 2px #213a43,0 8px 24px #20374630 }
+  iframe { border:none; display:block; transform-origin:top left; background:#071124 }
+  details { grid-column:1/-1; margin-top:14px; border-top:1px solid #cddadd; padding:12px 0; align-self:start }
+  summary { cursor:pointer; color:#006c60; font-weight:700 }
+  details label,details button { margin-top:10px }
+  details label:has(input) { display:flex; align-items:center }
+  details input { width:auto; accent-color:#006c60 }
+  details small { display:block; margin:10px 0; line-height:1.45 }
+  #checks { padding:0; list-style:none; font-size:13px }
+  #checks li { padding:6px 0; border-bottom:1px solid #eef3f4 }
+  #checks b { color:#006c60 }
+  #checks b[data-alert] { color:#a02c30 }
+  textarea { width:100%; font:inherit; padding:8px; resize:vertical; border:1px solid #a8bcc1; border-radius:6px }
+  @media(max-width:700px) {
+    main { grid-template-columns:1fr; grid-template-rows:auto minmax(0,1fr) }
+    aside { padding:10px; display:grid; gap:8px; grid-template-columns:1fr 1fr; align-items:end; max-height:45dvh }
+    .pair,h1 { margin:0 } h1 { grid-column:1/-1 }
+    .pair { grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px }
+    aside { grid-template-columns:repeat(2,minmax(0,1fr)) }
+    label { min-width:0 } button { font-size:13px }
+    select,input,button { padding:7px } header { padding:6px 10px; font-size:13px }
+  }
+</style>
+<main>
+  <aside>
+    <h1><span>Norie</span> / Screen lab</h1>
+    <label>Viewport<select id="preset">
+      <option value="320x568">Small phone</option>
+      <option value="360x640" selected>Compact Android</option>
+      <option value="360x800">Tall Android</option>
+      <option value="390x844">Standard phone</option>
+      <option value="412x915">Large phone</option>
+      <option value="600x960">Small tablet</option>
+      <option value="768x1024">Tablet</option>
+      <option value="1280x800">Desktop</option>
+      <option value="">Custom</option>
+    </select></label>
+    <div class="pair">
+      <label>Width<input id="width" type="number" min="240" max="3840" value="360"></label>
+      <label>Height<input id="height" type="number" min="240" max="3840" value="640"></label>
+    </div>
+    <div class="pair"><button id="rotate">Rotate</button><button id="reload">Reload</button></div>
+    <label>Preview scale<select id="zoom"><option value="0">Fit to window</option><option value="1">100%</option><option value="0.75">75%</option><option value="0.5">50%</option></select></label>
+    <details id="beta">
+      <summary>Beta testing</summary>
+      <small id="status" role="status">No results loaded</small>
+      <small id="match" role="status"></small>
+      <ul id="checks"></ul>
+      <button id="refresh">Refresh results</button>
+      <button id="sweep">Test 16 viewports</button>
+      <small id="measure" role="status"></small>
+      <fieldset><legend>Manual checks</legend>
+        <label><input type="checkbox" value="lesson">Finish a lesson</label>
+        <label><input type="checkbox" value="mistake">Review a mistake</label>
+        <label><input type="checkbox" value="offline">Reopen offline</label>
+        <label><input type="checkbox" value="save">Verify saved XP</label>
+      </fieldset>
+      <label>Lesson clarity<select id="clarity"><option>Not rated</option><option>Clear</option><option>Some confusion</option><option>Hard to follow</option></select></label>
+      <label>Issue type<select id="issue"><option>None reported</option><option>Crash</option><option>Layout</option><option>Wrong answer</option><option>Lost progress</option><option>Other</option></select></label>
+      <label>Steps and expected result<textarea id="notes" rows="3" maxlength="1000" placeholder="No names, emails or private data"></textarea></label>
+      <label>Actual result<textarea id="actual" rows="2" maxlength="1000"></textarea></label>
+      <button id="export">Download report</button>
+      <button id="clear">Clear feedback</button>
+      <small>Local only. Review your notes before sharing.</small>
+    </details>
+  </aside>
+  <section>
+    <header><output id="size" aria-live="polite"></output><span>Layout only &middot; CSS pixels</span></header>
+    <div id="stage"><div id="frame"><iframe title="Norie Learning" src="/NorieLearningApp/"></iframe></div></div>
+  </section>
+</main>
+<script>
+  const byId = id => document.getElementById(id);
+  const preset = byId('preset'), width = byId('width'), height = byId('height');
+  const stage = byId('stage'), frame = byId('frame'), zoom = byId('zoom');
+  const app = document.querySelector('iframe');
+  function render() {
+    const wide = Number(width.value), tall = Number(height.value);
+    if (!wide || !tall || !width.validity.valid || !height.validity.valid) return;
+    const scale = Number(zoom.value) || Math.max(0.01, Math.min(1,
+      (stage.clientWidth - 32) / wide, (stage.clientHeight - 32) / tall));
+    app.width = wide;
+    app.height = tall;
+    app.style.transform = `scale(${scale})`;
+    frame.style.width = `${wide * scale}px`;
+    frame.style.height = `${tall * scale}px`;
+    byId('size').textContent = `${wide} x ${tall} / ${Math.round(scale * 100)}%`;
+  }
+  preset.onchange = () => {
+    if (preset.value) [width.value, height.value] = preset.value.split('x');
+    render();
+  };
+  width.oninput = height.oninput = () => { preset.value = ''; render(); };
+  byId('rotate').onclick = () => {
+    [width.value, height.value] = [height.value, width.value];
+    render();
+  };
+  byId('reload').onclick = () => app.contentWindow.location.reload();
+  zoom.onchange = render;
+  new ResizeObserver(render).observe(stage);
+  render();
+  let report = null, samples = [], timing = null;
+  async function refresh() {
+    byId('checks').replaceChildren();
+    report = null;
+    byId('match').textContent = 'No build comparison available.';
+    byId('refresh').disabled = true;
+    try {
+      const response = await fetch('/beta-report.json', {cache:'no-store'});
+      if (!response.ok) throw Error();
+      const data = await response.json();
+      const summary = `${data.scope} run ${data.startedUtc} · ${data.completed ? 'finished' : 'incomplete'} · ${data.blockers?.length ?? 'unknown'} release blockers`;
+      for (const check of data.checks) {
+        const row = document.createElement('li'), badge = document.createElement('b');
+        badge.textContent = check.status;
+        if (check.status !== 'passed') badge.dataset.alert = '';
+        row.append(badge, ` · ${check.name} (${check.seconds}s)`);
+        byId('checks').append(row);
+      }
+      report = data;
+      byId('status').textContent = summary;
+      if (data.webSha256) {
+        const script = await fetch('/NorieLearningApp/main.dart.js',{cache:'no-store'});
+        if (!script.ok) throw Error();
+        const hash = await crypto.subtle.digest('SHA-256',await script.arrayBuffer());
+        data.servedSha256 = Array.from(new Uint8Array(hash),byte=>byte.toString(16).padStart(2,'0')).join('');
+        byId('match').textContent = data.webSha256 === data.servedSha256 ? 'Served script matches report.' : 'Different build: results do not apply to this preview.';
+      }
+    } catch {
+      if (!report) byId('status').textContent = 'No local beta report available.';
+    } finally { byId('refresh').disabled = false; }
+  }
+  byId('refresh').onclick = refresh;
+  byId('beta').ontoggle = () => { if (byId('beta').open) refresh(); };
+  byId('sweep').onclick = async () => {
+    const source = app.contentDocument;
+    if (!source?.querySelector('flutter-view')) {
+      byId('measure').textContent = 'App not ready. Retry after startup.';
+      return;
+    }
+    const original = [width.value, height.value];
+    const controls = [preset,width,height,zoom,...['rotate','reload','sweep','export'].map(byId)];
+    controls.forEach(control => control.disabled = true);
+    samples = [];
+    timing = Math.round(app.contentWindow.performance.getEntriesByType('navigation')[0]?.domContentLoadedEventEnd ?? 0);
+    try {
+      for (const option of preset.options) {
+        if (!option.value) continue;
+        const [wide,tall] = option.value.split('x').map(Number);
+        for (const [targetWidth,targetHeight] of [[wide,tall],[tall,wide]]) {
+          width.value = targetWidth; height.value = targetHeight;
+          const start = performance.now();
+          render();
+          await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+          const view = app.contentWindow;
+          const passed = source === app.contentDocument && view.innerWidth === targetWidth && view.innerHeight === targetHeight && source.documentElement.scrollWidth <= targetWidth && !!source.querySelector('flutter-view');
+          samples.push({targetWidth,targetHeight,passed,resizeMs:Math.round(performance.now()-start)});
+          byId('measure').textContent = `${samples.length} viewports checked`;
+        }
+      }
+      byId('measure').textContent = `${samples.filter(sample=>sample.passed).length}/${samples.length} viewport checks passed · DOM ready ${timing} ms`;
+    } finally {
+      [width.value,height.value] = original;
+      controls.forEach(control => control.disabled = false);
+      render();
+    }
+  };
+  byId('clear').onclick = () => {
+    document.querySelectorAll('fieldset input').forEach(item=>item.checked=false);
+    byId('clarity').selectedIndex = byId('issue').selectedIndex = 0;
+    byId('notes').value = byId('actual').value = '';
+  };
+  byId('export').onclick = () => {
+    const feedback = {checked:[...document.querySelectorAll('fieldset input:checked')].map(item=>item.value),clarity:byId('clarity').value,issue:byId('issue').value,notes:byId('notes').value,actual:byId('actual').value};
+    const blob = new Blob([JSON.stringify({report,samples,domReadyMs:timing,feedback},null,2)],{type:'application/json'});
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'norie-beta.json';
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+  };
+</script>
+</html>

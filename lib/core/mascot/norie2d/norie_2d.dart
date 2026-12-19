@@ -162,13 +162,15 @@ abstract final class Norie2DMotion {
             math.sin((t - .6) * 11) *
             _seg(t, .5, .75) *
             (1 - _seg(t, 1.7, 1.95));
-        final happy = t > .25 && t < 2.25;
+        final happy = t > .42 && t < 1.84;
+        final follow = math.sin((t - .71) * 11) * raised;
         return Norie2DPose(
           dy: bob - 10 * raised,
           sy: breathe,
-          head: 7 * raised,
-          earL: -26 + ear - 8 * raised,
-          earR: 26 - ear + 6 * raised,
+          head: 7 * raised + wig * .07,
+          earL: -26 + ear - 8 * raised + 4 * follow,
+          earR: 26 - ear + 6 * raised + 2 * follow,
+          blush: .68 * raised.clamp(0.0, 1.0),
           armL: _lerp(18, 152, up) - 134 * down + wig,
           armR: -18 - 6 * raised,
           eyes: happy ? Norie2DEyes.happy : Norie2DEyes.open,
@@ -230,10 +232,12 @@ abstract final class Norie2DMotion {
         final land = t > .55
             ? .12 * math.exp(-8 * (t - .55)) * math.cos(16 * (t - .55))
             : 0.0;
-        final sq = .14 * ant + land;
+        final sq = .14 * ant + .8 * land;
         final raise = _eob(_seg(t, .1, .3), 1.5);
         return Norie2DPose(
           dy: -h,
+          head: 5 * math.sin(math.pi * p) - 18 * land,
+          blush: .6 * math.sin(math.pi * p),
           sx: 1 + sq * .75,
           sy: 1 - sq + (p > 0 && p < 1 ? .1 * (1 - p) : 0),
           earL: -26 - 16 * math.sin(math.pi * p),
@@ -568,7 +572,15 @@ class Norie2DPainter extends CustomPainter {
     c.drawRRect(head.inflate(6), Paint()..color = ink);
     c.save();
     c.clipRRect(head);
-    c.drawRRect(head, Paint()..color = white);
+    c.drawRRect(
+        head,
+        Paint()
+          ..shader = const RadialGradient(
+            center: Alignment(-.42, -.68),
+            radius: 1.16,
+            colors: [Colors.white, white, Color(0xFF94B8EC)],
+            stops: [0, .58, 1],
+          ).createShader(head.outerRect));
     c.drawOval(
         Rect.fromCenter(center: const Offset(50, 6), width: 340, height: 124),
         Paint()..color = shade);
@@ -576,11 +588,28 @@ class Norie2DPainter extends CustomPainter {
     for (final x in const [-126.0, 126.0]) {
       c.drawCircle(Offset(x, -96), 23, Paint()..color = ink);
       c.drawCircle(Offset(x, -96), 15, Paint()..color = blue);
+      c.drawCircle(Offset(x - 2, -99), 8, Paint()..color = cyan);
     }
+    final glass = RRect.fromRectAndRadius(
+        const Rect.fromLTWH(-98, -168, 196, 136), const Radius.circular(64));
+    c.drawRRect(glass.inflate(4), Paint()..color = const Color(0xFF628AC9));
     c.drawRRect(
-        RRect.fromRectAndRadius(const Rect.fromLTWH(-98, -168, 196, 136),
-            const Radius.circular(64)),
-        Paint()..color = visor);
+        glass,
+        Paint()
+          ..shader = const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color(0xFF355687),
+              visor,
+              Color(0xFF060F27),
+              Color(0xFF264976)
+            ],
+            stops: [0, .38, .72, 1],
+          ).createShader(glass.outerRect));
+    c.save();
+    c.clipRRect(glass);
+    c.translate(-p.head * .55, 0);
     final glint = Path()
       ..moveTo(-70, -144)
       ..quadraticBezierTo(-44, -164, -4, -162);
@@ -591,6 +620,7 @@ class Norie2DPainter extends CustomPainter {
           ..color = Colors.white.withValues(alpha: .28)
           ..strokeWidth = 8
           ..strokeCap = StrokeCap.round);
+    c.restore();
     if (p.blush > 0) {
       final blush = Paint()..color = pink.withValues(alpha: .45 * p.blush);
       for (final x in const [-70.0, 70.0]) {

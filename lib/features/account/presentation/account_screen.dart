@@ -86,6 +86,20 @@ class _AccountScreenState extends State<AccountScreen> {
     }
   }
 
+  Future<void> _deleteAccount() async {
+    final account = NorieAccountService.instance;
+    final user = account.user;
+    if (user == null) return;
+    final current = account.captureLearnerGuard();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (_) => NorieDeleteAccountDialog(email: user.email ?? ''),
+    );
+    if (!mounted || confirmed != true || !current()) return;
+    final error = await account.deleteAccount(user.id);
+    if (mounted) _show(error ?? 'Account deleted. Local files may remain.');
+  }
+
   Future<void> _resendConfirmation() async {
     if (_submitting) return;
 
@@ -235,6 +249,7 @@ class _AccountScreenState extends State<AccountScreen> {
                             onTransferGuest: () => _chooseGuest(true),
                             onUseAccount: () => _chooseGuest(false),
                             onCopyGuestRecovery: _copyGuestRecovery,
+                            onDeleteAccount: _deleteAccount,
                             onSignOut: () async {
                               await account.signOut();
                               if (mounted) {
@@ -606,6 +621,7 @@ class _SignedInAccount extends StatelessWidget {
     required this.onTransferGuest,
     required this.onUseAccount,
     required this.onCopyGuestRecovery,
+    required this.onDeleteAccount,
   });
 
   final NorieAccountService account;
@@ -614,6 +630,7 @@ class _SignedInAccount extends StatelessWidget {
   final VoidCallback onEditName;
   final VoidCallback onSignOut;
   final VoidCallback onTransferGuest, onUseAccount, onCopyGuestRecovery;
+  final VoidCallback onDeleteAccount;
 
   @override
   Widget build(BuildContext context) {
@@ -789,6 +806,14 @@ class _SignedInAccount extends StatelessWidget {
             label: const Text('Copy guest recovery backup')),
         const SizedBox(height: 10),
         const _LocalFirstNote(),
+        if (NorieAccountService.deletionEnabled)
+          TextButton.icon(
+            onPressed: account.status == NorieAccountStatus.signedIn
+                ? onDeleteAccount
+                : null,
+            icon: const Icon(Icons.delete_forever_outlined),
+            label: const Text('Delete my account'),
+          ),
       ],
     );
   }
@@ -867,6 +892,36 @@ class _SyncStatus extends StatelessWidget {
       ),
     );
   }
+}
+
+class NorieDeleteAccountDialog extends StatefulWidget {
+  const NorieDeleteAccountDialog({super.key, required this.email});
+  final String email;
+
+  @override
+  State<NorieDeleteAccountDialog> createState() => _DeleteDialogState();
+}
+
+class _DeleteDialogState extends State<NorieDeleteAccountDialog> {
+  bool confirmed = false;
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        scrollable: true,
+        title: const Text('Delete account?'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text('Permanently delete ${widget.email}, synced progress and uploaded study sources. This cannot be undone. Uploaded files may be lost even if deletion stops early. Local data and exported backups may remain.'),
+          TextField(
+            autocorrect: false,
+            decoration: const InputDecoration(labelText: 'Type DELETE'),
+            onChanged: (value) => setState(() => confirmed = value == 'DELETE'),
+          ),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(onPressed: confirmed ? () => Navigator.pop(context, true) : null, child: const Text('Delete')),
+        ],
+      );
 }
 
 class _LocalFirstNote extends StatelessWidget {

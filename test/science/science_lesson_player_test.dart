@@ -5,6 +5,8 @@ import 'package:norie_learning/core/mascot/norie2d/norie_2d.dart';
 import 'package:norie_learning/core/progression/norie_progression.dart';
 import 'package:norie_learning/core/theme/norie_theme.dart';
 import 'package:norie_learning/features/learning/presentation/science_tracks.dart';
+import 'package:norie_learning/features/learning/presentation/anatomy_atlas_screen.dart';
+import 'package:norie_learning/features/learning/domain/anatomy_atlas_catalog.dart';
 import 'package:norie_learning/features/science/data/chemistry1_measurement.dart';
 import 'package:norie_learning/features/science/data/chemistry_catalog.dart';
 import 'package:norie_learning/features/science/domain/numeric_answer.dart';
@@ -103,6 +105,68 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
+  testWidgets('kidney lesson targets the left kidney in the urinary atlas',
+      (tester) async {
+    final catalog = (await tester.runAsync(AnatomyAtlasCatalog.load))!;
+    final p = ScienceCatalog.locate('bio2.regulation.kidney')!;
+    await tester.pumpWidget(MaterialApp(
+        theme: NorieTheme.dark,
+        home: ScienceLessonPlayer(
+          lesson: p.lesson,
+          unitTitle: p.unit.title,
+          category: p.category,
+          accent: Colors.teal,
+        )));
+    await pickGuess(tester, p.lesson);
+    await next(tester);
+    await next(tester);
+    await tapText(tester, 'Explore the left kidney in 3D');
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
+    final atlas =
+        tester.widget<AnatomyAtlasScreen>(find.byType(AnatomyAtlasScreen));
+    final target =
+        catalog.structures.singleWhere((s) => s.id == atlas.initialStructureId);
+    expect(target.name, 'Left kidney');
+    expect(target.systems, contains(atlas.initialSystems.single.name));
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  for (final branch in ScienceCatalog.branches.keys) {
+    final place = ScienceCatalog.places.values.firstWhere((p) =>
+        p.category == branch &&
+        p.unit.title != Chemistry1Measurement.unitTitle);
+    testWidgets(
+        '$branch lesson plays offline and records the right field on a narrow phone',
+        (tester) async {
+      await tester.runAsync(() {
+        NorieProgression.instance.resetAsyncQueuesForTesting();
+        return NorieProgression.instance.load();
+      });
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(MaterialApp(
+          theme: NorieTheme.dark,
+          home: ScienceLessonPlayer(
+              lesson: place.lesson,
+              category: branch,
+              unitTitle: place.unit.title,
+              accent: ScienceTrack.forCategory(branch).accent)));
+      await playLesson(tester, place.lesson);
+      expect(find.text('Lesson mastered!'), findsOneWidget);
+      expect(
+          NorieProgression.instance
+              .masteryFor(category: branch, topic: place.lesson.title)
+              ?.accuracy,
+          1);
+      expect(
+          NorieProgression.instance.isTopicCompleted(place.lesson.id), isTrue);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
+
   for (final l in Chemistry1Measurement.lessons) {
     testWidgets('${l.title}: a perfect run is mastered and earns XP once',
         (tester) async {
@@ -110,7 +174,15 @@ void main() {
         NorieProgression.instance.resetAsyncQueuesForTesting();
         return NorieProgression.instance.load();
       });
-      final before = NorieProgression.instance.totalXp;
+      final progression = NorieProgression.instance;
+      final forceLevelUp = l == Chemistry1Measurement.lessons.first;
+      if (forceLevelUp) {
+        final rank = progression.snapshot;
+        final gap = rank.xpRequiredForNextLevel - rank.xpIntoLevel;
+        if (gap > 1) progression.addXp(gap - 1);
+      }
+      final before = progression.totalXp;
+      final previousLevel = progression.snapshot.level;
       await tester.pumpWidget(MaterialApp(
           theme: NorieTheme.dark,
           home: ScienceLessonPlayer(
@@ -127,6 +199,14 @@ void main() {
       final xp = (l.practice.length + l.mastery.length) * 10;
       expect(find.text('+$xp'), findsOneWidget);
       expect(NorieProgression.instance.totalXp, before + xp);
+      final rank = progression.snapshot;
+      if (forceLevelUp) expect(rank.level, greaterThan(previousLevel));
+      if (rank.level > previousLevel) {
+        expect(find.text('Level up! ${rank.level} · ${rank.title}'),
+            findsOneWidget);
+      } else {
+        expect(find.textContaining('Level up!'), findsNothing);
+      }
       expect(NorieProgression.instance.isTopicCompleted(l.id), isTrue);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
@@ -161,8 +241,8 @@ void main() {
     await next(tester);
     await answer(tester, l.yourTurn.item, right: false);
     await tester.pump(const Duration(milliseconds: 400));
-    Norie2D norie() => tester.widget<Norie2D>(
-        find.byKey(const ValueKey('lesson-check-norie')));
+    Norie2D norie() => tester
+        .widget<Norie2D>(find.byKey(const ValueKey('lesson-check-norie')));
     expect(norie().action, Norie2DAction.oops);
     expect(
         tester
@@ -235,7 +315,8 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('Chemistry Grade 11 lists the courses; other fields stay soon',
+  testWidgets(
+      'Chemistry separates available courses from planned college units',
       (tester) async {
     await tester.runAsync(() {
       NorieProgression.instance.resetAsyncQueuesForTesting();
@@ -273,7 +354,7 @@ void main() {
         theme: NorieTheme.dark,
         home: const ScienceTrackScreen(track: ScienceTrack.physics)));
     await tester.pumpAndSettle();
-    expect(find.text('New lessons coming soon'), findsOneWidget);
+    expect(find.textContaining('Available now ·'), findsOneWidget);
     expect(find.text('Chemistry 1'), findsNothing);
   });
 
@@ -319,7 +400,10 @@ void main() {
         home: const ScienceTrackScreen(track: ScienceTrack.chemistry)));
     await tester.pumpAndSettle();
     const l = Chemistry1Measurement.density;
-    await tester.tap(find.byTooltip('Cheat sheet: ${l.title}'));
+    final bookmark = find.byTooltip('Cheat sheet: ${l.title}');
+    await tester.ensureVisible(bookmark);
+    await tester.pump();
+    await tester.tap(bookmark.hitTestable());
     await tester.pumpAndSettle();
     expect(find.byType(ScienceLessonPlayer), findsNothing);
     expect(find.text('Key formulas'), findsOneWidget);

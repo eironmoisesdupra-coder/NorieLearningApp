@@ -43,7 +43,9 @@ void main() {
       await tester.pump();
       expect(tester.takeException(), isNull);
       for (final tab in ['Learn', 'Challenge', 'Progress', 'Profile', 'Home']) {
-        await tester.tap(find.text(tab).last);
+        final destination = find.text(tab).last;
+        expect(tester.getSemantics(destination).label, tab);
+        await tester.tap(destination);
         await tester.pump(const Duration(seconds: 1));
         for (var step = 0; step < 3; step++) {
           final scroll = find.byWidgetPredicate((widget) =>

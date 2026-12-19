@@ -69,19 +69,23 @@ class ProgressActivitySection extends StatelessWidget {
       );
 }
 
-class ScienceTrophyShelf extends StatelessWidget {
+class ScienceTrophyShelf extends StatefulWidget {
   const ScienceTrophyShelf({super.key, required this.progression});
 
   final NorieProgression progression;
 
   @override
+  State<ScienceTrophyShelf> createState() => _ScienceTrophyShelfState();
+}
+
+class _ScienceTrophyShelfState extends State<ScienceTrophyShelf> {
+  String _field = ScienceCatalog.branches.keys.first;
+
+  @override
   Widget build(BuildContext context) {
+    final progression = widget.progression;
     final units = [
-      for (final course in [
-        ...ChemistryCatalog.grade11,
-        ...ChemistryCatalog.grade12,
-        ...ChemistryCatalog.college,
-      ])
+      for (final course in ScienceCatalog.branches[_field]!)
         for (final unit in course.units)
           if (unit.available) (course, unit),
     ];
@@ -119,6 +123,15 @@ class ScienceTrophyShelf extends StatelessWidget {
             height: 1.35,
           ),
         ),
+        const SizedBox(height: 12),
+        Wrap(spacing: 6, children: [
+          for (final field in ScienceCatalog.branches.keys)
+            ChoiceChip(
+              selected: _field == field,
+              label: Text(field),
+              onSelected: (_) => setState(() => _field = field),
+            ),
+        ]),
         const SizedBox(height: 12),
         // A wrap rather than a fixed-height strip, so tiles grow with large
         // text instead of clipping.

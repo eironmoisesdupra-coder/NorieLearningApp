@@ -27,7 +27,7 @@ class LearnContinueCard extends StatelessWidget {
           final journey = NorieLessonJourney.instance;
           final saved = journey.scienceLesson;
           final place =
-              saved == null ? null : ChemistryCatalog.locate(saved.lessonId);
+              saved == null ? null : ScienceCatalog.locate(saved.lessonId);
           if (place != null) {
             return _ScienceContinue(bookmark: saved!, place: place);
           }
@@ -43,8 +43,7 @@ class _FirstLesson extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final first = ChemistryCatalog.allLessons.firstOrNull;
-    final place = first == null ? null : ChemistryCatalog.locate(first.id);
+    final place = ScienceCatalog.places.values.firstOrNull;
     return _Shell(
       accent: NorieColors.cyan,
       title: 'Your first lesson awaits',
@@ -54,7 +53,7 @@ class _FirstLesson extends StatelessWidget {
       primaryLabel: place == null ? 'Choose a lesson' : 'Start lesson',
       onPrimary: place == null
           ? onChooseSubject
-          : () => _openScience(context, place, null),
+          : () => openScienceLesson(context, place),
       secondaryLabel: place == null ? null : 'Browse lessons',
       onSecondary: place == null ? null : onChooseSubject,
     );
@@ -77,7 +76,7 @@ class _ScienceContinue extends StatelessWidget {
     final percent = bookmark.steps <= 1
         ? 0.0
         : (bookmark.step / (bookmark.steps - 1)).clamp(0.0, 1.0);
-    final accent = ScienceTrack.chemistry.accent;
+    final accent = ScienceTrack.forCategory(place.category).accent;
 
     if (completed && bookmark.finished) {
       return _Shell(
@@ -85,16 +84,16 @@ class _ScienceContinue extends StatelessWidget {
         eyebrow: 'Up next',
         title: next?.lesson.title ?? lesson.title,
         subtitle: next == null
-            ? 'You finished every lesson so far in $where. Review anytime.'
+            ? 'Finished: ${lesson.title}. End of the current ${place.category} path.'
             : 'Finished: ${lesson.title}. Next in ${next.unit.title}.',
         badge: 'Completed',
         primaryLabel: next == null ? 'Review lesson' : 'Start next lesson',
         onPrimary: () => next == null
-            ? _openScience(context, place, null)
-            : _openScience(context, next, null),
+            ? openScienceLesson(context, place)
+            : openScienceLesson(context, next),
         secondaryLabel: next == null ? null : 'Review ${lesson.title}',
         onSecondary:
-            next == null ? null : () => _openScience(context, place, null),
+            next == null ? null : () => openScienceLesson(context, place),
       );
     }
     return _Shell(
@@ -107,21 +106,21 @@ class _ScienceContinue extends StatelessWidget {
           ? 'Just opened · ${lesson.minutes} min lesson'
           : '${(percent * 100).round()}% through',
       primaryLabel: bookmark.step == 0 ? 'Start lesson' : 'Resume lesson',
-      onPrimary: () => _openScience(context, place, bookmark),
+      onPrimary: () => openScienceLesson(context, place, bookmark),
     );
   }
 }
 
-void _openScience(BuildContext context, ScienceLessonPlace place,
-    ScienceLessonBookmark? resume) {
+void openScienceLesson(BuildContext context, ScienceLessonPlace place,
+    [ScienceLessonBookmark? resume]) {
   final guard = NorieAccountService.instance.captureLearnerGuard();
   if (!guard()) return;
   Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => ScienceLessonPlayer(
           lesson: place.lesson,
           unitTitle: place.unit.title,
-          accent: ScienceTrack.chemistry.accent,
-          category: 'Chemistry',
+          accent: ScienceTrack.forCategory(place.category).accent,
+          category: place.category,
           resume: resume)));
 }
 

@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/norie_theme.dart';
 
+export 'science_diagram.dart' show ScienceDiagram;
+
 /// Built-in teaching illustrations, referenced by key from lesson cards.
 class ScienceVisual extends StatelessWidget {
   const ScienceVisual(this.visual, {super.key, required this.accent});
@@ -17,6 +19,8 @@ class ScienceVisual extends StatelessWidget {
     'decimal-hops',
     'sigfig-highlight',
     'prefix-ladder',
+    'position-time',
+    'velocity-time',
   };
 
   @override
@@ -27,6 +31,9 @@ class ScienceVisual extends StatelessWidget {
       'decimal-hops' => _DecimalHops(accent: accent),
       'sigfig-highlight' => _SigFigHighlight(accent: accent),
       'prefix-ladder' => _PrefixLadder(accent: accent),
+      'position-time' ||
+      'velocity-time' =>
+        _MotionGraph(velocity: visual == 'velocity-time', accent: accent),
       _ => const SizedBox.shrink(),
     };
     return Container(
@@ -41,6 +48,79 @@ class ScienceVisual extends StatelessWidget {
       child: child,
     );
   }
+}
+
+class _MotionGraph extends StatelessWidget {
+  const _MotionGraph({required this.velocity, required this.accent});
+  final bool velocity;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        Text(velocity ? 'Velocity (m/s)' : 'Position (m)'),
+        SizedBox(
+          width: double.infinity,
+          height: 182,
+          child: CustomPaint(painter: _MotionPainter(velocity, accent)),
+        ),
+        const Text('Time (s)'),
+        _Caption(velocity
+            ? 'B to C: steady motion at 4 m/s. Below zero, motion reverses.'
+            : 'B to C: at rest, 4 m from the origin. C to D: returning.'),
+      ]);
+}
+
+class _MotionPainter extends CustomPainter {
+  const _MotionPainter(this.velocity, this.accent);
+  final bool velocity;
+  final Color accent;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final last = velocity ? 8 : 7;
+    Offset point(int t, int y) => Offset(26 + t * (size.width - 39) / last,
+        26 + (4 - y) * (size.height - 53) / 6);
+    void label(String text, Offset center) {
+      final tp = TextPainter(
+        text: TextSpan(
+            text: text,
+            style: const TextStyle(color: Colors.white, fontSize: 12)),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(canvas, center - Offset(tp.width / 2, tp.height / 2));
+      tp.dispose();
+    }
+
+    final grid = Paint()..color = NorieColors.border;
+    final axis = Paint()..color = NorieColors.textSecondary;
+    for (var y = -2; y <= 4; y += 2) {
+      canvas.drawLine(point(0, y), point(last, y), y == 0 ? axis : grid);
+      label('$y', point(0, y) - const Offset(14, 0));
+    }
+    for (var t = 0; t <= last; t++) {
+      canvas.drawLine(point(t, -2), point(t, 4), t == 0 ? axis : grid);
+      label('$t', point(t, -2) + const Offset(0, 15));
+    }
+    final points = [
+      point(0, velocity ? 0 : -2),
+      point(2, 4),
+      point(5, 4),
+      point(7, 0),
+      if (velocity) point(8, -2)
+    ];
+    final stroke = Paint()
+      ..color = accent
+      ..strokeWidth = 3;
+    for (final (index, p) in points.indexed) {
+      if (index > 0) canvas.drawLine(points[index - 1], p, stroke);
+      canvas.drawCircle(p, 4, stroke);
+      label('ABCDE'[index], p - const Offset(0, 13));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_MotionPainter old) =>
+      old.velocity != velocity || old.accent != accent;
 }
 
 class _Caption extends StatelessWidget {

@@ -45,7 +45,8 @@ class _NorieMentorCardState extends State<NorieMentorCard>
         builder: (_) => ScienceLessonPlayer(
               lesson: place.lesson,
               unitTitle: place.unit.title,
-              accent: ScienceTrack.chemistry.accent,
+              accent: ScienceTrack.forCategory(place.category).accent,
+              category: place.category,
               resume: message.resume,
             )));
   }

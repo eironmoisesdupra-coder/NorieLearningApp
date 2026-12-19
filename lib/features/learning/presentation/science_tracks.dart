@@ -7,11 +7,9 @@ import '../../../core/theme/norie_theme.dart';
 import 'anatomy_lab_placeholder_screen.dart';
 import '../../science/data/chemistry_catalog.dart';
 import '../../science/presentation/science_course_list.dart';
+import '../../science/presentation/science_plan_screen.dart';
 
-/// The four Science specialisations shown in the store build.
-///
-/// Lessons are intentionally empty while the curriculum is rebuilt; each track
-/// shows a clear "coming soon" state instead of the retired lesson lists.
+/// The four Science fields available offline.
 enum ScienceTrack {
   physics(
     'Physics',
@@ -41,8 +39,11 @@ enum ScienceTrack {
   const ScienceTrack(this.title, this.tagline, this.accent, this.deep);
 
   /// True once the field has real lessons a learner can open.
-  bool get ready =>
-      this == ScienceTrack.chemistry && ChemistryCatalog.allLessons.isNotEmpty;
+  int get lessonCount =>
+      ScienceCatalog.places.values.where((p) => p.category == title).length;
+  bool get ready => lessonCount > 0;
+  static ScienceTrack forCategory(String category) =>
+      values.firstWhere((t) => t.title == category);
 
   final String title;
   final String tagline;
@@ -64,7 +65,7 @@ class ScienceHubScreen extends StatelessWidget {
                 children: const [
                   _TopBar(
                       title: 'Science',
-                      subtitle: 'Grade 11 · Grade 12 · College'),
+                      subtitle: 'Senior high · Offline lessons'),
                   SizedBox(height: 18),
                   Text('Choose a field',
                       style: TextStyle(
@@ -125,12 +126,33 @@ class ScienceTrackScreen extends StatefulWidget {
 }
 
 class _ScienceTrackScreenState extends State<ScienceTrackScreen> {
-  static const _levels = ['Grade 11', 'Grade 12', 'College'];
+  static const _levels = [...ScienceCatalog.levels, 'College'];
   String _level = _levels.first;
+  String? _period;
+
+  @override
+  void didUpdateWidget(ScienceTrackScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.track != widget.track) {
+      _level = _levels.first;
+      _period = null;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final t = widget.track;
+    final courses = ScienceCatalog.forLevel(t.title, _level);
+    final periods = courses
+        .expand((c) => c.units)
+        .map((u) => u.period)
+        .whereType<String>()
+        .toSet();
+    final count = courses
+        .expand((c) => c.units)
+        .where((u) => _period == null || u.period == _period)
+        .expand((u) => u.lessons)
+        .length;
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -141,12 +163,13 @@ class _ScienceTrackScreenState extends State<ScienceTrackScreen> {
               children: [
                 const _TopBar(
                     title: 'Science',
-                    subtitle: 'Grade 11 · Grade 12 · College'),
+                    subtitle: 'Senior high · Offline lessons'),
                 const SizedBox(height: 16),
                 _TrackHero(track: t),
                 const SizedBox(height: 22),
                 Wrap(spacing: 8, runSpacing: 8, children: [
-                  for (final l in _levels)
+                  for (final l in _levels.where(
+                      (l) => l != 'College' || t == ScienceTrack.chemistry))
                     ChoiceChip(
                       label: Text(l),
                       selected: _level == l,
@@ -155,9 +178,27 @@ class _ScienceTrackScreenState extends State<ScienceTrackScreen> {
                           color: _level == l
                               ? t.accent.withValues(alpha: .7)
                               : NorieColors.border),
-                      onSelected: (_) => setState(() => _level = l),
+                      onSelected: (_) => setState(() {
+                        _level = l;
+                        _period = null;
+                      }),
                     ),
                 ]),
+                if (periods.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  const Text(
+                      'Norie study sequence · Your school schedule may differ.',
+                      style: TextStyle(
+                          fontSize: 12, color: NorieColors.textSecondary)),
+                  Wrap(spacing: 6, runSpacing: 6, children: [
+                    for (final period in [null, ...periods])
+                      ChoiceChip(
+                        label: Text(period ?? 'All'),
+                        selected: _period == period,
+                        onSelected: (_) => setState(() => _period = period),
+                      ),
+                  ]),
+                ],
                 const SizedBox(height: 16),
                 if (t == ScienceTrack.chemistry && _level == 'College')
                   Container(
@@ -176,11 +217,27 @@ class _ScienceTrackScreenState extends State<ScienceTrackScreen> {
                               style: TextStyle(height: 1.35))),
                     ]),
                   ),
-                if (t == ScienceTrack.chemistry &&
-                    ChemistryCatalog.forLevel(_level).isNotEmpty)
+                if (count > 0)
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.route_outlined),
+                    label: Text('My $_level plan & starting check'),
+                    onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                            builder: (_) => SciencePlanScreen(
+                                field: t.title, grade: _level))),
+                  ),
+                if (count > 0)
+                  Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Text(
+                          'Available now · $count ${count == 1 ? 'lesson' : 'lessons'}',
+                          style: TextStyle(color: t.accent))),
+                if (courses.isNotEmpty)
                   ScienceCourseList(
-                    key: ValueKey('courses:$_level'),
-                    courses: ChemistryCatalog.forLevel(_level),
+                    key: ValueKey('courses:${t.title}:$_level:$_period'),
+                    courses: courses,
+                    period: _period,
+                    category: t.title,
                     accent: t.accent,
                   )
                 else
@@ -288,12 +345,13 @@ class _TrackCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                      Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          alignment: WrapAlignment.spaceBetween,
                           children: [
                             ScienceTrackIcon(
                                 track: track, size: compact ? 52 : 64),
-                            const Spacer(),
                             _Status(track: track),
                           ]),
                       SizedBox(height: compact ? 12 : 18),
@@ -336,7 +394,7 @@ class _Status extends StatelessWidget {
         borderRadius: BorderRadius.circular(99),
         border: Border.all(color: color.withValues(alpha: .45)),
       ),
-      child: Text(ready ? 'READY' : 'SOON',
+      child: Text(ready ? '${track.lessonCount} LESSONS' : 'SOON',
           style: TextStyle(
               color: color,
               fontSize: 11.5,

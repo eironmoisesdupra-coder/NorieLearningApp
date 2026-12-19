@@ -13,6 +13,7 @@ import '../../study/presentation/study_generator_screen.dart';
 import '../../study/presentation/study_hub_screen.dart';
 import 'anatomy_lab_placeholder_screen.dart';
 import 'learn_continue_card.dart';
+import 'science_study_tools.dart';
 import 'science_tracks.dart';
 
 class LearnScreen extends StatefulWidget {
@@ -93,11 +94,15 @@ class _LearnScreenState extends State<LearnScreen> {
                     key: _subjectsKey,
                     title: 'Science',
                     subtitle:
-                        'Pick a field. Grade 11 to college, and lessons work offline.',
+                        'Pick a field. Senior high lessons work offline. College is planned.',
                   ),
                 ),
                 const SizedBox(height: 12),
-                const ScienceFieldGrid(compact: true),
+                const Column(children: [
+                  ScienceStudyTools(),
+                  SizedBox(height: 8),
+                  ScienceFieldGrid(compact: true),
+                ]),
                 const SizedBox(height: 22),
                 const _SectionTitle(
                   title: 'Labs & study tools',

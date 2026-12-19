@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../core/account/curriculum_session_guard.dart';
+import '../../science/data/science_review.dart';
 
 import '../../../core/progression/norie_progression.dart';
 import '../../../core/theme/norie_theme.dart';
@@ -263,13 +265,8 @@ class _TopicCard extends StatelessWidget {
     final color = _masteryColor(mastery.level);
     final accuracy = (mastery.accuracy * 100).round();
     final masteryPercent = (mastery.score * 100).round();
-    final availableQuestions = NorieChallengeBank.questions
-        .where(
-          (question) =>
-              question.topic == mastery.topic &&
-              question.category == mastery.category,
-        )
-        .length;
+    final availableQuestions =
+        NorieChallengeBank.forTopic(mastery.category, mastery.topic).length;
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -310,8 +307,7 @@ class _TopicCard extends StatelessWidget {
                 ),
               ),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                 decoration: BoxDecoration(
                   color: color.withValues(alpha: .11),
                   borderRadius: BorderRadius.circular(999),
@@ -456,7 +452,8 @@ class TopicReviewScreen extends StatefulWidget {
   State<TopicReviewScreen> createState() => _TopicReviewScreenState();
 }
 
-class _TopicReviewScreenState extends State<TopicReviewScreen> {
+class _TopicReviewScreenState extends State<TopicReviewScreen>
+    with CurriculumSessionGuard {
   late final List<ChallengeQuestion> _questions;
 
   int _current = 0;
@@ -468,20 +465,17 @@ class _TopicReviewScreenState extends State<TopicReviewScreen> {
   @override
   void initState() {
     super.initState();
-    _questions = NorieChallengeBank.questions
-        .where(
-          (question) =>
-              question.topic == widget.topic &&
-              question.category == widget.category,
-        )
-        .toList(growable: false);
+    _questions = NorieChallengeBank.forTopic(widget.category, widget.topic);
   }
 
   void _check() {
-    if (_selected == null || _checked || _finished) return;
+    if (!curriculumSessionCurrent || _selected == null || _checked || _finished) {
+      return;
+    }
 
     final question = _questions[_current];
     final correct = _selected == question.correctIndex;
+    ScienceReview.instance.record(question.id, correct);
 
     NorieProgression.instance.recordTopicAnswer(
       category: question.category,
@@ -513,6 +507,7 @@ class _TopicReviewScreenState extends State<TopicReviewScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!curriculumSessionCurrent) return changedCurriculumSession;
     if (_questions.isEmpty) {
       return Scaffold(
         appBar: AppBar(
@@ -573,9 +568,7 @@ class _TopicReviewScreenState extends State<TopicReviewScreen> {
                   ),
                 ),
                 const SizedBox(height: 22),
-                for (var index = 0;
-                    index < question.options.length;
-                    index++)
+                for (var index = 0; index < question.options.length; index++)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 10),
                     child: _ReviewAnswer(
@@ -599,9 +592,8 @@ class _TopicReviewScreenState extends State<TopicReviewScreen> {
                           : NorieColors.magenta.withValues(alpha: .09),
                       borderRadius: BorderRadius.circular(17),
                       border: Border.all(
-                        color: correct
-                            ? NorieColors.green
-                            : NorieColors.magenta,
+                        color:
+                            correct ? NorieColors.green : NorieColors.magenta,
                       ),
                     ),
                     child: Text(
@@ -615,9 +607,8 @@ class _TopicReviewScreenState extends State<TopicReviewScreen> {
                 ],
                 const SizedBox(height: 22),
                 FilledButton(
-                  onPressed: _selected == null
-                      ? null
-                      : (_checked ? _next : _check),
+                  onPressed:
+                      _selected == null ? null : (_checked ? _next : _check),
                   style: FilledButton.styleFrom(
                     backgroundColor: NorieColors.violet,
                     padding: const EdgeInsets.symmetric(vertical: 16),
@@ -711,9 +702,8 @@ class _ReviewAnswer extends StatelessWidget {
                   selected
                       ? Icons.radio_button_checked_rounded
                       : Icons.radio_button_unchecked_rounded,
-                  color: selected
-                      ? NorieColors.violet
-                      : NorieColors.textSecondary,
+                  color:
+                      selected ? NorieColors.violet : NorieColors.textSecondary,
                 ),
             ],
           ),

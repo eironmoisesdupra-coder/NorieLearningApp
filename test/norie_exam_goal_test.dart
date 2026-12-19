@@ -38,6 +38,24 @@ void main() {
   final today = DateTime(2026, 12, 5);
 
   group('exam plan', () {
+    test('catalog upgrades do not add unplanned lessons to an existing goal',
+        () async {
+      SharedPreferences.setMockInitialValues({});
+      final p = NorieProgression.instance;
+      p.resetAsyncQueuesForTesting();
+      await p.resetForNewAccount();
+      final oldGoal = goal(DateTime(2027, 3, 2), left: 5);
+      expect(norieLessonsLeftForGoal(oldGoal, p), 5);
+      final saved = NorieExamGoal.fromJson({
+        ...oldGoal.toJson(),
+        'lessonIds': ['chem1.atomic.isotopes', 'retired'],
+      })!;
+      expect(norieLessonsLeftForGoal(saved, p), 1);
+      p.recordLessonCompletion(
+          quizScore: 3, challengeScore: 4, topicId: 'chem1.atomic.isotopes');
+      expect(norieLessonsLeftForGoal(saved, p), 0);
+      expect(norieLessonsLeftForGoal(oldGoal, p), 5);
+    });
     test('counts days and spreads lessons before a two-week review', () {
       final plan = NorieExamPlan.from(goal(DateTime(2027, 3, 2)),
           today: today, lessonsLeft: 20);

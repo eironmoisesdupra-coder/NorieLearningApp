@@ -1,6 +1,151 @@
 # Curriculum basis and alignment status
 
-## What the app currently says
+## Current science preview
+
+The current catalog is science-only. The [DepEd Strengthened SHS curriculum
+guides](https://www.deped.gov.ph/strengthened-shs-program/) distinguish
+academic electives from core subjects and provide different teaching schedules.
+The following is an authoring map, not certification of complete alignment.
+
+| Path | Skills sampled in the preview | Still to verify or expand |
+| --- | --- | --- |
+| Chemistry 1 | Measurement, isotope notation, particle counts, weighted mass, electronic structure, formulas and bonding | Full coverage of quantum numbers, naming and property predictions |
+| Chemistry 2 | Gas relationships, solutions, stoichiometry, rates and energy | Nonideal cases, quantitative applications and extended data analysis |
+| Chemistry 3 | Equilibrium reasoning, acids and bases, solubility and electrochemistry | Multi-equilibrium problems and independent assessment review |
+| Chemistry 4 | Carbon structure, hydrocarbons, functional groups and biomolecules | Applied structure comparisons and extended nomenclature |
+| Biology 1–4 (33 lessons) | Cells, energetics, plant and animal systems, genetics, evolution, conservation | Extended pedigree and population data interpretation |
+| Physics 1–4 (41 lessons) | Mechanics, fluids, waves, thermal physics, fields, circuits, optics, modern physics | Multi-stage modeling and experimental uncertainty |
+| ESS 1–4 (31 lessons) | Earth materials, resources, geology, weather, climate, hazards, astronomy, remote sensing | Local map interpretation and extended observational data |
+
+Norie groups Grade 11 into Q1–Q2 (course 1) and Q3–Q4 (course 2).
+Grade 12 has Terms 1–2 (course 3) and Terms 2–3 (course 4).
+This is a study sequence, not a prescribed school timetable. For example,
+the linked DepEd descriptions place evolution in Biology 3, mechanical
+waves in Physics 4, astronomy in ESS 3 and hazards in ESS 4; Norie places
+them in Biology 4, Physics 2, ESS 4 and ESS 3 respectively.
+The 33 Chemistry lessons and the three other paths are introductions,
+not substitutes for 80 hours of instruction per elective.
+
+The playable unit is a lesson with a stable ID, observable goals, practice,
+mastery, and separate Daily and Speed banks. ID-based progress is retained
+across wording changes. Do not reuse IDs for different lessons. Before a
+full-coverage claim, map each goal to an applicable final guide and schedule,
+check question keys and diagrams with a subject teacher, and document review.
+College and licensure outlines are excluded from quizzes and pacing.
+
+Sixteen illustrated concepts appear across 23 lessons, alongside the
+existing measurement visuals and motion plots. These are schematic figures
+with text equivalents, not measurements or simulations. Calculation tests
+cover selected worked and guided examples, including gas laws, limiting
+reactants, buffers, inheritance, energy transfer, dating and seismic travel.
+They do not constitute an independent review of every answer or distractor.
+
+## Case and assessment review
+
+The 138 existing lessons have a second applied example each, with a named
+skill, data or observations and worked reasoning. These cases are not counted
+as new standalone lessons. The four subject extension maps contain 292 exam
+items. Every one of the 86 available units draws all extension items from its
+lessons and tops up short exams to five questions from that unit's Daily and
+Speed banks. A retake reshuffles the items, not their underlying content.
+The 80% exam target is separate from lesson mastery and unit trophies.
+
+The catalog includes 20 interactive models, including one for each of four worked
+investigations: real versus ideal gas volume, local extinction and seed
+dispersal, repeatability versus calibration bias, and rainfall departures
+from monthly normals using fictional Philippine station data. Each has a
+matching exam question. These examples do not establish practical skills.
+
+The review compared topic scope against the 16 elective descriptions and
+competencies linked above. The skills are Norie paraphrases, not official
+competency codes. The following work still needs teacher review:
+
+| Field | Scope limits and examples of missing evidence |
+| --- | --- |
+| Chemistry | Real-gas laboratory work, industrial isotope uses, organic reactions and polymer health effects. Worked data do not assess laboratory technique. |
+| Biology | Some tissue concepts begin in Biology 1. Origins of life, extinction impacts and biotechnology applications need more coverage. A diagram is not evidence of microscopy skills. |
+| Physics | Careers, experimental investigations, surface tension, practical circuit work, engine design and radiation safety. Course placement of waves and AC differs. |
+| ESS | Local field evidence, agency data, hazard maps and learner-designed resilience plans. Energy, hazards and land use span several Norie courses. |
+
+For each case, check the stated skill against the applicable guide, solve
+all questions independently, inspect distractors and captions, and
+record any correction by lesson ID and question position. Teacher approval
+is pending. The simulations are idealized models with stated assumptions,
+not forecasts, safety assessments or replacements for practical work.
+
+## Lesson review inventory
+
+[Candidate guide matches](science-crosswalk.json) use the numbered learning
+competencies within the linked Strengthened SHS academic electives, not official
+codes. Sections disambiguate restarted numbering. A trailing dot matches a
+family of lesson IDs. Use the catalog course, not the ID prefix, for placement.
+These references identify material to compare, not a claim that the lesson
+achieves every outcome in a range. Relativity, quantum physics, atmospheric
+layers and winds are Norie enrichment pending teacher review. They extend
+wave and measurement skills or provide background for weather cases. No
+direct competency match is claimed for them. This editorial designation
+does not change the existing learner path or assessment eligibility.
+
+From the project root, run:
+
+```sh
+flutter test --dart-define=SCIENCE_AUDIT=build/science-audit.json test/science/science_tutor_test.dart
+```
+
+The generated inventory pairs each lesson's objectives, applied skill, visual
+resources and exam prompts with its candidate guide. The check rejects absent,
+overlapping or unused mappings. It exports worked solutions, guided hints,
+investigations and a separate text-table count. All 138 lessons list a visual
+or a table. Structural checks do not establish scientific accuracy or whether
+a diagram teaches its objective. Keep teacher notes
+separate from this regenerated file. Record the guide revision, competency,
+specific evidence, missing performance tasks and review decision per lesson.
+
+## Local study plan
+
+The diagnostic samples six Daily questions across a field and grade, one
+from each third of both courses, favoring priority lessons in each section.
+It is not a placement score. A mock exam samples one exam item per lesson
+in the selected field and grade, defers feedback until submission and stores
+its result separately from diagnostics and unit exams. Adaptive practice
+moves between Speed recall, lesson application, Daily reasoning and exam
+challenges; these are teaching categories, not
+calibrated psychometric difficulty. Wrong answers step down and stay on
+the same lesson while fresh questions remain. Correct answers step up and
+advance to another topic. Checks and exams do not modify reward records.
+
+Submitted reports show the selected wrong option and the correct answer.
+Seven applied questions across four subjects also explain each distractor
+individually. Other questions retain their general explanation. The selected
+option is held only for the current attempt, not saved in learner history.
+
+The device stores the latest submitted check and exam totals per learner,
+and daily lesson answer counts for two rolling seven-day windows. Repeats
+count as attempts. A common mistake shown after multiple misses is a
+suggestion to check, not a diagnosis of the learner's thinking.
+
+The science quest counts up to three different lessons with correct answers
+in the selected subject and grade over the last seven days. Suggested study
+days are recalculated from mistakes, weak topics, due cards and unfinished
+lessons. They are suggestions, not fixed appointments. The Science explorer
+trophy reflects current progress, not permanent mastery. Focused retries
+use the mistake notebook; neither retries nor stars pay extra XP or credits.
+The teacher prompt is local text, not a message sent to a teacher.
+
+Weekly Challenge rotates on local Mondays. Each grade gets two distinct
+lessons from each field. A submitted round records review answers and its
+latest score; leaving early records nothing. Bronze, silver and gold are
+practice results at 4, 6 and 8 correct. Scores can be compared in person;
+there is no public ranking. Weekly Goal payouts remain separate. Streak
+badges use the longest recorded run; a comeback starts a real new streak.
+
+The device review queue keys questions by lesson ID, pool and position.
+When updating a published pool, preserve positions and append new questions;
+migrate saved references before reordering or replacing items.
+
+## Historical multi-subject curriculum (retired)
+
+The descriptions and counts below refer to the retired paths, not current builds.
 
 The Math, Science, and English learning paths use authored subject lessons for
 Grades 1-12 and College. They are focused learning paths, not complete yearly

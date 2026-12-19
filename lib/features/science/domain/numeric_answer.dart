@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 /// A learner's typed number, in plain form ("0.0250") or scientific notation
 /// ("2.50e-2", "2.50 x 10^-2", "2.50×10⁻²").
 class ParsedNumber {
@@ -38,16 +36,21 @@ class ParsedNumber {
     final plain = RegExp('^$mantissa\$').firstMatch(s);
     if (plain != null) {
       final m = plain.group(1)!;
-      return ParsedNumber(double.parse(m), m, false);
+      final value = double.parse(m);
+      return value.isFinite ? ParsedNumber(value, m, false) : null;
     }
     final e = RegExp('^${mantissa}e([+-]?\\d+)\$').firstMatch(s);
     final x = RegExp('^${mantissa}x10\\^?([+-]?\\d+)\$').firstMatch(s);
     final match = e ?? x;
     if (match == null) return null;
     final m = match.group(1)!;
-    final exponent = int.parse(match.group(2)!);
-    return ParsedNumber(
-        double.parse(m) * math.pow(10.0, exponent).toDouble(), m, true);
+    final value = double.tryParse('${m}e${match.group(2)}');
+    if (value == null ||
+        !value.isFinite ||
+        (value == 0 && m.contains(RegExp('[1-9]')))) {
+      return null;
+    }
+    return ParsedNumber(value, m, true);
   }
 
   /// Significant figures in [mantissa] using the standard rules: non-zero
@@ -104,7 +107,7 @@ class NumericKey {
     }
     final allowed =
         answer == 0 ? relativeTolerance : (answer.abs() * relativeTolerance);
-    if ((parsed.value - answer).abs() > allowed + 1e-12) {
+    if ((parsed.value - answer).abs() > allowed * (1 + 1e-12)) {
       return NumericVerdict.wrongValue;
     }
     if (sigFigs != null && parsed.significantFigures != sigFigs) {

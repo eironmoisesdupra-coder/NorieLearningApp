@@ -8,10 +8,12 @@ import '../../../core/progression/norie_progression.dart';
 import '../../../core/theme/norie_theme.dart';
 import '../../../core/widgets/norie_ambient_backdrop.dart';
 import '../../navigation/presentation/norie_drawer.dart';
+import '../../science/data/chemistry_catalog.dart';
 import '../../../core/widgets/norie_fun.dart';
 import 'challenge_quiz_screen.dart';
+import 'weekly_challenge_screen.dart';
 
-class ChallengeScreen extends StatelessWidget {
+class ChallengeScreen extends StatefulWidget {
   const ChallengeScreen({
     super.key,
     this.onTabSelected,
@@ -20,11 +22,19 @@ class ChallengeScreen extends StatelessWidget {
   final ValueChanged<int>? onTabSelected;
 
   @override
+  State<ChallengeScreen> createState() => _ChallengeScreenState();
+}
+
+class _ChallengeScreenState extends State<ChallengeScreen> {
+  String? _category;
+  String? _level;
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       drawer: NorieDrawer(
         selectedSection: NorieDrawerSection.challenge,
-        onTabSelected: onTabSelected,
+        onTabSelected: widget.onTabSelected,
       ),
       drawerEdgeDragWidth: 48,
       body: NorieTutorialEntry(
@@ -110,6 +120,38 @@ class ChallengeScreen extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 18),
+                          DropdownButtonFormField<String>(
+                            decoration: const InputDecoration(
+                                labelText: 'Practice field'),
+                            initialValue: '',
+                            isExpanded: true,
+                            items: [
+                              const DropdownMenuItem(
+                                  value: '', child: Text('Mixed science')),
+                              for (final field in ScienceCatalog.branches.keys)
+                                DropdownMenuItem(
+                                    value: field, child: Text(field)),
+                            ],
+                            onChanged: (field) => setState(() {
+                              _category = field == '' ? null : field;
+                            }),
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(spacing: 6, children: [
+                            for (final level in [
+                              null,
+                              ...ScienceCatalog.levels
+                            ])
+                              ChoiceChip(
+                                label: Text(level ?? 'Both grades'),
+                                selected: _level == level,
+                                onSelected: (_) =>
+                                    setState(() => _level = level),
+                              ),
+                          ]),
+                          const Text(
+                              'Finished lessons come first. Starter practice fills short rounds with new topics. Rewards are shared across fields.'),
+                          const SizedBox(height: 14),
                           NoriePopIn(
                             index: 1,
                             child: NorieTutorialTarget(
@@ -120,7 +162,7 @@ class ChallengeScreen extends StatelessWidget {
                                 subtitle: progression
                                         .dailyChallengeCompletedToday
                                     ? 'Completed today · replay for practice'
-                                    : '5 mixed questions · score XP + 100 XP daily bonus',
+                                    : '5 reasoning questions · score XP + 100 XP daily bonus',
                                 color: NorieColors.magenta,
                                 badge: progression.dailyChallengeCompletedToday
                                     ? 'COMPLETED'
@@ -162,13 +204,24 @@ class ChallengeScreen extends StatelessWidget {
                               ),
                             ),
                           ),
-                          // Weekly Challenge stays off this tab until it has
-                          // questions; its screen is kept for when it does.
+                          ListTile(
+                            leading: const Icon(Icons.military_tech_rounded,
+                                color: Color(0xFFFFCA58)),
+                            title: const Text('Weekly Challenge'),
+                            subtitle: const Text(
+                                '8 science questions · Beat your last score'),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                    builder: (_) =>
+                                        const WeeklyChallengeScreen())),
+                          ),
                           const SizedBox(height: 14),
                           NoriePopIn(
                             index: 4,
                             child: _WeeklyGoalCard(progression: progression),
                           ),
+                          _StreakMilestones(progression: progression),
                           const SizedBox(height: 14),
                           NoriePopIn(
                             index: 5,
@@ -230,14 +283,63 @@ class ChallengeScreen extends StatelessWidget {
     );
   }
 
-  static void _start(
+  void _start(
     BuildContext context,
     NorieChallengeMode mode,
   ) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => ChallengeQuizScreen(mode: mode),
+        builder: (_) =>
+            ChallengeQuizScreen(mode: mode, category: _category, level: _level),
       ),
+    );
+  }
+}
+
+class _StreakMilestones extends StatelessWidget {
+  const _StreakMilestones({required this.progression});
+  final NorieProgression progression;
+
+  @override
+  Widget build(BuildContext context) {
+    final best = progression.bestStudyStreak;
+    final current = progression.currentStreak;
+    final next = NorieProgression.streakMilestones
+        .where((days) => days > current)
+        .firstOrNull;
+    return Padding(
+      padding: const EdgeInsets.only(top: 20),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Study streak · Best: $best days',
+            style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final days in NorieProgression.streakMilestones)
+            Semantics(
+                container: true,
+                label: '$days days, ${best >= days ? 'earned' : 'locked'}',
+                excludeSemantics: true,
+                child: NorieBadge('$days days',
+                    icon: best >= days
+                        ? Icons.military_tech_rounded
+                        : Icons.lock_outline,
+                    color: best >= days
+                        ? const Color(0xFFFFCA58)
+                        : NorieColors.textSecondary)),
+        ]),
+        const SizedBox(height: 8),
+        if (best > 0 && current == 0)
+          const Text(
+              'Comeback mission: finish a lesson today and study again tomorrow. Your earned badges stay with you.')
+        else if (best > current && current == 1)
+          Text(progression.studiedToday
+              ? 'Comeback: 1 of 2 days. Study again tomorrow.'
+              : 'Comeback: 1 of 2 days. Study today to finish.')
+        else if (next != null)
+          Text('Next streak target: $current of $next days')
+        else
+          const Text('All streak badges earned!'),
+      ]),
     );
   }
 }

@@ -1,13 +1,23 @@
 import '../domain/science_lesson.dart';
 import 'chemistry1_measurement.dart';
+import 'chemistry_lower.dart';
+import 'chemistry_upper.dart';
+import 'biology.dart';
+import 'physical_sciences.dart';
+import 'physics_path.dart';
 
 /// Where a lesson sits in the catalog, and what comes after it.
 class ScienceLessonPlace {
-  const ScienceLessonPlace(this.course, this.unit, this.lesson, this.next);
+  const ScienceLessonPlace(
+      this.category, this.course, this.unit, this.lesson, this.next);
 
+  final String category;
   final ScienceCourse course;
   final ScienceUnit unit;
   final ScienceLesson lesson;
+  String get level => ScienceCatalog.branches[category]!.indexOf(course) < 2
+      ? 'Grade 11'
+      : 'Grade 12';
 
   /// The next written lesson in catalog order, or null at the end.
   final ScienceLessonPlace? next;
@@ -18,50 +28,21 @@ class ScienceLessonPlace {
 class ChemistryCatalog {
   ChemistryCatalog._();
 
-  static const grade11 = [
+  static final grade11 = [
     ScienceCourse('Chemistry 1', 'Foundations, atoms & bonding', [
-      ScienceUnit(Chemistry1Measurement.unitTitle,
+      const ScienceUnit(Chemistry1Measurement.unitTitle,
           'Density, accuracy, notation, significant figures, conversions',
-          lessons: Chemistry1Measurement.lessons),
-      ScienceUnit('Atomic Structure & Isotopes',
-          'Protons, neutrons, electrons, mass number, isotopes'),
-      ScienceUnit('Electronic Structure of Atoms',
-          'Orbitals, quantum numbers, configurations, periodic trends'),
-      ScienceUnit('Chemical Formulas & Nomenclature',
-          'Percent composition and IUPAC names'),
-      ScienceUnit('Chemical Bonding & Properties',
-          'Ionic, covalent and metallic bonds; polarity'),
+          period: 'Q1', lessons: Chemistry1Measurement.lessons),
+      ...chemistryOne,
     ]),
-    ScienceCourse('Chemistry 2', 'Gases, solutions & reactions', [
-      ScienceUnit('Gases', 'Kinetic theory, gas laws, ideal gas, Dalton’s law'),
-      ScienceUnit('Liquids & Solutions',
-          'Intermolecular forces, concentration, colligative properties'),
-      ScienceUnit('Chemical Reactions & Stoichiometry',
-          'Balancing, moles, limiting reagents, yield'),
-      ScienceUnit('Chemical Kinetics', 'Collision theory and rate laws'),
-      ScienceUnit(
-          'Chemical Thermodynamics', 'Enthalpy, entropy and Gibbs free energy'),
-    ]),
+    ScienceCourse('Chemistry 2', 'Gases, solutions & reactions', chemistryTwo),
   ];
 
-  static const grade12 = [
-    ScienceCourse('Chemistry 3', 'Equilibria & electrochemistry', [
-      ScienceUnit('Chemical Equilibrium', 'K, Q and Le Chatelier’s principle'),
-      ScienceUnit('Acid–Base Equilibria', 'pH, Ka and Kb, buffers, titration'),
-      ScienceUnit('Solubility Equilibria & Separation',
-          'Ksp, common ion effect, separation'),
-      ScienceUnit('Electrochemistry', 'Redox, cells, Nernst, electrolysis'),
-    ]),
-    ScienceCourse('Chemistry 4', 'Organic chemistry & biomolecules', [
-      ScienceUnit(
-          'Carbon & Organic Structure', 'Bonding, polarity, hybridization'),
-      ScienceUnit('Functional Groups & Hydrocarbons',
-          'Alkanes, alkenes, alkynes, aromatics'),
-      ScienceUnit('Oxygen & Halogen Compounds',
-          'Alkyl halides, alcohols, carbonyls, acids, esters'),
-      ScienceUnit('Biomolecules & Applications',
-          'Carbohydrates, lipids, proteins, nucleic acids, green chemistry'),
-    ]),
+  static final grade12 = [
+    ScienceCourse(
+        'Chemistry 3', 'Equilibria & electrochemistry', chemistryThree),
+    ScienceCourse(
+        'Chemistry 4', 'Organic chemistry & biomolecules', chemistryFour),
   ];
 
   /// College chemistry, organised by the five areas of the PRC Chemist
@@ -69,7 +50,7 @@ class ChemistryCatalog {
   /// courses (CMO No. 47, s. 2017). Exam weights are from the PRC exam
   /// programme. Lessons are placeholders until each unit is written.
   static const collegeNote =
-      'Built around the 5 areas of the PRC Chemist Licensure Exam. Lessons unlock as they are written.';
+      'Planned only · College chemistry and board review are not yet available. These outlines do not count toward your study plan.';
 
   static const college = [
     ScienceCourse('Inorganic Chemistry',
@@ -265,35 +246,54 @@ class ChemistryCatalog {
       ]),
     ]),
   ];
+}
 
-  static List<ScienceCourse> forLevel(String level) => switch (level) {
-        'Grade 11' => grade11,
-        'Grade 12' => grade12,
-        'College' => college,
-        _ => const [],
-      };
+abstract final class ScienceCatalog {
+  static const levels = ['Grade 11', 'Grade 12'];
+  static final branches = {
+    'Chemistry': [...ChemistryCatalog.grade11, ...ChemistryCatalog.grade12],
+    'Biology': biologyCourses,
+    'Physics': physicsPath,
+    'Earth & Space': earthCourses,
+  };
 
-  static Iterable<ScienceLesson> get allLessons => [
-        ...grade11,
-        ...grade12,
-        ...college
-      ].expand((course) => course.units).expand((unit) => unit.lessons);
+  static List<ScienceCourse> forLevel(String field, String level) {
+    final courses = branches[field]!;
+    return switch (level) {
+      'Grade 11' => courses.take(2).toList(),
+      'Grade 12' => courses.skip(2).toList(),
+      'College' when field == 'Chemistry' => ChemistryCatalog.college,
+      _ => throw ArgumentError('Unknown level for $field: $level'),
+    };
+  }
 
-  /// Finds a lesson by id; null when the lesson no longer exists.
-  static ScienceLessonPlace? locate(String id) {
-    final entries = [
-      for (final course in [...grade11, ...grade12, ...college])
-        for (final unit in course.units)
-          for (final lesson in unit.lessons) (course, unit, lesson),
-    ];
-    final at = entries.indexWhere((e) => e.$3.id == id);
-    if (at < 0) return null;
-    ScienceLessonPlace? next;
-    if (at + 1 < entries.length) {
-      final n = entries[at + 1];
-      next = ScienceLessonPlace(n.$1, n.$2, n.$3, null);
+  static final places = _index();
+  static Iterable<ScienceLesson> get allLessons =>
+      places.values.map((p) => p.lesson);
+  static ScienceLessonPlace? locate(String id) => places[id];
+
+  static Map<String, ScienceLessonPlace> _index() {
+    final result = <String, ScienceLessonPlace>{};
+    for (final branch in branches.entries) {
+      final entries = [
+        for (final course in branch.value)
+          for (final unit in course.units)
+            for (final lesson in unit.lessons) (course, unit, lesson),
+      ];
+      ScienceLessonPlace? next;
+      for (final (course, unit, lesson) in entries.reversed) {
+        if (result.containsKey(lesson.id)) {
+          throw StateError('Duplicate Science lesson ID: ${lesson.id}');
+        }
+        next = ScienceLessonPlace(branch.key, course, unit, lesson, next);
+        result[lesson.id] = next;
+      }
     }
-    final e = entries[at];
-    return ScienceLessonPlace(e.$1, e.$2, e.$3, next);
+    return Map.unmodifiable({
+      for (final courses in branches.values)
+        for (final course in courses)
+          for (final unit in course.units)
+            for (final lesson in unit.lessons) lesson.id: result[lesson.id]!,
+    });
   }
 }

@@ -30,13 +30,14 @@ abstract final class NorieMentorFeedback {
       {NorieProgression? progression, NorieLessonJourney? journey}) {
     final p = progression ?? NorieProgression.instance;
     final j = journey ?? NorieLessonJourney.instance;
-    final lessons = ChemistryCatalog.allLessons.toList();
+    final lessons = ScienceCatalog.allLessons.toList();
 
     for (final weak in p.weakTopics) {
-      final inUnit = lessons
-          .map((l) => ChemistryCatalog.locate(l.id)!)
+      final inUnit = ScienceCatalog.places.values
           .where((place) =>
-              place.unit.title == weak.topic && place.course.title.isNotEmpty)
+              place.category == weak.category &&
+              (place.unit.title == weak.topic ||
+                  place.lesson.title == weak.topic))
           .toList();
       if (inUnit.isEmpty) continue;
       final target = inUnit.firstWhere(
@@ -55,7 +56,7 @@ abstract final class NorieMentorFeedback {
 
     final saved = j.scienceLesson;
     final savedPlace =
-        saved == null ? null : ChemistryCatalog.locate(saved.lessonId);
+        saved == null ? null : ScienceCatalog.locate(saved.lessonId);
     if (saved != null &&
         savedPlace != null &&
         saved.step > 0 &&
@@ -73,7 +74,10 @@ abstract final class NorieMentorFeedback {
     }
 
     final done = lessons.where((l) => p.isTopicCompleted(l.id)).length;
-    final next = lessons.where((l) => !p.isTopicCompleted(l.id)).firstOrNull;
+    final next = savedPlace?.next != null &&
+            !p.isTopicCompleted(savedPlace!.next!.lesson.id)
+        ? savedPlace.next!.lesson
+        : lessons.where((l) => !p.isTopicCompleted(l.id)).firstOrNull;
     if (next == null && lessons.isNotEmpty) {
       return const NorieMentorMessage(
         title: 'You finished every lesson so far',
@@ -91,7 +95,7 @@ abstract final class NorieMentorFeedback {
         kind: 'empty',
       );
     }
-    final place = ChemistryCatalog.locate(next.id)!;
+    final place = ScienceCatalog.locate(next.id)!;
     if (done > 0) {
       return NorieMentorMessage(
         title: 'Ready for the next one?',

@@ -4,9 +4,18 @@ import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/progression/norie_lesson_journey.dart';
+import '../../../core/account/curriculum_session_guard.dart';
 import '../../../core/mascot/norie2d/norie_2d.dart';
+import '../../../core/widgets/norie_fun.dart';
 import '../../../core/progression/norie_progression.dart';
 import '../../../core/theme/norie_theme.dart';
+import '../../learning/presentation/anatomy_lab_placeholder_screen.dart';
+import '../../learning/presentation/anatomy_atlas_screen.dart';
+import '../../learning/domain/anatomy_models.dart';
+import '../data/science_review.dart';
+import '../data/science_extensions.dart';
+import 'science_case.dart';
+import 'science_coach_screen.dart';
 import '../domain/numeric_answer.dart';
 import '../domain/science_lesson.dart';
 import 'science_cheat_sheet.dart';
@@ -57,7 +66,35 @@ class ScienceLessonPlayer extends StatefulWidget {
   State<ScienceLessonPlayer> createState() => _ScienceLessonPlayerState();
 }
 
-class _ScienceLessonPlayerState extends State<ScienceLessonPlayer> {
+class _ScienceLessonPlayerState extends State<ScienceLessonPlayer>
+    with CurriculumSessionGuard {
+  static const _atlasTargets = {
+    'bio2.systems.exchange': (
+      AnatomySystemId.digestive,
+      'bp-FJ2564',
+      'stomach'
+    ),
+    'bio2.systems.circulation': (
+      AnatomySystemId.arterial,
+      'bp-FJ3411',
+      'aortic arch'
+    ),
+    'bio2.regulation.kidney': (
+      AnatomySystemId.urinary,
+      'bp-FJ3145',
+      'left kidney'
+    ),
+    'bio2.regulation.immunity': (
+      AnatomySystemId.lymphatic,
+      'bp-FJ2561',
+      'spleen'
+    ),
+    'bio2.regulation.control': (
+      AnatomySystemId.nervous,
+      'bp-FJ1781',
+      'cerebellum'
+    ),
+  };
   late final List<_Step> _steps;
   final _attemptId = const Uuid().v4();
   int _at = 0;
@@ -66,6 +103,7 @@ class _ScienceLessonPlayerState extends State<ScienceLessonPlayer> {
   int _hintsShown = 0;
   bool _recorded = false;
   int _xp = 0;
+  NorieLevelSnapshot? _newLevel;
   int? _guess;
   bool _revealed = false;
   int _streak = 0;
@@ -129,7 +167,11 @@ class _ScienceLessonPlayerState extends State<ScienceLessonPlayer> {
       };
 
   void _continue() {
-    if (!_canContinue || _at >= _steps.length - 1) return;
+    if (!curriculumSessionCurrent ||
+        !_canContinue ||
+        _at >= _steps.length - 1) {
+      return;
+    }
     setState(() {
       _at++;
       _workedShown = 1;
@@ -157,12 +199,16 @@ class _ScienceLessonPlayerState extends State<ScienceLessonPlayer> {
     );
     _xp = (practice + mastery) * 10;
     if (_xp > 0) {
-      progress.addXp(_xp, claimKey: 'science-lesson:${_l.id}:$_attemptId');
+      final award =
+          progress.addXp(_xp, claimKey: 'science-lesson:${_l.id}:$_attemptId');
+      if (award.leveledUp) _newLevel = award.after;
     }
   }
 
   void _graded(bool correct) {
-    if (_answered.containsKey(_at)) return;
+    if (!curriculumSessionCurrent || _answered.containsKey(_at)) return;
+    final pool = _step.kind == _Kind.yourTurn ? 'guided' : _step.kind.name;
+    ScienceReview.instance.record('${_l.id}:$pool:${_step.index}', correct);
     setState(() {
       _answered[_at] = correct;
       if (_scored) {
@@ -194,6 +240,7 @@ class _ScienceLessonPlayerState extends State<ScienceLessonPlayer> {
 
   @override
   Widget build(BuildContext context) {
+    if (!curriculumSessionCurrent) return changedCurriculumSession;
     final a = widget.accent;
     final last = _step.kind == _Kind.results;
     return Scaffold(
@@ -209,6 +256,14 @@ class _ScienceLessonPlayerState extends State<ScienceLessonPlayer> {
                       tooltip: 'Close lesson',
                       onPressed: () => Navigator.of(context).maybePop(),
                       icon: const Icon(Icons.close_rounded)),
+                  if (_step.kind == _Kind.card)
+                    IconButton(
+                        tooltip: 'Ask Norie',
+                        icon: const Icon(Icons.school_outlined),
+                        onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                                builder: (_) => ScienceCoachScreen(_l,
+                                    card: _l.cards[_step.index])))),
                   Expanded(
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(99),
@@ -255,7 +310,17 @@ class _ScienceLessonPlayerState extends State<ScienceLessonPlayer> {
                 child: SingleChildScrollView(
                   key: ValueKey('step:$_at'),
                   padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
-                  child: _body(context),
+                  child: NorieMotion.reduced(context)
+                      ? _body(context)
+                      : TweenAnimationBuilder<double>(
+                          tween: Tween(begin: 8, end: 0),
+                          duration: const Duration(milliseconds: 180),
+                          curve: Curves.easeOutCubic,
+                          builder: (context, offset, child) =>
+                              Transform.translate(
+                                  offset: Offset(0, offset), child: child),
+                          child: _body(context),
+                        ),
                 ),
               ),
               if (!last)
@@ -331,6 +396,7 @@ class _ScienceLessonPlayerState extends State<ScienceLessonPlayer> {
             ]);
       case _Kind.card:
         final card = _l.cards[_step.index];
+        final target = _atlasTargets[_l.id];
         return _Panel(
             accent: a,
             icon: Icons.lightbulb_rounded,
@@ -338,6 +404,50 @@ class _ScienceLessonPlayerState extends State<ScienceLessonPlayer> {
             children: [
               Text(card.body,
                   style: const TextStyle(fontSize: 16, height: 1.5)),
+              if (_step.index == 0) ScienceDiagram(lessonId: _l.id),
+              if (_step.index == 0 && target != null)
+                OutlinedButton.icon(
+                  onPressed: () {
+                    NorieProgression.instance
+                        .recordSubjectExplored('3D Anatomy Lab');
+                    Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (_) => AnatomyAtlasScreen(
+                        initialSystems: {target.$1},
+                        initialStructureId: target.$2,
+                      ),
+                    ));
+                  },
+                  icon: const Icon(Icons.view_in_ar_rounded),
+                  label: Text('Explore the ${target.$3} in 3D'),
+                ),
+              if (card.diagram.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                Table(
+                  columnWidths: const {0: FractionColumnWidth(.38)},
+                  border: TableBorder.all(color: NorieColors.border),
+                  children: [
+                    for (final (label, value) in card.diagram)
+                      TableRow(children: [
+                        Padding(
+                            padding: const EdgeInsets.all(9),
+                            child: Text(label,
+                                style: TextStyle(
+                                    color: a, fontWeight: FontWeight.bold))),
+                        Padding(
+                            padding: const EdgeInsets.all(9),
+                            child: Text(value)),
+                      ]),
+                  ],
+                ),
+              ],
+              if (card.openAtlas)
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                          builder: (_) => const AnatomyLabPlaceholderScreen())),
+                  icon: const Icon(Icons.accessibility_new_rounded),
+                  label: const Text('Explore in 3D Anatomy Lab'),
+                ),
               if (card.visual != null) ...[
                 const SizedBox(height: 16),
                 ScienceVisual(card.visual!, accent: a),
@@ -355,6 +465,9 @@ class _ScienceLessonPlayerState extends State<ScienceLessonPlayer> {
                   onReveal: () => setState(() => _revealed = true),
                 ),
               ],
+              if (_step.index == _l.cards.length - 1)
+                if (scienceExtensions[_l.id] case final extension?)
+                  ScienceCase(lessonId: _l.id, study: extension, accent: a),
             ]);
       case _Kind.worked:
         final w = _l.worked;
@@ -395,7 +508,7 @@ class _ScienceLessonPlayerState extends State<ScienceLessonPlayer> {
         return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _ItemView(
+              ScienceQuestionView(
                 key: ValueKey('item:$_at'),
                 item: g.item,
                 accent: a,
@@ -463,7 +576,7 @@ class _ScienceLessonPlayerState extends State<ScienceLessonPlayer> {
                   style: const TextStyle(color: NorieColors.textSecondary)),
             ]);
       case _Kind.practice:
-        return _ItemView(
+        return ScienceQuestionView(
             key: ValueKey('item:$_at'),
             item: _l.practice[_step.index],
             accent: a,
@@ -472,7 +585,7 @@ class _ScienceLessonPlayerState extends State<ScienceLessonPlayer> {
             showXp: true,
             onGraded: _graded);
       case _Kind.mastery:
-        return _ItemView(
+        return ScienceQuestionView(
             key: ValueKey('item:$_at'),
             item: _l.mastery[_step.index],
             accent: a,
@@ -488,6 +601,20 @@ class _ScienceLessonPlayerState extends State<ScienceLessonPlayer> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SizedBox(height: 12),
+              if (_newLevel case final rank?)
+                NoriePopIn(
+                    child: Semantics(
+                        liveRegion: true,
+                        child: Column(children: [
+                          const Norie2D(
+                              action: Norie2DAction.celebrate, size: 104),
+                          Text('Level up! ${rank.level} · ${rank.title}',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                  color: Color(0xFFFFCA58),
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 22)),
+                        ]))),
               _Stars(
                   count: mastery == _l.mastery.length
                       ? 3
@@ -684,21 +811,25 @@ class _Stat extends StatelessWidget {
 }
 
 /// One question: multiple choice or a typed number.
-class _ItemView extends StatefulWidget {
-  const _ItemView(
+class ScienceQuestionView extends StatefulWidget {
+  const ScienceQuestionView(
       {super.key,
       required this.item,
       required this.accent,
       required this.seed,
       required this.onGraded,
+      this.onChoice,
+      this.deferFeedback = false,
       this.praiseIndex = 0,
       this.showXp = false});
   final PracticeItem item;
   final Color accent;
   final int seed;
   final ValueChanged<bool> onGraded;
+  final ValueChanged<int>? onChoice;
   final int praiseIndex;
   final bool showXp;
+  final bool deferFeedback;
 
   static const _praise = [
     'Nailed it.',
@@ -714,10 +845,10 @@ class _ItemView extends StatefulWidget {
     'Good try. Check the steps:',
   ];
   @override
-  State<_ItemView> createState() => _ItemViewState();
+  State<ScienceQuestionView> createState() => _ItemViewState();
 }
 
-class _ItemViewState extends State<_ItemView> {
+class _ItemViewState extends State<ScienceQuestionView> {
   final _field = TextEditingController();
   late final List<int> _order;
   int? _picked;
@@ -748,6 +879,7 @@ class _ItemViewState extends State<_ItemView> {
       _picked = option;
       _correct = ok;
     });
+    widget.onChoice?.call(option);
     widget.onGraded(ok);
   }
 
@@ -819,17 +951,24 @@ class _ItemViewState extends State<_ItemView> {
                     borderRadius: BorderRadius.circular(14)),
                 foregroundColor: NorieColors.textPrimary,
                 disabledForegroundColor: NorieColors.textPrimary,
-                backgroundColor: _correct != null && i == item.correct
+                backgroundColor: !widget.deferFeedback &&
+                        _correct != null &&
+                        i == item.correct
                     ? const Color(0xFF34D399).withValues(alpha: .2)
                     : _picked == i
-                        ? const Color(0xFFFB7185).withValues(alpha: .2)
+                        ? (widget.deferFeedback ? a : const Color(0xFFFB7185))
+                            .withValues(alpha: .2)
                         : null,
                 side: BorderSide(
                   width: 1.6,
-                  color: _correct != null && i == item.correct
+                  color: !widget.deferFeedback &&
+                          _correct != null &&
+                          i == item.correct
                       ? const Color(0xFF34D399)
                       : _picked == i
-                          ? const Color(0xFFFB7185)
+                          ? widget.deferFeedback
+                              ? a
+                              : const Color(0xFFFB7185)
                           : Colors.white.withValues(alpha: .16),
                 ),
               ),
@@ -886,66 +1025,85 @@ class _ItemViewState extends State<_ItemView> {
           padding: const EdgeInsets.only(top: 10),
           child: Text(_note!, style: const TextStyle(color: Color(0xFFFBBF24))),
         ),
-      if (_correct != null)
-        Container(
-          margin: const EdgeInsets.only(top: 12),
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color:
-                (_correct! ? const Color(0xFF34D399) : const Color(0xFFFB7185))
+      if (_correct != null && !widget.deferFeedback)
+        Semantics(
+            liveRegion: true,
+            child: NoriePopIn(
+                child: Container(
+              margin: const EdgeInsets.only(top: 12),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: (_correct!
+                        ? const Color(0xFF34D399)
+                        : const Color(0xFFFB7185))
                     .withValues(alpha: .12),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-                color: _correct!
-                    ? const Color(0xFF34D399)
-                    : const Color(0xFFFB7185)),
-          ),
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              // Norie reacts to the answer: a hop for right, a wince for wrong.
-              Norie2D(
-                  key: const ValueKey('lesson-check-norie'),
-                  action: _correct! ? Norie2DAction.cheer : Norie2DAction.oops,
-                  size: 64),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(children: [
-                        Flexible(
-                          child: Text(_correct! ? 'Correct!' : 'Not quite',
-                              style: TextStyle(
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 16,
-                                  color: _correct!
-                                      ? const Color(0xFF34D399)
-                                      : const Color(0xFFFB7185))),
-                        ),
-                        if (_correct! && widget.showXp) ...[
-                          const SizedBox(width: 8),
-                          const _XpPop(),
-                        ],
-                      ]),
-                      const SizedBox(height: 2),
-                      Text(
-                          _correct!
-                              ? _ItemView._praise[
-                                  widget.praiseIndex % _ItemView._praise.length]
-                              : _ItemView._comfort[widget.praiseIndex %
-                                  _ItemView._comfort.length],
-                          style: const TextStyle(
-                              fontWeight: FontWeight.w700,
-                              color: NorieColors.textSecondary)),
-                    ]),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                    color: _correct!
+                        ? const Color(0xFF34D399)
+                        : const Color(0xFFFB7185)),
               ),
-            ]),
-            if (_note != null) ...[const SizedBox(height: 4), Text(_note!)],
-            const SizedBox(height: 4),
-            Text(item.explanation, style: const TextStyle(height: 1.4)),
-          ]),
-        ),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(children: [
+                      // Norie reacts to the answer: a hop for right, a wince for wrong.
+                      Norie2D(
+                          key: const ValueKey('lesson-check-norie'),
+                          action: _correct!
+                              ? Norie2DAction.cheer
+                              : Norie2DAction.oops,
+                          size: 64),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(children: [
+                                Flexible(
+                                  child: Text(
+                                      _correct! ? 'Correct!' : 'Not quite',
+                                      style: TextStyle(
+                                          fontWeight: FontWeight.w900,
+                                          fontSize: 16,
+                                          color: _correct!
+                                              ? const Color(0xFF34D399)
+                                              : const Color(0xFFFB7185))),
+                                ),
+                                if (_correct! && widget.showXp) ...[
+                                  const SizedBox(width: 8),
+                                  const _XpPop(),
+                                ],
+                              ]),
+                              const SizedBox(height: 2),
+                              Text(
+                                  _correct!
+                                      ? ScienceQuestionView._praise[widget
+                                              .praiseIndex %
+                                          ScienceQuestionView._praise.length]
+                                      : ScienceQuestionView._comfort[widget
+                                              .praiseIndex %
+                                          ScienceQuestionView._comfort.length],
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      color: NorieColors.textSecondary)),
+                            ]),
+                      ),
+                    ]),
+                    if (_note != null) ...[
+                      const SizedBox(height: 4),
+                      Text(_note!)
+                    ],
+                    const SizedBox(height: 4),
+                    if (_correct!)
+                      const Icon(Icons.check_circle_rounded,
+                          color: Color(0xFF34D399), semanticLabel: 'Solution')
+                    else
+                      const Text('How to solve it',
+                          style: TextStyle(fontWeight: FontWeight.bold)),
+                    Text(item.explanation, style: const TextStyle(height: 1.4)),
+                  ]),
+            ))),
     ]);
   }
 }
@@ -985,7 +1143,9 @@ class _GuessCard extends StatelessWidget {
               style:
                   const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
           const SizedBox(height: 10),
-          for (var i = 0; i < guess.options.length; i++)
+          for (final i
+              in (List.generate(guess.options.length, (i) => i)
+                ..shuffle(math.Random(guess.question.hashCode))))
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: OutlinedButton(
@@ -1064,7 +1224,9 @@ class _QuickCheckCard extends StatelessWidget {
                   const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
           const SizedBox(height: 10),
           AnimatedSwitcher(
-            duration: const Duration(milliseconds: 220),
+            duration: NorieMotion.reduced(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 220),
             child: revealed
                 ? Text(check.answer,
                     key: const ValueKey('answer'),
@@ -1094,7 +1256,9 @@ class _StreakChip extends StatelessWidget {
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
         key: ValueKey(streak),
         tween: Tween(begin: .6, end: 1),
-        duration: const Duration(milliseconds: 260),
+        duration: NorieMotion.reduced(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 260),
         curve: Curves.easeOutBack,
         builder: (context, scale, child) =>
             Transform.scale(scale: scale, child: child),
@@ -1124,7 +1288,9 @@ class _XpPop extends StatelessWidget {
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
         tween: Tween(begin: 0, end: 1),
-        duration: const Duration(milliseconds: 420),
+        duration: NorieMotion.reduced(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 420),
         curve: Curves.easeOutBack,
         builder: (context, t, child) => Opacity(
           opacity: t.clamp(0, 1),
@@ -1159,7 +1325,9 @@ class _Stars extends StatelessWidget {
             for (var i = 0; i < 3; i++)
               TweenAnimationBuilder<double>(
                 tween: Tween(begin: 0, end: 1),
-                duration: Duration(milliseconds: 300 + i * 180),
+                duration: NorieMotion.reduced(context)
+                    ? Duration.zero
+                    : Duration(milliseconds: 300 + i * 180),
                 curve: Curves.elasticOut,
                 builder: (context, t, child) =>
                     Transform.scale(scale: t, child: child),

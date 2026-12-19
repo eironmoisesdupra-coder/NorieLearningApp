@@ -106,7 +106,7 @@ void main() {
       'Significant Figures',
       'Unit Conversions',
     ]);
-    final ids = ChemistryCatalog.allLessons.map((l) => l.id).toList();
+    final ids = ScienceCatalog.allLessons.map((l) => l.id).toList();
     expect(ids.toSet(), hasLength(ids.length));
   });
 

@@ -78,7 +78,7 @@ void main() {
   });
 
   test('finishing every lesson celebrates without a dead button', () {
-    for (final lesson in ChemistryCatalog.allLessons) {
+    for (final lesson in ScienceCatalog.allLessons) {
       complete(lesson.id);
     }
     final message = NorieMentorFeedback.current();

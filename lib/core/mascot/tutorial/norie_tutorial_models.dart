@@ -81,7 +81,7 @@ abstract final class NorieTutorialCatalog {
         targetId: 'home.learn',
         mascotState: NorieMascotState.guiding,
         message:
-            'This card is always your next lesson: start it, resume it, or open the next one. Below it, turn your own notes into a quiz or play the Daily Challenge. The pill at the top shows your streak, XP and credits; they are different measures, not a single score.',
+            'Start or resume a lesson here. Finish one study session to meet your daily goal. Studying on consecutive days builds a streak. Your seven-day count includes days on both sides of a break. Try Daily Challenge below to practise weaker topics.',
         preferredPosition: NorieTutorialPosition.bottom,
       ),
     ],
@@ -131,7 +131,7 @@ abstract final class NorieTutorialCatalog {
         targetId: 'challenge.hero',
         mascotState: NorieMascotState.guiding,
         message:
-            'Open Challenge and choose Daily Challenge for a short practice session. Check the completion status before starting. Answer each question and review the result; repeating a completed activity does not guarantee the same rewards again.',
+            'Choose a field and grade, or keep Mixed science and Both grades. Daily Challenge draws five reasoning questions, prioritizing weaker topics from finished lessons. Starter practice labels new topics. View details after a round to revisit its lessons. The daily bonus is shared across fields and grades.',
         preferredPosition: NorieTutorialPosition.bottom,
       ),
       NorieTutorialStep(
@@ -140,7 +140,7 @@ abstract final class NorieTutorialCatalog {
         targetId: 'challenge.modes',
         mascotState: NorieMascotState.pointing,
         message:
-            'Speed Quiz adds a timer, so watch the remaining time as well as accuracy. Weekly goal progress appears in the Challenge area. Finish the session to see the score and eligible bonuses; a displayed goal is not a reward already earned.',
+            'Speed Quiz gives you 60 seconds for ten questions, including feedback time. Switching fields does not reset rewards. Weekly Challenge offers eight mixed science questions each Monday. Its medals are separate from the five-day Weekly Goal.',
         preferredPosition: NorieTutorialPosition.top,
       ),
     ],
@@ -282,7 +282,7 @@ abstract final class NorieTutorialCatalog {
         id: 'start-first-session',
         title: 'Your first study session',
         message:
-            'Choose Learn, open Science, pick a field and your level, then start a lesson. Work through its cards, check the cheat sheet, then answer the practice and mastery questions. Afterwards, open Progress to see recorded learning and find weak topics to review.'),
+            'In Learn, search for a topic or pick a field and grade. Open your grade plan for a starting check, adaptive practice, interactive models and a weekly report. Finish a unit to unlock its exam. Use Mistakes to retry missed questions and Due today for scheduled review.'),
     NorieTutorialStep(
         id: 'start-guest',
         title: 'Local learning and accounts',

@@ -324,11 +324,55 @@ class NorieAccountService extends ChangeNotifier {
     }
   }
 
+  static const deletionEnabled = bool.fromEnvironment('NORIE_ACCOUNT_DELETION');
+
+  Future<String?> deleteAccount(String expectedId) async {
+    final client = NorieSupabase.client;
+    if (client == null || _user?.id != expectedId) {
+      return 'Sign in to the same account and try again.';
+    }
+    if (!deletionEnabled || _status != NorieAccountStatus.signedIn) {
+      return 'Account deletion is not available right now.';
+    }
+    final current = captureLearnerGuard();
+    _status = NorieAccountStatus.working;
+    notifyListeners();
+    try {
+      final result = await client.functions.invoke('delete-account',
+          body: {'confirm': 'DELETE', 'expectedId': expectedId});
+      if (result.status != 200 || result.data is! Map ||
+          result.data['deleted'] != true) {
+        return 'Deletion was not confirmed. Some uploads may already be gone. Check your account before retrying.';
+      }
+      if (current()) {
+        try {
+          await client.auth.signOut(scope: SignOutScope.local);
+        } catch (_) {
+          return 'Account deleted. Restart Norie and clear local app data on shared devices.';
+        } finally {
+          if (current()) _clearSignedOutState();
+        }
+      }
+      return null;
+    } catch (_) {
+      return 'Deletion was not confirmed. Some uploads may already be gone. Check your connection and account before retrying.';
+    } finally {
+      if (current() && _status == NorieAccountStatus.working) {
+        _status = NorieAccountStatus.signedIn;
+        notifyListeners();
+      }
+    }
+  }
+
   Future<void> signOut() async {
     final client = NorieSupabase.client;
     if (client != null) {
       await client.auth.signOut();
     }
+    _clearSignedOutState();
+  }
+
+  void _clearSignedOutState() {
     _user = null;
     _displayName = null;
     _status = NorieSupabase.isInitialized

@@ -7,6 +7,7 @@ import 'package:norie_learning/features/learning/presentation/anatomy_lab_placeh
 import 'package:norie_learning/features/learning/presentation/learn_screen.dart';
 import 'package:norie_learning/features/learning/presentation/science_tracks.dart';
 import 'package:norie_learning/features/onboarding/presentation/onboarding_flow.dart';
+import 'package:norie_learning/features/progress/presentation/progress_activity.dart';
 
 // The app is Science only in every build now that the retired curriculum is
 // gone, so these run in both the store and development builds.
@@ -14,6 +15,21 @@ void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     await NorieProgression.instance.load();
+  });
+
+  testWidgets('trophies show only units in the chosen field', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+        theme: NorieTheme.dark,
+        home: Scaffold(
+          body: SingleChildScrollView(
+              child:
+                  ScienceTrophyShelf(progression: NorieProgression.instance)),
+        )));
+    expect(find.text('Scientific Measurement'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Physics'));
+    await tester.pumpAndSettle();
+    expect(find.text('Scientific Measurement'), findsNothing);
+    expect(find.text('Motion in One Dimension'), findsOneWidget);
   });
 
   testWidgets('Learn lists Science only and no classroom or seasonal entry',
@@ -67,8 +83,8 @@ void main() {
         MaterialApp(theme: NorieTheme.dark, home: const LearnScreen()));
     await tester.pumpAndSettle();
     expect(find.byType(ScienceTrackIcon), findsNWidgets(4));
-    expect(find.text('READY'), findsOneWidget, reason: 'only Chemistry');
-    expect(find.text('SOON'), findsNWidgets(3));
+    expect(find.textContaining(' LESSONS'), findsNWidgets(4));
+    expect(find.text('SOON'), findsNothing);
     // Bring the card to the middle, clear of the bottom bar, before tapping.
     await Scrollable.ensureVisible(tester.element(find.text('Chemistry').first),
         alignment: .4);
@@ -89,19 +105,43 @@ void main() {
     expect(find.byType(ScienceTrackIcon), findsNWidgets(4));
   });
 
-  testWidgets('a field shows levels, a coming-soon state and no lessons',
+  testWidgets('Physics opens directly to playable senior high lessons',
       (tester) async {
     await tester.pumpWidget(MaterialApp(
         theme: NorieTheme.dark,
         home: const ScienceTrackScreen(track: ScienceTrack.physics)));
     await tester.pumpAndSettle();
-    expect(find.text('New lessons coming soon'), findsOneWidget);
-    expect(find.text('Grade 11 Physics'), findsOneWidget);
-    await tester.tap(find.text('College'));
-    await tester.pumpAndSettle();
-    expect(find.text('College Physics'), findsOneWidget);
+    expect(find.textContaining('Available now ·'), findsOneWidget);
+    expect(find.textContaining('lessons done'), findsWidgets);
+    expect(find.text('College'), findsNothing);
     expect(find.text('3D Anatomy Lab'), findsNothing);
   });
+
+  for (final track in ScienceTrack.values) {
+    testWidgets('${track.title} switches grades and Term 2 spans both courses',
+        (tester) async {
+      await tester.pumpWidget(MaterialApp(
+          theme: NorieTheme.dark, home: ScienceTrackScreen(track: track)));
+      await tester.pumpAndSettle();
+      for (final quarter in ['Q1', 'Q2', 'Q3', 'Q4']) {
+        expect(find.widgetWithText(ChoiceChip, quarter), findsOneWidget);
+      }
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Grade 12'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Term 2'));
+      await tester.pumpAndSettle();
+      final name = track == ScienceTrack.earthSpace ? 'ESS' : track.title;
+      expect(find.text('$name 3'), findsOneWidget);
+      expect(find.text('$name 4'), findsOneWidget);
+      expect(find.text('Term 1'), findsOneWidget);
+      expect(find.text('Term 3'), findsOneWidget);
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Grade 11'));
+      await tester.pumpAndSettle();
+      expect(find.text('$name 1'), findsOneWidget);
+      expect(find.text('$name 2'), findsOneWidget);
+      expect(find.text('Term 2'), findsNothing);
+    });
+  }
 
   testWidgets('Biology links to the 3D Anatomy Lab', (tester) async {
     await tester.pumpWidget(MaterialApp(

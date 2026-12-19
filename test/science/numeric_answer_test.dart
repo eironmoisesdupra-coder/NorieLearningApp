@@ -53,6 +53,15 @@ void main() {
   });
 
   group('marking', () {
+    test('tiny equilibrium values and extreme exponents cannot bypass grading',
+        () {
+      const key = NumericKey(1e-14);
+      expect(key.check('0'), NumericVerdict.wrongValue);
+      expect(key.check('1e-15'), NumericVerdict.wrongValue);
+      expect(key.check('1 × 10⁻¹⁴'), NumericVerdict.correct);
+      expect(key.check('0e999'), isNot(NumericVerdict.correct));
+      expect(key.check('1e9999999999999999999999'), NumericVerdict.unreadable);
+    });
     test('value within tolerance is correct', () {
       expect(const NumericKey(2.60).check('2.6'), NumericVerdict.correct);
       expect(const NumericKey(2.60).check('2.7'), NumericVerdict.wrongValue);

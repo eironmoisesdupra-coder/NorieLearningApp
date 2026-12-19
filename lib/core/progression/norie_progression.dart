@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import '../sync/norie_feature_state.dart';
 import '../sync/norie_economy_store.dart';
+import '../release/norie_app_info.dart';
 import '../account/norie_account_service.dart';
 import 'package:uuid/uuid.dart';
 
@@ -416,6 +417,38 @@ class NorieProgression extends ChangeNotifier {
   /// True once any study has been recorded today.
   bool get studiedToday => _studyDates.contains(_dateKey(DateTime.now()));
 
+  int get recentStudyDays {
+    final today = DateTime.now();
+    return List.generate(
+            7,
+            (offset) =>
+                _dateKey(DateTime(today.year, today.month, today.day - offset)))
+        .where(_studyDates.contains)
+        .length;
+  }
+
+  static const streakMilestones = [3, 7, 14, 30, 60, 100];
+
+  int get bestStudyStreak {
+    final dates = _studyDates
+        .map(DateTime.tryParse)
+        .whereType<DateTime>()
+        .map((date) => DateTime.utc(date.year, date.month, date.day))
+        .toSet();
+    const day = Duration(days: 1);
+    var best = 0;
+    for (final start in dates) {
+      if (dates.contains(start.subtract(day))) continue;
+      var end = start;
+      while (dates.contains(end)) {
+        end = end.add(day);
+      }
+      final length = end.difference(start).inDays;
+      if (length > best) best = length;
+    }
+    return best;
+  }
+
   int get currentStreak {
     if (_studyDates.isEmpty) return 0;
 
@@ -426,7 +459,7 @@ class NorieProgression extends ChangeNotifier {
     var cursor = _dateOnly(DateTime.now());
 
     if (!dates.contains(cursor)) {
-      final yesterday = cursor.subtract(const Duration(days: 1));
+      final yesterday = DateTime(cursor.year, cursor.month, cursor.day - 1);
       if (!dates.contains(yesterday)) return 0;
       cursor = yesterday;
     }
@@ -434,7 +467,7 @@ class NorieProgression extends ChangeNotifier {
     var streak = 0;
     while (dates.contains(cursor)) {
       streak++;
-      cursor = cursor.subtract(const Duration(days: 1));
+      cursor = DateTime(cursor.year, cursor.month, cursor.day - 1);
     }
     return streak;
   }
@@ -574,9 +607,31 @@ class NorieProgression extends ChangeNotifier {
     _lastModifiedAt = DateTime.tryParse(rawModified ?? '')?.toUtc() ??
         DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
     _onboardingComplete = prefs.getBool(_onboardingKey) ?? false;
-    await NorieEconomyStore.instance
-        .load(_legacyEconomyBaseline(), force: true);
+    final economy = NorieEconomyStore.instance;
+    final guest = !prefs.containsKey('norie.cloudOwnerUserId') &&
+        NorieAccountService.instance.user == null;
+    await economy.load(
+      _legacyEconomyBaseline(),
+      force: true,
+      installedBuild: int.tryParse(NorieAppInfo.build),
+      guest: guest,
+    );
     _applyEconomyProjection();
+    if (guest &&
+        economy.available &&
+        !economy.active &&
+        _totalXp == 0 &&
+        (prefs.getInt(_xpKey) ?? 0) > 0) {
+      try {
+        await economy.flush();
+        if (!await prefs.setInt(_xpKey, 0)) {
+          throw StateError('Guest XP preference was not saved.');
+        }
+      } catch (error) {
+        _saves = Future<void>.error(error);
+        unawaited(_saves.catchError((Object _) {}));
+      }
+    }
     final migratedLegacyTopic = _migrateLegacyTopicCompletion();
     notifyListeners();
     if (migratedLegacyTopic) {

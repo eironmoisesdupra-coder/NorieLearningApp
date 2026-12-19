@@ -13,6 +13,26 @@ The gateway currently routes:
 - `generate_study_set` -> `generate-study-set`
 - `study_qa` -> `study-qa`
 
+## Science tutor
+
+Open Ask Norie from a science reading card or a grade plan with a focus
+lesson. Offline search ranks lesson cards by word overlap, giving title
+matches more weight. The plan uses a missed question for initial context,
+links to prerequisites and hands off to adaptive practice. Guided hints and
+worked steps are local and ungraded. No tutor action is added to exams.
+
+The optional online action confirms each request. It sends the typed
+question and reading-card bodies, not the question bank, review history or
+answer keys. The study_qa action accepts lesson_cards instead of a saved
+study_set_id. The provider selects an excerpt; server and client both check
+that it occurs on the selected card. This verifies origin, not relevance or
+scientific correctness. The full card remains visible for context. Provider
+abstention is a completed request. Failures fall back to local search.
+
+Online selection requires the updated study-qa function, sign-in and a
+configured provider. A Git push does not deploy the function. Verify quota,
+refund and privacy behavior on staging before activating it in production.
+
 Provider-specific credentials never enter Flutter or GitHub.
 
 ## Generation flow

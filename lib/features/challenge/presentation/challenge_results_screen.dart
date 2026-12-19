@@ -7,11 +7,16 @@ import '../../../core/quiz/norie_quiz_outro.dart';
 import '../../../core/progression/norie_progression.dart';
 import '../../../core/theme/norie_theme.dart';
 import '../../../core/widgets/norie_reward_feedback.dart';
+import '../../learning/presentation/science_tracks.dart';
+import '../../science/data/chemistry_catalog.dart';
+import '../../science/presentation/science_lesson_player.dart';
 import 'challenge_quiz_screen.dart';
 
 class ChallengeResultsScreen extends StatefulWidget {
   const ChallengeResultsScreen({
     required this.mode,
+    this.category,
+    this.level,
     required this.correct,
     required this.total,
     this.secondsRemaining,
@@ -22,6 +27,8 @@ class ChallengeResultsScreen extends StatefulWidget {
   });
 
   final NorieChallengeMode mode;
+  final String? category;
+  final String? level;
   final int correct;
   final int total;
   final int? secondsRemaining;
@@ -82,7 +89,10 @@ class _ChallengeResultsScreenState extends State<ChallengeResultsScreen> {
     if (!mounted || action == QuizOutroAction.viewDetails) return;
     if (action == QuizOutroAction.retry) {
       Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
-          builder: (_) => ChallengeQuizScreen(mode: widget.mode)));
+          builder: (_) => ChallengeQuizScreen(
+              mode: widget.mode,
+              category: widget.category,
+              level: widget.level)));
     } else {
       Navigator.of(context).pop();
     }
@@ -93,6 +103,13 @@ class _ChallengeResultsScreenState extends State<ChallengeResultsScreen> {
     final percent =
         widget.total == 0 ? 0 : ((widget.correct / widget.total) * 100).round();
     final noXp = _completion.totalXpAwarded == 0;
+    final lessons = widget.answers
+        .map((a) => a.conceptId)
+        .whereType<String>()
+        .toSet()
+        .map(ScienceCatalog.locate)
+        .whereType<ScienceLessonPlace>()
+        .toList();
 
     return Scaffold(
       body: SafeArea(
@@ -367,6 +384,29 @@ class _ChallengeResultsScreenState extends State<ChallengeResultsScreen> {
                   },
                 ),
                 const SizedBox(height: 22),
+                if (lessons.isNotEmpty) ...[
+                  const Text('Lessons in this round',
+                      style: TextStyle(fontWeight: FontWeight.bold)),
+                  for (final place in lessons)
+                    ListTile(
+                      title: Text(place.lesson.title),
+                      subtitle: Text(widget.answers.any((a) =>
+                              a.conceptId == place.lesson.id && !a.correct)
+                          ? 'Review missed questions · ${place.category}'
+                          : place.category),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () =>
+                          Navigator.of(context).push(MaterialPageRoute<void>(
+                              builder: (_) => ScienceLessonPlayer(
+                                    lesson: place.lesson,
+                                    unitTitle: place.unit.title,
+                                    category: place.category,
+                                    accent:
+                                        ScienceTrack.forCategory(place.category)
+                                            .accent,
+                                  ))),
+                    ),
+                ],
                 FilledButton.icon(
                   onPressed: () => Navigator.of(context).pop(),
                   icon: const Icon(Icons.arrow_back_rounded),
@@ -384,6 +424,8 @@ class _ChallengeResultsScreenState extends State<ChallengeResultsScreen> {
                       MaterialPageRoute<void>(
                         builder: (_) => ChallengeQuizScreen(
                           mode: widget.mode,
+                          category: widget.category,
+                          level: widget.level,
                         ),
                       ),
                     );

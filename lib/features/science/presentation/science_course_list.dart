@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import '../../../core/progression/norie_progression.dart';
 import '../../../core/theme/norie_theme.dart';
 import '../domain/science_lesson.dart';
+import '../data/science_review.dart';
+import '../data/science_tutor.dart';
+import 'science_assessment.dart';
 import 'science_cheat_sheet.dart';
 import 'science_lesson_player.dart';
 
@@ -12,9 +15,11 @@ class ScienceCourseList extends StatelessWidget {
       {super.key,
       required this.courses,
       required this.accent,
+      this.period,
       this.category = 'Chemistry'});
 
   final List<ScienceCourse> courses;
+  final String? period;
   final Color accent;
   final String category;
 
@@ -24,32 +29,62 @@ class ScienceCourseList extends StatelessWidget {
         builder: (context, _) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final course in courses) ...[
-              Padding(
-                padding: const EdgeInsets.only(top: 6, bottom: 10),
-                child:
-                    Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                  Text(course.title,
-                      style: const TextStyle(
-                          fontSize: 20, fontWeight: FontWeight.w900)),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(course.subtitle,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            color: NorieColors.textSecondary, fontSize: 12)),
-                  ),
-                ]),
-              ),
-              for (var i = 0; i < course.units.length; i++)
-                _UnitCard(
-                  number: i + 1,
-                  unit: course.units[i],
-                  accent: accent,
-                  category: category,
+            for (final course in courses)
+              if (period == null ||
+                  course.units.any((u) => u.period == period)) ...[
+                Padding(
+                  padding: const EdgeInsets.only(top: 6, bottom: 10),
+                  child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Flexible(
+                            child: Wrap(
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                spacing: 6,
+                                children: [
+                              CircleAvatar(
+                                  radius: 17,
+                                  backgroundColor:
+                                      accent.withValues(alpha: .16),
+                                  child: Icon(
+                                      switch (category) {
+                                        'Biology' => Icons.biotech_rounded,
+                                        'Physics' => Icons.bolt_rounded,
+                                        'Earth & Space' => Icons.public_rounded,
+                                        _ => Icons.science_rounded,
+                                      },
+                                      color: accent,
+                                      size: 22)),
+                              Text(course.title,
+                                  style: const TextStyle(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w900))
+                            ])),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(course.subtitle,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  color: NorieColors.textSecondary,
+                                  fontSize: 12)),
+                        ),
+                      ]),
                 ),
-              const SizedBox(height: 12),
-            ],
+                for (var i = 0; i < course.units.length; i++)
+                  if (period == null || course.units[i].period == period)
+                    _UnitCard(
+                      number: i + 1,
+                      initiallyExpanded: period == null
+                          ? i == 0
+                          : i ==
+                              course.units
+                                  .indexWhere((u) => u.period == period),
+                      unit: course.units[i],
+                      accent: accent,
+                      category: category,
+                    ),
+                const SizedBox(height: 12),
+              ],
           ],
         ),
       );
@@ -58,12 +93,14 @@ class ScienceCourseList extends StatelessWidget {
 class _UnitCard extends StatelessWidget {
   const _UnitCard({
     required this.number,
+    required this.initiallyExpanded,
     required this.unit,
     required this.accent,
     required this.category,
   });
 
   final int number;
+  final bool initiallyExpanded;
   final ScienceUnit unit;
   final Color accent;
   final String category;
@@ -92,6 +129,8 @@ class _UnitCard extends StatelessWidget {
       const SizedBox(width: 12),
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (unit.period case final period?)
+            Text(period, style: TextStyle(color: accent, fontSize: 12)),
           Text(unit.title,
               style: TextStyle(
                   fontWeight: FontWeight.w800,
@@ -129,7 +168,7 @@ class _UnitCard extends StatelessWidget {
                     .copyWith(dividerColor: Colors.transparent),
                 child: ExpansionTile(
                   key: PageStorageKey('unit:${unit.title}'),
-                  initiallyExpanded: number == 1,
+                  initiallyExpanded: initiallyExpanded,
                   tilePadding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
                   childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                   iconColor: accent,
@@ -144,7 +183,32 @@ class _UnitCard extends StatelessWidget {
                         accent: accent,
                         category: category,
                         done: progress.isTopicCompleted(unit.lessons[i].id),
+                        next: i ==
+                            unit.lessons.indexWhere((lesson) =>
+                                !progress.isTopicCompleted(lesson.id)),
+                        last: i == unit.lessons.length - 1,
                       ),
+                    if (done == unit.lessons.length)
+                      ListenableBuilder(
+                        listenable: ScienceReview.instance,
+                        builder: (context, _) {
+                          final result =
+                              ScienceReview.instance.latest(unitExamKey(unit));
+                          return FilledButton.tonalIcon(
+                            icon: const Icon(Icons.fact_check_outlined),
+                            label: Text(result == null
+                                ? 'Take unit exam'
+                                : 'Retake unit exam · Last: ${result.correct}/${result.attempts}'),
+                            onPressed: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                    builder: (_) =>
+                                        ScienceAssessment.exam(unit))),
+                          );
+                        },
+                      )
+                    else
+                      const Text('Finish all lessons to unlock the unit exam.',
+                          style: TextStyle(color: NorieColors.textSecondary)),
                   ],
                 ),
               )
@@ -179,6 +243,8 @@ class _LessonRow extends StatelessWidget {
     required this.accent,
     required this.category,
     required this.done,
+    required this.next,
+    required this.last,
   });
 
   final int index;
@@ -187,50 +253,81 @@ class _LessonRow extends StatelessWidget {
   final Color accent;
   final String category;
   final bool done;
+  final bool next, last;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 6),
-        child: Material(
-          color: Colors.white.withValues(alpha: .03),
-          borderRadius: BorderRadius.circular(14),
-          child: InkWell(
+  Widget build(BuildContext context) => Stack(children: [
+        Positioned(
+            left: 23,
+            top: index == 1 ? 26 : 0,
+            bottom: last ? 26 : 0,
+            child: ColoredBox(
+                color: accent.withValues(alpha: .35),
+                child: const SizedBox(width: 2))),
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Material(
+            color: next
+                ? accent.withValues(alpha: .13)
+                : Colors.white.withValues(alpha: .03),
             borderRadius: BorderRadius.circular(14),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                builder: (_) => ScienceLessonPlayer(
-                    lesson: lesson,
-                    unitTitle: unitTitle,
-                    accent: accent,
-                    category: category))),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-              child: Row(children: [
-                Icon(
-                    done
-                        ? Icons.check_circle_rounded
-                        : Icons.play_circle_fill_rounded,
-                    color: done ? const Color(0xFF34D399) : accent),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text('$index. ${lesson.title}',
-                      style: const TextStyle(fontWeight: FontWeight.w700)),
-                ),
-                Text('${lesson.minutes} min',
-                    style: const TextStyle(
-                        color: NorieColors.textSecondary, fontSize: 12)),
-                if (lesson.cheatSheet != null)
-                  IconButton(
-                    tooltip: 'Cheat sheet: ${lesson.title}',
-                    visualDensity: VisualDensity.compact,
-                    onPressed: () =>
-                        showScienceCheatSheet(context, lesson, accent),
-                    icon: Icon(Icons.bookmark_rounded, color: accent, size: 20),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => ScienceLessonPlayer(
+                      lesson: lesson,
+                      unitTitle: unitTitle,
+                      accent: accent,
+                      category: category))),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                child: Row(children: [
+                  DecoratedBox(
+                      decoration: const BoxDecoration(
+                          color: NorieColors.background,
+                          shape: BoxShape.circle),
+                      child: Icon(
+                          done
+                              ? Icons.check_circle_rounded
+                              : next
+                                  ? Icons.play_circle_fill_rounded
+                                  : Icons.radio_button_unchecked_rounded,
+                          semanticLabel: done
+                              ? 'Completed'
+                              : next
+                                  ? 'Next lesson'
+                                  : 'Available',
+                          color: done ? const Color(0xFF34D399) : accent)),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('$index. ${lesson.title}',
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w700)),
+                          Text('${lesson.minutes} min',
+                              style: const TextStyle(
+                                  color: NorieColors.textSecondary,
+                                  fontSize: 12)),
+                        ]),
                   ),
-              ]),
+                  if (lesson.cheatSheet != null)
+                    IconButton(
+                      tooltip: 'Cheat sheet: ${lesson.title}',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () =>
+                          showScienceCheatSheet(context, lesson, accent),
+                      icon:
+                          Icon(Icons.bookmark_rounded, color: accent, size: 20),
+                    ),
+                ]),
+              ),
             ),
           ),
-        ),
-      );
+        )
+      ]);
 }
 
 class _PlannedRow extends StatelessWidget {

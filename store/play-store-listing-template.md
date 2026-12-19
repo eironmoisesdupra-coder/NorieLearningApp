@@ -10,10 +10,10 @@ been supplied. All readiness gates remain `not_tested`.
 
 **Full description draft:**
 
-Learn with subject lessons, practice activities and study tools. NorieLearning
-keeps core lessons and learning progress on your device so learning can continue
-without an internet connection. Follow your progress, revisit lessons and use
-Classroom sharing with a teacher on a supported local network.
+Explore senior high school topics in Chemistry, Biology, Physics and Earth &
+Space Science. Search for a lesson, work through examples and practice with
+Daily Challenge or Speed Quiz. Revisit mistakes and scheduled questions on
+your device. Core lessons and practice work offline.
 
 Optional connected account features depend on the deployed build and service
 configuration. Review their availability before including them in the final

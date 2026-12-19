@@ -112,7 +112,9 @@ void main() {
     expect(journey.scienceLesson?.lessonId, density.id);
     expect(journey.scienceLesson?.step, 0);
     expect(journey.scienceLesson?.steps, stepsOf(density));
-    await tester.tap(find.text(density.guess!.options.first));
+    final prediction = find.text(density.guess!.options.first);
+    await tester.ensureVisible(prediction);
+    await tester.tap(prediction);
     await tester.pump();
     await tester.tap(find.text('Continue'));
     await tester.pump();
@@ -197,12 +199,20 @@ void main() {
   });
 
   test('catalog locate finds neighbours', () {
-    final place = ChemistryCatalog.locate(density.id)!;
+    final place = ScienceCatalog.locate(density.id)!;
     expect(place.course.title, 'Chemistry 1');
     expect(place.next?.lesson.id, second.id);
-    expect(ChemistryCatalog.locate('nope'), isNull);
-    final last = ChemistryCatalog.allLessons.last;
-    expect(ChemistryCatalog.locate(last.id)!.next, isNull);
+    expect(ScienceCatalog.locate('nope'), isNull);
+    expect(
+        ScienceCatalog.locate(Chemistry1Measurement.conversions.id)!
+            .next
+            ?.unit
+            .title,
+        'Atomic Structure & Isotopes');
+    for (final courses in ScienceCatalog.branches.values) {
+      final last = courses.expand((c) => c.units).expand((u) => u.lessons).last;
+      expect(ScienceCatalog.locate(last.id)!.next, isNull);
+    }
   });
 
   testWidgets('an old reading bookmark is never shown', (tester) async {

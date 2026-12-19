@@ -18,6 +18,8 @@ class ScienceLesson {
     required this.recap,
     required this.practice,
     required this.mastery,
+    this.daily = const [],
+    this.speed = const [],
     this.guess,
     this.cheatSheet,
   });
@@ -34,6 +36,8 @@ class ScienceLesson {
   final String recap;
   final List<PracticeItem> practice;
   final List<PracticeItem> mastery;
+  final List<ChoiceItem> daily;
+  final List<ChoiceItem> speed;
 
   /// A quick, ungraded prediction on the hook screen.
   final HookGuess? guess;
@@ -49,7 +53,13 @@ class ScienceLesson {
 
 class LearnCard {
   const LearnCard(this.title, this.body,
-      {this.visual, this.figure, this.quickCheck});
+      {this.visual,
+      this.figure,
+      this.quickCheck,
+      this.diagram = const [],
+      this.openAtlas = false});
+  final List<(String, String)> diagram;
+  final bool openAtlas;
   final String title;
   final String body;
 
@@ -153,7 +163,9 @@ sealed class PracticeItem {
 
 class ChoiceItem extends PracticeItem {
   const ChoiceItem(super.prompt, this.options, super.explanation,
-      {this.correct = 0});
+      {this.correct = 0, this.corrections = const {}});
+
+  final Map<int, String> corrections;
 
   /// Options in authored order; the player shuffles them.
   final List<String> options;
@@ -169,7 +181,8 @@ class NumericItem extends PracticeItem {
 
 class ScienceUnit {
   const ScienceUnit(this.title, this.summary,
-      {this.lessons = const [], this.planned = const []});
+      {this.period, this.lessons = const [], this.planned = const []});
+  final String? period;
   final String title;
   final String summary;
   final List<ScienceLesson> lessons;

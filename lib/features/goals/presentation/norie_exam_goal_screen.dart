@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/theme/norie_theme.dart';
+import '../../../core/progression/norie_progression.dart';
+import '../../science/data/chemistry_catalog.dart';
 import '../../../core/widgets/norie_ambient_backdrop.dart';
 import '../../../core/widgets/norie_fun.dart';
 import '../data/norie_exam_goal_store.dart';
@@ -65,12 +67,16 @@ class _NorieExamGoalScreenState extends State<NorieExamGoalScreen> {
   Future<void> _save() async {
     final date = _date;
     if (date == null) return;
+    final lessonIds = ScienceCatalog.places.keys
+        .where((id) => !NorieProgression.instance.isTopicCompleted(id))
+        .toList();
     await _store.setGoal(NorieExamGoal(
       kind: _kind,
       name: _name.text.trim(),
       date: date,
       setOn: _today,
-      lessonsLeftWhenSet: norieReadyLessonsLeft(),
+      lessonsLeftWhenSet: lessonIds.length,
+      lessonIds: lessonIds,
     ));
     if (mounted) Navigator.of(context).maybePop();
   }
@@ -146,6 +152,9 @@ class _NorieExamGoalScreenState extends State<NorieExamGoalScreen> {
                       ),
                     ]),
                     const SizedBox(height: 18),
+                    const Text(
+                        'Pace counts available science lessons only, not your entire exam syllabus.'),
+                    const SizedBox(height: 12),
                     const _Label('What are you preparing for?'),
                     const SizedBox(height: 10),
                     Wrap(spacing: 8, runSpacing: 8, children: [

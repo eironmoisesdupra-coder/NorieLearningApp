@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:uuid/uuid.dart';
 import '../../../core/audio/norie_audio_manager.dart';
+import '../../../core/account/curriculum_session_guard.dart';
 import '../../../core/quiz/quiz_result_summary.dart';
 import 'dart:async';
 
@@ -10,21 +11,27 @@ import '../../../core/mascot/norie_mascot_scope.dart';
 import '../../../core/progression/norie_progression.dart';
 import '../../../core/theme/norie_theme.dart';
 import '../domain/challenge_question.dart';
+import '../../science/data/science_review.dart';
 import 'challenge_results_screen.dart';
 
 class ChallengeQuizScreen extends StatefulWidget {
   const ChallengeQuizScreen({
     required this.mode,
+    this.category,
+    this.level,
     super.key,
   });
 
   final NorieChallengeMode mode;
+  final String? category;
+  final String? level;
 
   @override
   State<ChallengeQuizScreen> createState() => _ChallengeQuizScreenState();
 }
 
-class _ChallengeQuizScreenState extends State<ChallengeQuizScreen> {
+class _ChallengeQuizScreenState extends State<ChallengeQuizScreen>
+    with CurriculumSessionGuard {
   final _attemptId = const Uuid().v4();
   final List<QuizAnswerRecord> _answers = [];
   late final Object _audioToken;
@@ -46,13 +53,31 @@ class _ChallengeQuizScreenState extends State<ChallengeQuizScreen> {
     _audioToken =
         NorieAudioManager.instance.enterContext(NorieAudioContext.quiz);
     NorieAudioManager.instance.playChallengeStart();
-    _questions = _isSpeed
-        ? NorieChallengeBank.speedQuestions()
-        : NorieChallengeBank.dailyQuestions();
+    final progress = NorieProgression.instance;
+    _questions = NorieChallengeBank.round(
+      widget.mode,
+      category: widget.category,
+      level: widget.level,
+      completed: progress.isTopicCompleted,
+      dueIds: ScienceReview.instance.due().map((card) => card.id),
+      needsReview: (place) {
+        final lesson = progress.masteryFor(
+            category: place.category, topic: place.lesson.title);
+        final unit = progress.masteryFor(
+            category: place.category, topic: place.unit.title);
+        return (lesson != null &&
+                lesson.correct < lesson.attempts &&
+                lesson.accuracy < .85) ||
+            (unit?.isWeak ?? false);
+      },
+    );
 
     if (_isSpeed) {
       _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-        if (!mounted || _finished) return;
+        if (!curriculumSessionCurrent || _finished) {
+          timer.cancel();
+          return;
+        }
 
         if (_remainingSeconds <= 1) {
           setState(() => _remainingSeconds = 0);
@@ -80,10 +105,16 @@ class _ChallengeQuizScreenState extends State<ChallengeQuizScreen> {
   }
 
   void _checkAnswer() {
-    if (_selectedIndex == null || _checked || _finished) return;
+    if (!curriculumSessionCurrent ||
+        _selectedIndex == null ||
+        _checked ||
+        _finished) {
+      return;
+    }
 
     final question = _questions[_current];
     final isCorrect = _selectedIndex == question.correctIndex;
+    unawaited(ScienceReview.instance.record(question.id, isCorrect));
     _answers.add(QuizAnswerRecord(
         questionId: question.id,
         prompt: question.prompt,
@@ -91,7 +122,7 @@ class _ChallengeQuizScreenState extends State<ChallengeQuizScreen> {
         correctAnswer: question.options[question.correctIndex],
         explanation: question.explanation,
         correct: isCorrect,
-        conceptId: '${question.category}:${question.topic}',
+        conceptId: question.lessonId,
         conceptLabel: question.topic));
     if (isCorrect) {
       NorieAudioManager.instance.playCorrect();
@@ -133,7 +164,7 @@ class _ChallengeQuizScreenState extends State<ChallengeQuizScreen> {
   }
 
   void _finish() {
-    if (_finished || !mounted) return;
+    if (_finished || !curriculumSessionCurrent) return;
     _finished = true;
     _timer?.cancel();
 
@@ -141,6 +172,8 @@ class _ChallengeQuizScreenState extends State<ChallengeQuizScreen> {
       MaterialPageRoute<void>(
         builder: (_) => ChallengeResultsScreen(
           mode: widget.mode,
+          category: widget.category,
+          level: widget.level,
           attemptId: _attemptId,
           answers: List.unmodifiable([
             ..._answers,
@@ -154,7 +187,7 @@ class _ChallengeQuizScreenState extends State<ChallengeQuizScreen> {
                   explanation: question.explanation,
                   correct: false,
                   unanswered: true,
-                  conceptId: '${question.category}:${question.topic}',
+                  conceptId: question.lessonId,
                   conceptLabel: question.topic),
           ]),
           historyKey: quizHistoryKey(
@@ -175,6 +208,7 @@ class _ChallengeQuizScreenState extends State<ChallengeQuizScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!curriculumSessionCurrent) return changedCurriculumSession;
     final question = _questions[_current];
     final progress = (_current + 1) / _questions.length;
     final correct = _selectedIndex == question.correctIndex;
@@ -224,18 +258,21 @@ class _ChallengeQuizScreenState extends State<ChallengeQuizScreen> {
                   ],
                 ),
                 const SizedBox(height: 24),
-                Row(
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
                   children: [
+                    if (question.starter)
+                      const _TopicPill(
+                          text: 'Starter practice', color: NorieColors.orange),
                     _TopicPill(
-                      text: question.category,
+                      text:
+                          '${question.place.course.title} · ${question.place.unit.period}',
                       color: NorieColors.cyan,
                     ),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: _TopicPill(
-                        text: question.topic,
-                        color: NorieColors.violet,
-                      ),
+                    _TopicPill(
+                      text: question.topic,
+                      color: NorieColors.violet,
                     ),
                   ],
                 ),

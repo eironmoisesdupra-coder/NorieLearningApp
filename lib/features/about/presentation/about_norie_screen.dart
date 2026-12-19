@@ -35,7 +35,7 @@ class AboutNorieScreen extends StatelessWidget {
       Icons.emoji_events_rounded,
       Color(0xFFF59E0B),
       'Challenges',
-      'Daily Challenge and Speed Quiz keep your skills sharp. Weekly Challenge is coming soon.'
+      'Daily Challenge and Speed Quiz keep your skills sharp. Weekly Challenge mixes all four science fields every Monday.'
     ),
     (
       Icons.auto_awesome_rounded,

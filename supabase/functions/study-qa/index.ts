@@ -1,3 +1,5 @@
+import { lessonAnswer, lessonCards, lessonPrompt } from './lesson.ts';
+
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
@@ -98,14 +100,19 @@ Deno.serve(async (req: Request) => {
     return reply({ error: "invalid_json" }, 400);
   }
 
-  const studySetId = String(body?.study_set_id ?? "");
+  const cards = lessonCards(body?.lesson_cards);
+  const studySetId = cards ? null : String(body?.study_set_id ?? "");
   const question = String(body?.question ?? "").trim();
 
-  if (!studySetId || question.length < 2 || question.length > 1000) {
+  if ((!cards && !studySetId) || (body?.lesson_cards !== undefined && (!cards || body.study_set_id)) ||
+      question.length < 2 || question.length > (cards ? 240 : 1000)) {
     return reply({ error: "invalid_request" }, 400);
   }
 
-  const { data: setRow, error: setError } = await supabase
+  const { data: setRow, error: setError } = cards ? {
+    data: { source_text: JSON.stringify(cards.map((text, index) => ({ index, text }))), source_path: null, source_name: 'Science lesson', source_type: 'text' },
+    error: null,
+  } : await supabase
     .from("study_sets")
     .select("title,source_type,source_name,source_text,source_path,topic_tag")
     .eq("id", studySetId)
@@ -221,9 +228,9 @@ Deno.serve(async (req: Request) => {
     const providerResult = await runChain({
       plan: providerPlan,
       env: Deno.env.toObject(),
-      request: { systemPrompt: qaSystemPrompt, userContent },
+      request: { systemPrompt: cards ? lessonPrompt : qaSystemPrompt, userContent },
       record: attemptRecorder(admin),
-      accept: (text: string) => text.trim(),
+      accept: (text: string) => cards ? lessonAnswer(text, cards) : text.trim(),
     });
     const answer = providerResult.value;
 

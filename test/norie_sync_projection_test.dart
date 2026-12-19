@@ -9,6 +9,44 @@ NorieEconomyStore memoryStore(String id) => NorieEconomyStore(
     deviceIdFactory: () => id);
 
 void main() {
+  test('only a known upgrade resets unowned XP, retaining claims and credits',
+      () async {
+    String? saved;
+    final store = NorieEconomyStore(
+        read: () async => saved,
+        write: (value) async {
+          saved = value;
+          return true;
+        });
+    Future<void> open(int build, {bool guest = true}) async {
+      await store.load(legacy(),
+          force: true, installedBuild: build, guest: guest);
+      await store.flush();
+    }
+
+    await open(26);
+    expect(store.totalXp, 100);
+    store.reward('lesson:first', xp: 20, credits: 3);
+    await open(26);
+    expect(store.totalXp, 120);
+    await open(27);
+    expect(store.totalXp, 0);
+    expect(store.credits, 83);
+    expect(store.hasClaim('lesson:first'), isTrue);
+    expect(store.exportState(), isNot(contains('installed_build')));
+    store.reward('lesson:second', xp: 10);
+    await open(27);
+    expect(store.totalXp, 10);
+    await open(28, guest: false);
+    expect(store.totalXp, 10);
+    await open(28);
+    expect(store.totalXp, 10);
+    store.prepareGuestAdoption(checkpoint(xp: 200));
+    final accountXp = store.totalXp;
+    await open(29);
+    expect(store.totalXp, accountXp);
+  });
+
   test('missing legacy cloud extension is the identity for an active ledger',
       () async {
     final store = memoryStore(deviceA);

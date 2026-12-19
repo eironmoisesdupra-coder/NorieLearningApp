@@ -15,6 +15,7 @@ import 'core/progression/norie_adventure_progress.dart';
 import 'core/progression/norie_startup_collections.dart';
 import 'features/goals/data/norie_exam_goal_store.dart';
 import 'features/goals/data/norie_study_reminders.dart';
+import 'features/science/data/science_review.dart';
 import 'features/profile/data/norie_profile_appearance_store.dart';
 import 'features/profile/data/norie_profile_photo_store.dart';
 import 'features/study/data/norie_study_service.dart';
@@ -27,6 +28,7 @@ Future<void> main() async {
   unawaited(diagnostics.load());
 
   await NorieProgression.instance.load();
+  ScienceReview.instance.initialize(await SharedPreferences.getInstance());
   await NorieLessonJourney.instance.load();
   await NorieAdventureProgress.instance.load();
   await NorieProfileAppearanceStore.instance.load();

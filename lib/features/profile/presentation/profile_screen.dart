@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/account/norie_account_service.dart';
+import '../../../core/release/norie_app_info.dart';
 import '../../../core/mascot/tutorial/norie_tutorial_models.dart';
 import '../../../core/mascot/tutorial/norie_tutorial_overlay.dart';
 import '../../../core/cloud/norie_cloud_sync.dart';
@@ -110,8 +112,6 @@ class ProfileScreen extends StatelessWidget {
                                 ),
                               ),
                             if (embedded) const SizedBox(height: 22),
-                            _AccountSummaryCard(account: account),
-                            const SizedBox(height: 14),
                             if (NorieProductFocus.showsShop ||
                                 NorieProductFocus.showsMembership)
                               _CommercePreviewRow(
@@ -132,7 +132,9 @@ class ProfileScreen extends StatelessWidget {
                                   );
                                 },
                               ),
-                            const SizedBox(height: 14),
+                            if (NorieProductFocus.showsShop ||
+                                NorieProductFocus.showsMembership)
+                              const SizedBox(height: 14),
                             NorieAppearancePreview(
                               shopFrameId: progression.equippedFrameId,
                               shopBadgeId: progression.equippedBadgeId,
@@ -178,9 +180,9 @@ class ProfileScreen extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 22),
-                            // Profile is you, your account and settings. Every
-                            // number lives on Progress.
+                            const SizedBox(height: 18),
+                            _AccountSummaryCard(account: account),
+                            const SizedBox(height: 12),
                             _ProfileLink(
                               icon: Icons.insights_rounded,
                               color: NorieColors.cyan,
@@ -206,6 +208,15 @@ class ProfileScreen extends StatelessWidget {
                                       builder: (_) =>
                                           const NorieSettingsScreen())),
                             ),
+                            const SizedBox(height: 10),
+                            _ProfileLink(
+                              icon: Icons.privacy_tip_outlined,
+                              color: NorieColors.cyan,
+                              title: 'Learning data',
+                              subtitle: 'What stays here and what can sync',
+                              onTap: () => _showLearningData(
+                                  context, account.isCloudConfigured),
+                            ),
                           ],
                         ),
                       ),
@@ -220,6 +231,83 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 }
+
+Future<void> _openNotice(BuildContext context, Uri uri) async {
+  try {
+    if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
+  } catch (_) {}
+  if (!context.mounted) return;
+  await showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      scrollable: true,
+      title: const Text('Could not open the page'),
+      content: SelectableText(uri.toString()),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(context), child: const Text('OK')),
+      ],
+    ),
+  );
+}
+
+Future<void> _showLearningData(BuildContext context, bool cloudEnabled) =>
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        scrollable: true,
+        title: const Text('Learning data'),
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+                'Norie saves lesson progress and practice history on this device so you can study offline. Clearing app data can erase unsynced work.'),
+            const SizedBox(height: 12),
+            Text(cloudEnabled
+                ? 'When you sign in, Norie can sync XP, lesson counts, answer statistics, streaks and topic mastery with your account. Signing out does not delete your account or its cloud data.'
+                : 'Account sync is unavailable in this build. You can back up progress in Settings.'),
+            const SizedBox(height: 12),
+            const Text(
+                'Guest XP can reset on updates. Keep backup files private, especially on shared devices.'),
+            const SizedBox(height: 12),
+            const Text('Android permissions',
+                style: TextStyle(fontWeight: FontWeight.bold)),
+            const Text(
+                'You can study without notifications. If you turn on reminders, Android can show them on your lock screen and restore them after a restart.'),
+            const SizedBox(height: 12),
+            const Text(
+                'Android lists camera access for classroom QR scanning where available. You do not need the camera for offline lessons. Share assignments and results only on trusted Wi-Fi: local classroom transfers are not encrypted.'),
+            const SizedBox(height: 12),
+            const Text('Study materials',
+                style: TextStyle(fontWeight: FontWeight.bold)),
+            const Text(
+                'Cloud study tools use the internet. Uploaded files and notes can be stored online and sent to AI providers. The local study generator saves notes and decks unencrypted on this computer.'),
+            const SizedBox(height: 12),
+            const Text(
+                'Leave out names, contact details and private school records. Ask a trusted adult before sharing material if you are unsure.'),
+            if (NorieAppInfo.privacyPolicy case final policy?)
+              TextButton.icon(
+                onPressed: () => _openNotice(context, policy),
+                icon: const Icon(Icons.open_in_new),
+                label: const Text('Privacy policy'),
+              ),
+            if (NorieAppInfo.deletionRequest case final deletion?)
+              TextButton.icon(
+                onPressed: () => _openNotice(context, deletion),
+                icon: const Icon(Icons.open_in_new),
+                label: const Text('Request account deletion'),
+              ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
 
 class _CommercePreviewRow extends StatelessWidget {
   const _CommercePreviewRow({
@@ -374,8 +462,8 @@ class _AccountSummaryCard extends StatelessWidget {
                 _ => 'Cloud account connected',
               }
             : account.isCloudConfigured
-                ? 'Sign in to sync across devices'
-                : 'Local-only build';
+                ? 'Guest XP resets on updates. Sign in and transfer progress to keep your XP.'
+                : 'Local-only build. Guest XP resets on updates.';
 
         final statusColor = signedIn
             ? switch (sync.status) {

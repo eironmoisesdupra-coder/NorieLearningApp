@@ -31,6 +31,7 @@ class NorieEconomyStore extends ChangeNotifier {
   };
   Map<String, dynamic>? _reservation;
   String _deviceId = '';
+  int? _installedBuild;
   int _nextSeq = 1, _generation = 0, _revision = 0, _savedRevision = 0;
   bool _loaded = false;
   Future<void> _writes = Zone.root.run(() => Future<void>.value());
@@ -140,13 +141,15 @@ class NorieEconomyStore extends ChangeNotifier {
           int? sequence}) =>
       {
         'local_version': 1,
+        if (_installedBuild != null) 'installed_build': _installedBuild,
         ...(state ?? _state),
         'device_id': device ?? _deviceId,
         'next_seq': sequence ?? _nextSeq,
         'reservation': replaceBudget ? budget : _reservation
       };
 
-  Future<void> load(Map<String, dynamic> legacy, {bool force = false}) async {
+  Future<void> load(Map<String, dynamic> legacy,
+      {bool force = false, int? installedBuild, bool guest = false}) async {
     if (_loaded && !force) return;
     if (_loading != null) return _loading;
     final generation = _generation;
@@ -161,6 +164,7 @@ class NorieEconomyStore extends ChangeNotifier {
         final encoded = await _read();
         if (generation != _generation) return;
         if (encoded == null) {
+          _installedBuild = null;
           _state = economyValidate({
             'version': 1,
             'baseline': economyBaseline(legacy),
@@ -179,6 +183,7 @@ class NorieEconomyStore extends ChangeNotifier {
               local,
               {
                 'local_version',
+                if (local.containsKey('installed_build')) 'installed_build',
                 'version',
                 'baseline',
                 'checkpoint',
@@ -223,6 +228,9 @@ class NorieEconomyStore extends ChangeNotifier {
             throw const FormatException(
                 'Saved economy device sequence regressed.');
           }
+          _installedBuild = local.containsKey('installed_build')
+              ? economyInt(local['installed_build'], 'installed build', min: 1)
+              : null;
           _state = state;
           _deviceId = device;
           _nextSeq = next;
@@ -231,7 +239,18 @@ class NorieEconomyStore extends ChangeNotifier {
         _loaded = true;
         _loadFailure = null;
         _revision++;
-        if (encoded == null) {
+        final previous = _installedBuild;
+        final upgraded =
+            installedBuild != null && installedBuild > (previous ?? 0);
+        if (upgraded) _installedBuild = installedBuild;
+        if (upgraded &&
+            previous != null &&
+            guest &&
+            !active &&
+            _reservation == null &&
+            totalXp > 0) {
+          collapseGuestToBaseline(resetXp: true);
+        } else if (encoded == null || upgraded) {
           _queueSave();
         } else {
           _savedRevision = _revision;
@@ -296,7 +315,7 @@ class NorieEconomyStore extends ChangeNotifier {
     _changed();
   }
 
-  void collapseGuestToBaseline() {
+  void collapseGuestToBaseline({bool resetXp = false}) {
     _ready();
     if (active || _reservation != null) {
       throw StateError('Only a guest economy can be collapsed.');
@@ -305,6 +324,7 @@ class NorieEconomyStore extends ChangeNotifier {
       'version': 1,
       'baseline': {
         ..._projection,
+        if (resetXp) 'total_xp': 0,
         'modified_at': _clock().toUtc().toIso8601String()
       },
       'checkpoint': null,

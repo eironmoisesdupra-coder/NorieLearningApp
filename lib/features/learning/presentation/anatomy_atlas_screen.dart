@@ -20,8 +20,10 @@ import 'anatomy_guided_learning_screen.dart';
 import 'anatomy_viewer_screen.dart';
 
 class AnatomyAtlasScreen extends StatefulWidget {
-  const AnatomyAtlasScreen({required this.initialSystems, super.key});
+  const AnatomyAtlasScreen(
+      {required this.initialSystems, this.initialStructureId, super.key});
   final Set<AnatomySystemId> initialSystems;
+  final String? initialStructureId;
   @override
   State<AnatomyAtlasScreen> createState() => _AnatomyAtlasScreenState();
 }
@@ -47,6 +49,18 @@ class _AnatomyAtlasScreenState extends State<AnatomyAtlasScreen> {
   void _ensureTools(AnatomyAtlasCatalog catalog) {
     if (_tools == null) {
       _tools = AnatomyAtlasToolsState(catalog, _controller);
+      final initial = widget.initialStructureId;
+      if (initial != null) {
+        final structure = _tools!.structure(initial);
+        if (structure != null &&
+            structure.reference == _reference &&
+            structure.systems.intersection(_systems).isNotEmpty) {
+          _selected = structure;
+        } else {
+          debugPrint(
+              'Anatomy target not available in selected system: $initial');
+        }
+      }
       _tools!.addListener(_toolsChanged);
     }
     final pending = _pendingBookmark;

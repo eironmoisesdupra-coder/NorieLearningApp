@@ -107,10 +107,17 @@ class _NoriePressableState extends State<NoriePressable> {
       onPointerDown: (_) => _set(true),
       onPointerUp: (_) => _set(false),
       onPointerCancel: (_) => _set(false),
-      child: AnimatedScale(
-        scale: _down ? widget.scale : 1,
-        duration: Duration(milliseconds: _down ? 90 : 320),
-        curve: _down ? Curves.easeOut : Curves.elasticOut,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: _down ? 1 : 0),
+        duration: Duration(milliseconds: _down ? 85 : 280),
+        curve: _down ? Curves.easeOut : Curves.easeOutBack,
+        builder: (context, pressure, child) => Transform.translate(
+          offset: Offset(0, 2 * pressure),
+          child: Transform.scale(
+            scale: 1 - (1 - widget.scale) * pressure,
+            child: child,
+          ),
+        ),
         child: widget.child,
       ),
     );
@@ -163,7 +170,9 @@ class _NorieChunkyCardState extends State<NorieChunkyCard> {
   Widget build(BuildContext context) {
     final a = widget.accent;
     final r = BorderRadius.circular(widget.radius);
-    final sink = _down && widget.onTap != null ? widget.ledge - 2 : 0.0;
+    final reduced = NorieMotion.reduced(context);
+    final pressed = _down && widget.onTap != null && !reduced;
+    final sink = pressed ? widget.ledge * .65 : 0.0;
     final strong = widget.emphasis;
     final fill = widget.colors ??
         [
@@ -173,8 +182,13 @@ class _NorieChunkyCardState extends State<NorieChunkyCard> {
               a.withValues(alpha: strong ? .08 : .04), NorieColors.surface),
         ];
     final card = AnimatedContainer(
-      duration: const Duration(milliseconds: 90),
-      margin: EdgeInsets.only(top: sink),
+      duration:
+          reduced ? Duration.zero : Duration(milliseconds: pressed ? 80 : 180),
+      curve: Curves.easeOutCubic,
+      transformAlignment: Alignment.center,
+      transform: Matrix4.translationValues(0, sink, 0)
+        ..multiply(
+            Matrix4.diagonal3Values(pressed ? .985 : 1, pressed ? .985 : 1, 1)),
       decoration: BoxDecoration(
         borderRadius: r,
         boxShadow: [
