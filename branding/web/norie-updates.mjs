@@ -71,7 +71,7 @@ if (typeof window !== 'undefined' && 'serviceWorker' in navigator && /^https?:$/
   const button = (label, action) => {
     const element = document.createElement('button');
     element.textContent = label;
-    element.style.cssText = 'min-height:44px;padding:8px 14px;border:1px solid #36d7ed;border-radius:12px;background:#16324a;color:#fff;font:inherit;cursor:pointer';
+    element.style.cssText = 'min-height:48px;min-width:48px;padding:8px 14px;border:1px solid #36d7ed;border-radius:12px;background:#16324a;color:#fff;font:inherit;cursor:pointer';
     element.addEventListener('click', action);
     return element;
   };

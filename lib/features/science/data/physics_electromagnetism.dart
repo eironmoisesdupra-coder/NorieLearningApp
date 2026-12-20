@@ -41,23 +41,23 @@ final _charge = _topic(
     '0.6 N, attractive.',
     ['Take east as positive.', 'Multiply field by signed charge.'],
     _n('Field +200 N/C, charge −0.02 C. Signed force?', -4, 'N',
-        '−0.02 × 200 = −4.'),
+        'A negative charge feels a force opposite the field.\nF = qE = −0.02 C × 200 N/C = −4 N.'),
     (
       'A negative charge follows the field force direction of a positive one.',
       'Reverse the field direction for force on a negative charge.'
     ),
     'Signs set attraction or repulsion. Distance sets strength; the field describes what a test charge experiences.',
     practice: [
-      _n('Force 6 N on +2 C. Field magnitude?', 3, 'N/C', '6/2 = 3.'),
+      _n('Force 6 N on +2 C. Field magnitude?', 3, 'N/C', 'Field strength measures force per unit positive charge.\n6 N / 2 C = 3 N/C.'),
       _q('An object gains electrons. Net charge change?', 'Negative',
           'Positive', 'None', 'Electrons carry negative charge.'),
       _n('Force 12 N. Double separation, same charges. New force?', 3, 'N',
           'Divide by four.')
     ],
     mastery: [
-      _n('Field 50 N/C on +0.1 C. Force magnitude?', 5, 'N', '50 × 0.1.'),
+      _n('Field 50 N/C on +0.1 C. Force magnitude?', 5, 'N', 'Multiply field strength by the charge magnitude.\n50 N/C × 0.1 C = 5 N.'),
       _n('Triple separation from an initial 18 N attraction. New magnitude?', 2,
-          'N', '18/9.'),
+          'N', 'Electric force varies inversely with distance squared. Tripling the separation reduces it ninefold.\n18 N / 9 = 2 N, still attractive.'),
       _q('Electric field near a negative point charge points…', 'Inward',
           'Outward', 'Tangentially', 'A positive probe is attracted.'),
       _n('Fields +8 and −3 N/C overlap. Net field?', 5, 'N/C',
@@ -117,20 +117,20 @@ final _flux = _topic(
     '+30 N m²/C.',
     ['Field opposes the normal.', 'Use cos 180° = −1.'],
     _n('Field 5 N/C opposite the normal of 4 m². Flux?', -20, 'N m²/C',
-        '−5 × 4.'),
+        'The field points opposite the area normal, so its normal component is negative.\nFlux = −5 N/C × 4 m² = −20 N m²/C.'),
     (
       'Include charges just outside a closed surface.',
       'Sum only the signed charges enclosed for net flux.'
     ),
     'Patch flux depends on orientation. Net outward flux depends only on the net charge inside.',
     practice: [
-      _n('10 N/C along normal to 2 m². Flux?', 20, 'N m²/C', '10 × 2.'),
+      _n('10 N/C along normal to 2 m². Flux?', 20, 'N m²/C', 'The field is aligned with the normal, so the full field contributes positively.\nFlux = 10 N/C × 2 m² = 20 N m²/C.'),
       _q('Field tangent to a patch. Flux?', 'Zero', 'Maximum positive',
           'Maximum negative', 'No normal component.'),
-      _n('Enclosed charges +5 and −2 μC. Net charge?', 3, 'μC', '5 − 2 = 3.')
+      _n('Enclosed charges +5 and −2 μC. Net charge?', 3, 'μC', 'Add enclosed charges with their signs. Opposite charges partly cancel.\n5 μC + (−2 μC) = +3 μC.')
     ],
     mastery: [
-      _n('8 N/C at 60° to normal of 5 m². Flux?', 20, 'N m²/C', '8 × 5 × 0.5.'),
+      _n('8 N/C at 60° to normal of 5 m². Flux?', 20, 'N m²/C', 'Only the normal component contributes. Multiply by cos 60° = 0.5.\nFlux = 8 N/C × 5 m² × 0.5 = 20 N m²/C.'),
       _q('Negative enclosed net charge gives…', 'Negative flux',
           'Positive flux', 'Zero flux', 'ε₀ is positive.'),
       _q('Double sphere radius around the same lone charge. Net flux?', 'Same',
@@ -142,7 +142,7 @@ final _flux = _topic(
           'Always negative',
           'Its entering and exiting contributions balance.'),
       _n('Signed face fluxes +7, −3 and four zeros in N m²/C. Net?', 4,
-          'N m²/C', '7 − 3 = 4.')
+          'N m²/C', 'Add signed contributions over all faces. The four zero terms add nothing.\n7 − 3 = 4 N m²/C net outward.')
     ],
     daily: [
       _q('Double enclosed positive charge. Net outward flux?', 'Doubles',
@@ -205,21 +205,21 @@ final _potential = _topic(
       'Multiply by positive charge.'
     ],
     _n('Move +4 C from 8 V to 3 V. Change in potential energy?', -20, 'J',
-        '4 × (3 − 8) = −20.'),
+        'Final minus initial potential is 3 V − 8 V = −5 V.\nΔU = qΔV = 4 C × (−5 V) = −20 J. The positive charge loses energy.'),
     (
       'Assume lower voltage means lower energy for every charge.',
       'Multiply by the signed charge; negative charges reverse the trend.'
     ),
     'Voltage describes energy per charge. Electric field crosses equal-voltage contours toward lower potential.',
     practice: [
-      _n('Gain 12 J with +3 C. Voltage rise?', 4, 'V', '12/3 = 4.'),
+      _n('Gain 12 J with +3 C. Voltage rise?', 4, 'V', 'Voltage rise is potential energy gained per unit charge.\n12 J / 3 C = 4 V.'),
       _n('Uniform field across 2 m with 10 V drop. Magnitude?', 5, 'V/m',
-          '10/2.'),
+          'For a uniform field along the displacement, divide the voltage drop by distance.\n10 V / 2 m = 5 V/m.'),
       _q('Along an equipotential, ΔV is…', 'Zero', 'Positive', 'Negative',
           'Every point has equal voltage.')
     ],
     mastery: [
-      _n('Charge −2 C crosses +6 V change. ΔU?', -12, 'J', '−2 × 6.'),
+      _n('Charge −2 C crosses +6 V change. ΔU?', -12, 'J', 'Potential energy changes by charge times potential change.\n−2 C × 6 V = −12 J. The negative charge loses energy as potential rises.'),
       _n('Potential energy rises 9 J. Work by electrostatic field?', -9, 'J',
           'Field work = −ΔU.'),
       _q('Closer contours for equal voltage steps indicate…', 'Stronger field',
@@ -288,8 +288,8 @@ final _capacitors = _topic(
     ),
     'Capacitance measures stored charge per volt. Geometry and dielectric determine it; connection determines what stays constant.',
     practice: [
-      _n('5 µF at 2 V. Plate charge magnitude?', 10, 'µC', '5 × 2.'),
-      _n('20 µC at 4 V. Capacitance?', 5, 'µF', '20/4.'),
+      _n('5 µF at 2 V. Plate charge magnitude?', 10, 'µC', 'Capacitance is stored charge per volt, so multiply by voltage.\n5 µF × 2 V = 10 µC on each plate in magnitude.'),
+      _n('20 µC at 4 V. Capacitance?', 5, 'µF', 'Divide plate charge magnitude by voltage to find charge per volt.\n20 µC / 4 V = 5 µF.'),
       _q('Double plate area, fixed gap. Capacitance?', 'Doubles', 'Halves',
           'Same', 'C scales with area.')
     ],
@@ -302,7 +302,7 @@ final _capacitors = _topic(
       _q('Insert dielectric with battery attached. Plate charge magnitude?',
           'Increases', 'Decreases', 'Fixed', 'Voltage stays fixed as C rises.'),
       _n('Vacuum capacitance 4 µF, gap filled with κ = 3. New C?', 12, 'µF',
-          '3 × 4.')
+          'Filling the gap multiplies capacitance by the dielectric factor without changing geometry.\n3 × 4 µF = 12 µF.')
     ],
     daily: [
       _q('Double voltage at constant C. Energy factor?', '4', '2', '½',
@@ -362,18 +362,18 @@ final _current = _topic(
     ),
     'Current counts charge per time. Resistance limits current, while voltage and current together set power.',
     practice: [
-      _n('15 C in 5 s. Current?', 3, 'A', '15/5.'),
-      _n('2 A through 4 Ω. Voltage?', 8, 'V', '2 × 4.'),
+      _n('15 C in 5 s. Current?', 3, 'A', 'Current is charge passing per second.\n15 C / 5 s = 3 A.'),
+      _n('2 A through 4 Ω. Voltage?', 8, 'V', 'Use Ohm’s law: the voltage drop is current times resistance.\n2 A × 4 Ω = 8 V.'),
       _q('Metal electron drift compared to conventional current?', 'Opposite',
           'Same', 'Perpendicular', 'Electrons carry negative charge.')
     ],
     mastery: [
-      _n('20 V across 5 Ω. Current?', 4, 'A', '20/5.'),
+      _n('20 V across 5 Ω. Current?', 4, 'A', 'Rearrange V = IR to divide voltage by resistance.\n20 V / 5 Ω = 4 A.'),
       _n('3 A in 2 Ω. Power?', 18, 'W', '3² × 2.'),
-      _n('A 7 W lamp operates 10 s. Energy?', 70, 'J', '7 × 10.'),
+      _n('A 7 W lamp operates 10 s. Energy?', 70, 'J', 'One watt transfers one joule per second. Multiply by operating time.\n7 W × 10 s = 70 J.'),
       _q('Same material and area, double length. Resistance?', 'Doubles',
           'Halves', 'Same', 'R scales with L.'),
-      _n('Charge passing at 0.5 A in one minute?', 30, 'C', '0.5 × 60.')
+      _n('Charge passing at 0.5 A in one minute?', 30, 'C', 'Convert one minute to 60 seconds because amperes count coulombs per second.\nCharge = 0.5 A × 60 s = 30 C.')
     ],
     daily: [
       _q('Wire radius doubles, same length and material. Resistance factor?',
@@ -426,15 +426,16 @@ final _circuits = _topic(
       ('Parallel', '1/R = 1/R₁ + 1/R₂'),
       ('Time constant', 'τ = RC')
     ],
-    'A 10 V source charges 200 µF through 5000 Ω. Find initial current and time constant.',
+    'A 10 V source charges an initially uncharged 200 µF capacitor through 5000 Ω. Find initial current and time constant.',
     [
-      'At the start all 10 V is across R.',
-      'I = 10/5000 = 0.002 A.',
-      'τ = 5000 × 0.0002 s.'
+      'Initially the capacitor voltage is zero, so all 10 V is across the resistor.',
+      'Apply Ohm’s law: I = 10 V / 5000 Ω = 0.002 A, or 2 mA.',
+      'One microfarad is a millionth of a farad, so 200 µF = 0.0002 F.',
+      'τ = RC = 5000 Ω × 0.0002 F = 1 s. After that time the capacitor reaches about 63% of its final voltage, not full charge.'
     ],
     '2 mA initially; τ = 1 s.',
     ['Convert microfarads to farads.', 'Multiply resistance by capacitance.'],
-    _n('Time constant with 2000 Ω and 500 µF?', 1, 's', '2000 × 0.0005.'),
+    _n('Time constant with 2000 Ω and 500 µF?', 1, 's', 'Convert 500 µF to 0.0005 F before using the RC time constant.\nτ = 2000 Ω × 0.0005 F = 1 s.'),
     (
       'Give parallel branches equal current automatically.',
       'Parallel voltage is shared; each branch current depends on its resistance.'
@@ -443,17 +444,17 @@ final _circuits = _topic(
     practice: [
       _n('Series 3 Ω and 7 Ω. Equivalent?', 10, 'Ω', 'Add resistances.'),
       _n('9 A enters, 4 A leaves one branch. Other outgoing current?', 5, 'A',
-          '9 − 4.'),
+          'Charge does not build up at the junction. Outgoing currents must total 9 A.\n9 A − 4 A = 5 A in the other branch.'),
       _q('Ideal capacitor long after DC charging. Current?', 'Zero', 'Maximum',
           'Source voltage', 'The resistor voltage tends to zero.')
     ],
     mastery: [
-      _n('Parallel 6 Ω and 3 Ω. Equivalent?', 2, 'Ω', '1/6 + 1/3 = 1/2.'),
+      _n('Parallel 6 Ω and 3 Ω. Equivalent?', 2, 'Ω', 'Parallel branches share voltage and their currents add, so add reciprocal resistances.\n1/R = 1/(6 Ω) + 1/(3 Ω) = 1/(2 Ω). Invert to get 2 Ω, below either branch resistance.'),
       _n('12 V source, series drops of 5 V and one unknown. Missing drop?', 7,
-          'V', '12 − 5.'),
+          'V', 'Around the loop, voltage drops must balance the source rise.\n12 V − 5 V = 7 V across the other component.'),
       _n('Initial charging current from 6 V through 3 Ω into an uncharged capacitor?',
-          2, 'A', '6/3.'),
-      _n('Time constant for 100 Ω and 0.02 F?', 2, 's', '100 × 0.02.'),
+          2, 'A', 'At the instant charging starts, the uncharged capacitor has zero voltage. All 6 V is across the resistor.\nOhm’s law gives 6 V / 3 Ω = 2 A initially. Current falls as capacitor voltage rises.'),
+      _n('Time constant for 100 Ω and 0.02 F?', 2, 's', 'The charging time constant is resistance times capacitance in farads.\nτ = 100 Ω × 0.02 F = 2 s.'),
       _q('After one τ charging from zero, voltage is roughly…', '63% of final',
           '100% of final', '37% of final', 'About 37% of the rise remains.')
     ],
@@ -520,7 +521,7 @@ final _magnetic = _topic(
       'Multiply by speed and field for perpendicular motion.'
     ],
     _n('A −0.01 C charge moves at 20 m/s across 2 T at 90°. Force magnitude?',
-        0.4, 'N', '0.01 × 20 × 2.'),
+        0.4, 'N', 'At 90° the full speed contributes. Use the absolute charge for magnitude; its sign affects direction.\n0.01 C × 20 m/s × 2 T = 0.4 N.'),
     (
       'Treat magnetic force like force along the field.',
       'Use the cross product: magnetic force is perpendicular to both vectors.'
@@ -535,7 +536,7 @@ final _magnetic = _topic(
     ],
     mastery: [
       _n('Charge 0.1 C, speed 4 m/s, field 5 T at 30°. Magnetic force?', 1, 'N',
-          '0.1 × 4 × 5 × 0.5.'),
+          'Only the perpendicular speed contributes: 4 m/s × sin 30° = 2 m/s.\nForce magnitude = 0.1 C × 2 m/s × 5 T = 1 N.'),
       _q('Perpendicular entry, double B at fixed speed. Radius?', 'Halves',
           'Doubles', 'Same', 'r varies inversely with B.'),
       _q('Velocity right, B up page. Negative charge force?', 'Into page',
@@ -717,7 +718,7 @@ final _induction = _topic(
       'Multiply the input voltage by that ratio.'
     ],
     _n('Ideal transformer: 100 primary turns, 25 secondary turns, 12 V AC input. Output?',
-        3, 'V', '12 × 25/100.'),
+        3, 'V', 'Voltage scales with turns in an ideal transformer. The secondary has one quarter as many turns.\n12 V × (25 / 100) = 3 V.'),
     (
       'Induced field always opposes the original field.',
       'Oppose the change, reinforcing a field that is weakening.'
@@ -728,17 +729,17 @@ final _induction = _topic(
       _q('Constant flux through a fixed coil. Induced emf?', 'Zero', 'Maximum',
           'Alternating', 'Flux rate is zero.'),
       _n('Ideal turns ratio secondary/primary = 3. Input 4 V AC. Output?', 12,
-          'V', '4 × 3.')
+          'V', 'The secondary has three times as many turns, so it has three times the voltage.\n4 V × 3 = 12 V.')
     ],
     mastery: [
       _n('20 turns, flux per turn changes 0.3 Wb in 2 s. Emf magnitude?', 3,
-          'V', '20 × 0.3/2.'),
+          'V', 'Each turn contributes the flux change per second. Use magnitude because only size is asked.\n20 × 0.3 Wb / 2 s = 3 V average emf magnitude.'),
       _q('Inward flux increases. Induced field?', 'Outward', 'Inward',
           'Along wire', 'The increase is opposed.'),
       _q('Double turns for same flux rate per turn. Emf magnitude?', 'Doubles',
           'Same', 'Halves', 'Each turn contributes.'),
       _n('Ideal transformer input power 24 W, output 6 V to resistive load. Output current?',
-          4, 'A', '24/6.'),
+          4, 'A', 'An ideal transformer delivers all 24 W to the load. For a resistive load power equals voltage times current.\n24 W / 6 V = 4 A.'),
       _q(
           'Why no sustained transformer output with constant core flux?',
           'No flux change',

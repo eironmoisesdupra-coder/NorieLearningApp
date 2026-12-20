@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../../theme/norie_theme.dart';
+import '../../widgets/norie_fun.dart';
 import '../norie_mascot_scope.dart';
 import 'norie_tutorial_coordinator.dart';
 import 'norie_tutorial_chapter_art.dart';
@@ -298,7 +299,7 @@ class _TutorialCard extends StatelessWidget {
                 maxWidth: target == null ? 620 : 500, maxHeight: maximumHeight),
             child: Material(
               key: const ValueKey('norie-tutorial-card'),
-              color: const Color(0xF20C1730),
+              color: const Color(0xFF0C1730),
               elevation: 10,
               shadowColor: Colors.black54,
               borderRadius: BorderRadius.circular(22),
@@ -307,7 +308,9 @@ class _TutorialCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(22),
                   border: Border.all(
-                    color: NorieColors.cyan.withValues(alpha: .34),
+                    color: current == total
+                        ? const Color(0xff57e7b8)
+                        : NorieColors.cyan.withValues(alpha: .65),
                   ),
                 ),
                 child: Column(
@@ -316,10 +319,12 @@ class _TutorialCard extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        NorieTutorialChapterArt(
-                          key: const ValueKey('tutorial-chapter-art'),
-                          destination: step.destination,
-                        ),
+                        NoriePopIn(
+                            key: ValueKey(step.id),
+                            child: NorieTutorialChapterArt(
+                              key: const ValueKey('tutorial-chapter-art'),
+                              destination: step.destination,
+                            )),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -350,14 +355,16 @@ class _TutorialCard extends StatelessWidget {
                     const SizedBox(height: 10),
                     TweenAnimationBuilder<double>(
                       tween: Tween(end: current / total),
-                      duration: MediaQuery.disableAnimationsOf(context)
+                      duration: NorieMotion.reduced(context)
                           ? Duration.zero
                           : const Duration(milliseconds: 280),
                       builder: (context, value, _) => LinearProgressIndicator(
                         value: value,
                         minHeight: 5,
                         borderRadius: BorderRadius.circular(8),
-                        color: NorieColors.cyan,
+                        color: current == total
+                            ? const Color(0xff57e7b8)
+                            : NorieColors.cyan,
                         backgroundColor:
                             NorieColors.cyan.withValues(alpha: .12),
                         semanticsLabel:

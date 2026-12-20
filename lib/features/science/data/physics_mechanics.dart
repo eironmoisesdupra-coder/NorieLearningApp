@@ -43,7 +43,7 @@ final _measurement = _topic(
       'Divide the uncertainty by the reading.',
       'Multiply that fraction by 100.'
     ],
-    _n('Percentage uncertainty of (40 ± 2) s?', 5, '%', '100 × 2/40 = 5.'),
+    _n('Percentage uncertainty of (40 ± 2) s?', 5, '%', 'Compare the uncertainty with the reading.\n(2 s / 40 s) × 100% = 5%.'),
     (
       'More digits guarantee accuracy.',
       'Check calibration against a known reference before trusting the digits.'
@@ -58,10 +58,10 @@ final _measurement = _topic(
     ],
     mastery: [
       _n('Convert 85 mm to metres.', 0.085, 'm', 'Divide by 1000.'),
-      _n('Mean of 8, 9 and 13 s?', 10, 's', '30/3 = 10.'),
+      _n('Mean of 8, 9 and 13 s?', 10, 's', 'Each reading has equal weight.\n(8 + 9 + 13) s / 3 = 10 s.'),
       _n('Uncertainty in metres for ±4 cm?', 0.04, 'm',
           'Convert the width using 0.01 m per cm.'),
-      _n('Percentage uncertainty of (25 ± 1) kg?', 4, '%', '100/25 = 4.'),
+      _n('Percentage uncertainty of (25 ± 1) kg?', 4, '%', 'Divide the uncertainty by the measured mass, not the other way around.\n(1 kg / 25 kg) × 100% = 4%.'),
       _q(
           'Three identical readings far from a standard are…',
           'Precise but inaccurate',
@@ -211,7 +211,7 @@ final _fall = _topic(
       'The drop starts at rest.',
       'Use half of g times time squared for distance.'
     ],
-    _n('Drop distance in 3 s at g = 10 m/s²?', 45, 'm', '5 × 9 = 45.'),
+    _n('Drop distance in 3 s at g = 10 m/s²?', 45, 'm', 'Starting from rest, the average speed is half the final speed.\nDistance = ½gt² = ½ × 10 m/s² × (3 s)² = 45 m.'),
     (
       'Zero velocity means zero force.',
       'At the apex the ball still has weight and downward acceleration.'
@@ -221,17 +221,17 @@ final _fall = _topic(
       _n('Dropped from rest for 2 s, g = 10 m/s². Speed?', 20, 'm/s',
           'gt = 20.'),
       _n('Toss at +15 m/s; g = 10 m/s². Time to peak?', 1.5, 's',
-          '15/10 = 1.5.'),
+          'At the peak the upward velocity reaches zero. Gravity removes 10 m/s each second.\nTime = 15 m/s / (10 m/s²) = 1.5 s.'),
       _q('Up positive: sign of gravity during descent?', 'Negative', 'Positive',
           'Zero', 'Gravity points down throughout.')
     ],
     mastery: [
       _n('Up positive, u = 12 m/s, g = 10 m/s². Velocity after 2 s?', -8, 'm/s',
-          '12 − 20 = −8.'),
+          'Up is positive, so gravity subtracts from velocity.\n12 m/s − 10 m/s² × 2 s = −8 m/s. The object is descending.'),
       _n('Drop 80 m from rest at g = 10 m/s². Fall time?', 4, 's',
           '80 = 5t² gives t² = 16.'),
       _n('Rise in first second from +18 m/s at g = 10 m/s²?', 13, 'm',
-          '18 − 5 = 13.'),
+          'Gravity reduces the rise below what constant velocity would give.\n18 m/s × 1 s − ½ × 10 m/s² × (1 s)² = 13 m.'),
       _q('At launch height again, ignoring drag, speed is…', 'Launch speed',
           'Zero', 'Double', 'Upward speed lost is regained downward.'),
       _q('Which falls faster from rest in vacuum?', 'Neither', 'Heavy rock',
@@ -311,7 +311,7 @@ final _ball = _topic(
     ),
     'Solve each axis with its own acceleration and connect the answers through elapsed time.',
     practice: [
-      _n('Horizontal velocity 7 m/s for 3 s. Range?', 21, 'm', '7 × 3 = 21.'),
+      _n('Horizontal velocity 7 m/s for 3 s. Range?', 21, 'm', 'Horizontal speed stays constant, so multiply by flight time.\n7 m/s × 3 s = 21 m horizontally.'),
       _q('Acceleration at a ball’s peak without drag?', 'Down', 'Forward',
           'None', 'Gravity acts vertically.'),
       _n('Launch at 20 m/s, 30° above level. Upward component?', 10, 'm/s',
@@ -321,9 +321,9 @@ final _ball = _topic(
       _n('Launch upward component 15 m/s, g = 10 m/s², no drag. Time back to same height?',
           3, 's', 'Twice 15/10.'),
       _n('Across 24 m in 4 s at constant horizontal speed. Find it.', 6, 'm/s',
-          '24/4 = 6.'),
+          'Divide the horizontal distance by elapsed time.\n24 m / 4 s = 6 m/s.'),
       _n('Horizontal launch: drop after 2 s at g = 9.8 m/s²?', 19.6, 'm',
-          '4.9 × 4 = 19.6.'),
+          'The initial vertical speed is zero. Horizontal motion does not slow the fall.\nDrop = ½ × 9.8 m/s² × (2 s)² = 19.6 m.'),
       _q('Double horizontal launch speed from same height without air. Range?',
           'Doubles', 'Same', 'Quadruples', 'Time is unchanged.'),
       _q('Which component changes sign over the peak?', 'Vertical velocity',
@@ -385,29 +385,29 @@ final _circle = _topic(
     '8 m/s² inward.',
     ['Square the speed, not the radius.', 'Divide by the bend radius.'],
     _n('At 6 m/s around a 3 m radius bend, inward acceleration?', 12, 'm/s²',
-        '36/3 = 12.'),
+        'Turning requires inward acceleration v²/r.\n(6 m/s)² / 3 m = 12 m/s² toward the centre.'),
     (
       'Add a separate centripetal force to friction.',
       'Centripetal describes the inward net force, which friction itself can supply.'
     ),
     'Velocity follows the tangent. Inward acceleration changes direction without changing speed.',
     practice: [
-      _n('4 laps in 20 s. Period?', 5, 's', '20/4 = 5.'),
+      _n('4 laps in 20 s. Period?', 5, 's', 'The period is time per lap.\n20 s / 4 = 5 s per lap.'),
       _n('Angular speed 3 rad/s at radius 2 m. Speed?', 6, 'm/s', 'ωr = 6.'),
       _q('At the leftmost point acceleration points…', 'Right', 'Left', 'Up',
           'Right points to the centre.')
     ],
     mastery: [
       _n('Speed 10 m/s, radius 25 m. Inward acceleration?', 4, 'm/s²',
-          '100/25 = 4.'),
+          'Use the square of speed because the direction changes faster on a faster lap.\nInward acceleration = (10 m/s)² / 25 m = 4 m/s².'),
       _n('Speed 8 m/s and inward acceleration 2 m/s². Radius?', 32, 'm',
-          '64/2 = 32.'),
+          'Rearrange a = v²/r to isolate the radius.\nr = (8 m/s)² / (2 m/s²) = 32 m.'),
       _q('Double speed at fixed radius. Acceleration factor?', '4', '2', '1',
           'Speed is squared.'),
       _q('Double radius at fixed speed. Acceleration?', 'Halves', 'Doubles',
           'Same', 'Radius is in the denominator.'),
       _n('A point 0.5 m from the axis moves at 4 m/s. Angular speed?', 8,
-          'rad/s', '4/0.5 = 8.')
+          'rad/s', 'Arc length equals radius times angle, so divide tangential speed by radius.\n4 m/s / 0.5 m = 8 rad/s.')
     ],
     daily: [
       _q('A disk turns once each second. Angular speed?', '2π rad/s', 'π rad/s',
@@ -475,7 +475,7 @@ final _relative = _topic(
       'Subtract the bicycle velocity from the bus velocity.'
     ],
     _n('Bus east at 12 m/s, bicycle east at 5 m/s. Bus speed relative to bicycle?',
-        7, 'm/s', '12 − 5 = 7.'),
+        7, 'm/s', 'Subtract the speed of the observer travelling in the same direction.\n12 m/s − 5 m/s = 7 m/s east relative to the bicycle.'),
     (
       'Use total ground speed for crossing time.',
       'Divide width by the velocity component perpendicular to the banks.'
@@ -484,7 +484,7 @@ final _relative = _topic(
     practice: [
       _n('Walk forward at 1 m/s on a walkway moving forward at 2 m/s. Ground speed?',
           3, 'm/s', 'The motions add.'),
-      _n('A 2 m/s current acts for 6 s. Drift?', 12, 'm', '2 × 6 = 12.'),
+      _n('A 2 m/s current acts for 6 s. Drift?', 12, 'm', 'The current carries the object downstream throughout the crossing.\n2 m/s × 6 s = 12 m downstream.'),
       _q(
           'A seated rider is stationary relative to…',
           'The seat',
@@ -494,13 +494,13 @@ final _relative = _topic(
     ],
     mastery: [
       _n('East positive: A at +3 m/s, B at +9 m/s. A relative to B?', -6, 'm/s',
-          '3 − 9 = −6.'),
+          'Use B as the moving reference, so subtract its velocity from that of A.\n3 m/s − 9 m/s = −6 m/s. A moves west relative to B.'),
       _n('Cyclists approach at 4 and 7 m/s. Closing speed?', 11, 'm/s',
           'Subtract opposite signed velocities.'),
       _n('A boat moves 6 m/s north through water flowing 8 m/s east. Ground speed?',
           10, 'm/s', '√(36 + 64) = 10.'),
       _n('Stream width 60 m, across component 4 m/s. Time?', 15, 's',
-          '60/4 = 15.'),
+          'Only the component across the stream covers its width.\n60 m / (4 m/s) = 15 s.'),
       _q('To land opposite in a westward current, aim partly…', 'East', 'West',
           'Straight across', 'An east component cancels the current.')
     ],
@@ -554,23 +554,23 @@ final _newton = _topic(
     '3 m/s² downhill.',
     ['Subtract the opposing force.', 'Divide the net force by mass.'],
     _n('Pull a 4 kg cart with 18 N against 6 N. Acceleration?', 3, 'm/s²',
-        '(18 − 6)/4 = 3.'),
+        'Subtract the opposing force first: 18 N − 6 N = 12 N forward.\nDivide net force by mass: 12 N / 4 kg = 3 m/s² forward.'),
     (
       'Static friction always equals μₛN.',
       'Use only the balancing amount up to the static limit.'
     ),
     'Choose one body, project its forces and divide their signed sum by its mass.',
     practice: [
-      _n('Net force on 3 kg accelerating at 5 m/s²?', 15, 'N', '3 × 5 = 15.'),
+      _n('Net force on 3 kg accelerating at 5 m/s²?', 15, 'N', 'Net force produces acceleration, so use F = ma.\n3 kg × 5 m/s² = 15 N in the direction of acceleration.'),
       _n('Sliding friction for μₖ = 0.2 and N = 30 N?', 6, 'N',
-          '0.2 × 30 = 6.'),
+          'Sliding friction has magnitude μₖ times the normal force.\n0.2 × 30 N = 6 N opposing sliding.'),
       _q('Constant velocity implies…', 'Zero net force', 'Zero mass',
           'No forces at all', 'Acceleration vanishes.')
     ],
     mastery: [
       _n('Weight 50 N on 30° slope. Downhill component?', 25, 'N',
           '50 sin 30° = 25.'),
-      _n('Net 24 N acts on 8 kg. Acceleration?', 3, 'm/s²', '24/8 = 3.'),
+      _n('Net 24 N acts on 8 kg. Acceleration?', 3, 'm/s²', 'The force is already the net force. Divide by mass.\n24 N / 8 kg = 3 m/s².'),
       _n('A stationary crate resists a 7 N horizontal push. Static limit 12 N. Friction magnitude?',
           7, 'N', 'Only 7 N is needed.'),
       _q('Direction of normal contact force?', 'Perpendicular to surface',
@@ -648,14 +648,14 @@ final _energy = _topic(
       _n('Kinetic energy of 2 kg at 3 m/s?', 9, 'J', '½ × 2 × 9 = 9.'),
       _n('Work of 5 N friction opposing 4 m motion?', -20, 'J',
           'Force opposes displacement.'),
-      _n('Power for 100 J in 5 s?', 20, 'W', '100/5 = 20.')
+      _n('Power for 100 J in 5 s?', 20, 'W', 'Power measures energy transferred per second.\n100 J / 5 s = 20 W.')
     ],
     mastery: [
       _n('10 N at 60° to 4 m displacement. Work?', 20, 'J', '40 cos 60° = 20.'),
       _n('Initial K = 30 J; net work = −8 J. Final K?', 22, 'J',
-          '30 − 8 = 22.'),
+          'Net work equals the change in kinetic energy. Negative work removes energy.\n30 J + (−8 J) = 22 J left.'),
       _n('Gain in U for 5 kg raised 3 m at g = 10 m/s²?', 150, 'J',
-          '5 × 10 × 3.'),
+          'The increase in gravitational energy equals weight times vertical rise.\n5 kg × 10 m/s² × 3 m = 150 J gained.'),
       _q('Lossless descent converts gravitational energy to…', 'Kinetic energy',
           'Mass only', 'Nothing', 'Mechanical energy is conserved.'),
       _n('Energy delivered at 12 W for 4 s?', 48, 'J', '12 joules each second.')
@@ -715,25 +715,25 @@ final _momentum = _topic(
     'Shared velocity +2 m/s.',
     ['Keep the negative momentum.', 'Divide total momentum by combined mass.'],
     _n('Two 1 kg carts at +6 and −2 m/s stick on an isolated track. Velocity?',
-        2, 'm/s', '(6 − 2)/2 = 2.'),
+        2, 'm/s', 'With no external impulse, add signed momenta: 6 − 2 = 4 kg m/s.\nThe carts stick, so divide by their combined mass: 4 kg m/s / 2 kg = +2 m/s.'),
     (
       'Conserve each cart’s momentum.',
       'Use the pair as the system so internal impulses cancel.'
     ),
     'Weight positions by mass. Sum signed momenta and account for any external impulse.',
     practice: [
-      _n('Momentum of 3 kg at −4 m/s?', -12, 'kg m/s', '3 × (−4) = −12.'),
-      _n('Impulse from 6 N for 0.5 s?', 3, 'N s', '6 × 0.5 = 3.'),
+      _n('Momentum of 3 kg at −4 m/s?', -12, 'kg m/s', 'Momentum points along velocity. Keep the negative sign.\n3 kg × (−4 m/s) = −12 kg m/s.'),
+      _n('Impulse from 6 N for 0.5 s?', 3, 'N s', 'Impulse is the force multiplied by the time it acts.\n6 N × 0.5 s = 3 N s.'),
       _q('Sticking collision type?', 'Perfectly inelastic', 'Elastic',
           'No interaction', 'Objects leave with one velocity.')
     ],
     mastery: [
-      _n('1 kg at 0 m and 3 kg at 8 m. Center position?', 6, 'm', '24/4 = 6.'),
+      _n('1 kg at 0 m and 3 kg at 8 m. Center position?', 6, 'm', 'Weight each position by its mass, then divide by total mass.\n(1 kg × 0 m + 3 kg × 8 m) / 4 kg = 6 m, closer to the heavier mass.'),
       _n('Momentum changes from −3 to +5 kg m/s. Impulse?', 8, 'N s',
-          '5 − (−3) = 8.'),
-      _n('Impulse 12 N s over 3 s. Average force?', 4, 'N', '12/3 = 4.'),
+          'Impulse is final momentum minus initial momentum. Reversing direction adds to the change.\n5 − (−3) = 8 kg m/s, equivalent to 8 N s.'),
+      _n('Impulse 12 N s over 3 s. Average force?', 4, 'N', 'Average force delivers the same impulse over the same time.\n12 N s / 3 s = 4 N.'),
       _n('A 1 kg cart at 8 m/s sticks to 3 kg at rest without external impulse. Speed?',
-          2, 'm/s', '8/4 = 2.'),
+          2, 'm/s', 'The stationary cart adds mass but no initial momentum. Total momentum stays 8 kg m/s.\nAfter sticking, speed = 8 kg m/s / (1 + 3) kg = 2 m/s.'),
       _q(
           'What else is conserved in an isolated elastic collision besides momentum?',
           'Kinetic energy',
@@ -793,7 +793,7 @@ final _rotation = _topic(
     '4 rad/s.',
     ['Use the perpendicular lever arm.', 'Multiply force by arm length.'],
     _n('Torque magnitude of 12 N perpendicular to a 0.5 m arm?', 6, 'N m',
-        '12 × 0.5 = 6.'),
+        'The force is perpendicular, so the entire arm contributes to turning.\n12 N × 0.5 m = 6 N m.'),
     (
       'Any force causes rotation.',
       'Check whether its line passes through the pivot; then torque is zero.'
@@ -802,7 +802,7 @@ final _rotation = _topic(
     practice: [
       _n('Point mass 2 kg at 3 m. Inertia?', 18, 'kg m²', '2 × 3² = 18.'),
       _n('I = 4 kg m², ω = 5 rad/s. Angular momentum?', 20, 'kg m²/s',
-          '4 × 5 = 20.'),
+          'For rotation about the fixed axis, multiply moment of inertia by angular speed.\n4 kg m² × 5 rad/s = 20 kg m²/s.'),
       _q('Force along a door toward the hinge. Torque?', 'Zero', 'Maximum',
           'Always negative', 'The force line crosses the hinge.')
     ],
@@ -810,9 +810,9 @@ final _rotation = _topic(
       _n('10 N at 30° to a 2 m arm. Torque magnitude?', 10, 'N m',
           '20 sin 30° = 10.'),
       _n('Counterclockwise +8 N m and clockwise 3 N m. Net torque?', 5, 'N m',
-          '8 − 3 = 5.'),
+          'Opposite turns have opposite signs. Count counterclockwise as positive.\n8 N m − 3 N m = 5 N m counterclockwise.'),
       _n('Net torque 9 N m, I = 3 kg m². Angular acceleration?', 3, 'rad/s²',
-          '9/3 = 3.'),
+          'Divide net torque by moment of inertia, the resistance to angular acceleration.\n9 N m / (3 kg m²) = 3 rad/s².'),
       _q('Double I at constant L. Spin rate?', 'Halves', 'Doubles', 'Same',
           'ω = L/I.'),
       _q('Move mass closer to the axis. Inertia?', 'Decreases', 'Increases',
@@ -883,15 +883,15 @@ final _oscillation = _topic(
       'Include the restoring minus sign.'
     ],
     _n('k = 50 N/m and x = +0.2 m. Spring force?', -10, 'N',
-        '−50 × 0.2 = −10.'),
+        'The spring pulls back toward equilibrium, opposite the displacement.\nF = −kx = −50 N/m × 0.2 m = −10 N.'),
     (
       'Count a trip from left end to right as one cycle.',
       'Return to the starting end for a complete period.'
     ),
     'A restoring force points toward equilibrium. In simple harmonic motion its magnitude is proportional to distance from equilibrium. Frequency is the reciprocal of period.',
     practice: [
-      _n('12 cycles in 3 s. Frequency?', 4, 'Hz', '12/3 = 4.'),
-      _n('Frequency 5 Hz. Period?', 0.2, 's', '1/5 = 0.2.'),
+      _n('12 cycles in 3 s. Frequency?', 4, 'Hz', 'Frequency counts cycles per second.\n12 cycles / 3 s = 4 Hz.'),
+      _n('Frequency 5 Hz. Period?', 0.2, 's', 'Five cycles share one second, so take the reciprocal of frequency.\n1 / (5 Hz) = 0.2 s per cycle.'),
       _q(
           'Energy at maximum ideal spring stretch from equilibrium?',
           'Elastic potential',
@@ -900,14 +900,14 @@ final _oscillation = _topic(
           'Speed vanishes there.')
     ],
     mastery: [
-      _n('k = 30 N/m, x = −0.1 m. Force?', 3, 'N', '−30 × (−0.1) = +3.'),
-      _n('20 cycles in 10 s. Period?', 0.5, 's', '10/20 = 0.5.'),
+      _n('k = 30 N/m, x = −0.1 m. Force?', 3, 'N', 'The restoring force points opposite the negative displacement.\nF = −kx = −30 N/m × (−0.1 m) = +3 N.'),
+      _n('20 cycles in 10 s. Period?', 0.5, 's', 'Period is time per cycle, not cycles per second.\n10 s / 20 = 0.5 s.'),
       _q('Quadruple spring stiffness at fixed mass. Period?', 'Halves',
           'Doubles', 'Same', 'T scales as 1/√k.'),
       _q('Double a small pendulum bob’s mass. Period?', 'Same', 'Doubles',
           'Halves', 'Mass cancels.'),
       _n('Energy in a 100 N/m spring stretched 0.2 m?', 2, 'J',
-          '50 × 0.04 = 2.')
+          'Spring force rises from zero, so the average force is half the final force.\nStored energy = ½kx² = ½ × 100 N/m × (0.2 m)² = 2 J.')
     ],
     daily: [
       _q('Ideal oscillator at a turning point. Speed?', 'Zero', 'Maximum',

@@ -59,7 +59,7 @@ test('bridge rejects unexpected versions, sessions and arbitrary commands', () =
   }
 });
 
-test('quiz targets keep their anatomical material instead of the selection glow', () => {
+test('quiz highlights only its target above the anatomical context', () => {
   const material = new THREE.MeshStandardMaterial({ color: '#d7c4a5', roughness: 0.8 });
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(), material);
   mesh.userData = { structureId: 'bone', baseColor: material.color.clone() };
@@ -73,9 +73,19 @@ test('quiz targets keep their anatomical material instead of the selection glow'
   scene.updateVisibility();
   assert.equal(material.color.getHexString(), '42e8e0');
   scene.quiz = true;
+  const context = new THREE.Mesh(mesh.geometry, material.clone());
+  scene.state.configure('male', ['skeletal', 'muscular']);
+  scene.state.select('bone');
+  context.userData = { structureId: 'muscle', baseColor: mesh.userData.baseColor };
+  scene.meshes = () => [mesh, context];
   scene.updateVisibility();
-  assert.equal(material.color.getHexString(), 'd7c4a5');
-  assert.equal(material.emissive.getHexString(), '000000');
+  assert.equal(material.color.getHexString(), '42e8e0');
+  assert.equal(context.material.color.getHexString(), 'd7c4a5');
+  assert.equal(context.material.emissive.getHexString(), '000000');
+  assert.equal(context.material.depthWrite, false);
+  assert.equal(context.visible, true);
+  assert.ok(mesh.renderOrder > context.renderOrder);
+  context.material.dispose();
   assert.equal(material.roughness, 0.8);
   assert.equal(material.opacity, 1);
   assert.equal(mesh.visible, true);

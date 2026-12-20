@@ -24,7 +24,7 @@ final _evolution = _topic(
     ),
     application: (
       'A comparison model',
-      'At an autosomal locus with two alleles, frequencies p and q sum to one. Under random mating in a very large population without selection, mutation or migration, Hardy–Weinberg predicts stable allele frequencies and genotype proportions p², 2pq and q². Departures invite explanations but do not identify a single cause.'
+      'A diploid individual has two copies of each autosomal gene, one from each parent. For example, 50 individuals contribute 100 copies. If there are only two versions (alleles), their frequencies p and q add to one.\n\nThe Hardy–Weinberg model assumes random mating in a very large population with no selection, mutation or migration. It predicts stable allele frequencies and genotype proportions: AA = p², Aa = 2pq and aa = q². A mismatch alone cannot tell us which assumption failed.'
     ),
     diagram: [
       ('p = 0.7, q = 0.3', 'p + q = 1'),
@@ -131,7 +131,7 @@ final _speciation = _topic(
     ],
     concept: (
       'When gene flow declines',
-      'Allopatric speciation begins with geographical separation. Mutation, drift and selection can lead to divergence. Under the biological species concept, reproductive barriers restrict gene exchange even if populations meet. Different mating seasons can prevent fertilization; hybrid sterility acts afterwards. This concept is harder to apply to fossils or asexual organisms.'
+      'Allopatric speciation starts with geographic isolation. In parapatric speciation, neighboring populations diverge despite limited interbreeding along their boundary. Mutation, drift and selection can all contribute.\n\nThe biological species concept asks whether populations can interbreed and produce fertile offspring. A zygote is a fertilized egg. A prezygotic barrier acts before it forms: different mating seasons can prevent fertilization. A postzygotic barrier acts after it forms: a hybrid may survive but be sterile, unable to reproduce.\n\nWe usually cannot observe interbreeding in fossils, and asexual organisms reproduce without it.'
     ),
     check: (
       'Is hybrid sterility a barrier before fertilization?',
@@ -514,7 +514,7 @@ final _cycles = _topic(
     ),
     application: (
       'Matter changes form',
-      'Photosynthesis takes CO₂ into organic matter. Respiration by plants, animals and decomposers returns CO₂. Nitrogen fixation converts atmospheric nitrogen into forms such as ammonia. Plants absorb ammonium or nitrate; decomposers return nitrogen to soil and denitrification returns nitrogen gas. Water moves by evaporation, transpiration, condensation and precipitation.'
+      'Carbon: Photosynthesis takes CO₂ into organic matter. Aerobic respiration uses oxygen and returns CO₂. When decomposers break down dead algae this way, dissolved oxygen can fall.\n\nNitrogen: Fixation converts nitrogen gas into forms such as ammonia. Plants absorb ammonium or nitrate. Decomposers return nitrogen to soil. Denitrification returns nitrogen gas.\n\nWater: Evaporation and transpiration move water into the air. It condenses and falls as precipitation.'
     ),
     diagram: [
       ('Carbon', 'CO₂ → plant → consumer → CO₂'),

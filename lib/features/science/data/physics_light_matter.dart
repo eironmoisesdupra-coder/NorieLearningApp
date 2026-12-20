@@ -53,8 +53,8 @@ final _ac = _topic(
     ),
     'Frequency sets the cycle length. RMS compares AC heating with DC heating in a resistor.',
     practice: [
-      _n('Period of 50 Hz AC?', 0.02, 's', '1/50.'),
-      _n('Centred sine peak 5 V. Peak-to-peak span?', 10, 'V', '5 − (−5).'),
+      _n('Period of 50 Hz AC?', 0.02, 's', 'Period is the duration of one cycle, the reciprocal of frequency.\n1 / (50 Hz) = 0.02 s.'),
+      _n('Centred sine peak 5 V. Peak-to-peak span?', 10, 'V', 'A centred signal reaches both +5 V and −5 V. Subtract the minimum from the maximum.\n5 V − (−5 V) = 10 V peak to peak.'),
       _q(
           'Voltage and current in a pure resistor are…',
           'In phase',
@@ -64,8 +64,8 @@ final _ac = _topic(
     ],
     mastery: [
       _n('A sine peaks at 8√2 A. RMS current?', 8, 'A', 'Divide by √2.'),
-      _n('RMS voltage 10 V across 5 Ω. Average power?', 20, 'W', '100/5 = 20.'),
-      _n('A cycle takes 0.025 s. Frequency?', 40, 'Hz', '1/0.025.'),
+      _n('RMS voltage 10 V across 5 Ω. Average power?', 20, 'W', 'RMS voltage gives the equivalent heating effect in a resistor. Use its square, not the peak voltage.\nAverage power = (10 V)² / 5 Ω = 20 W.'),
+      _n('A cycle takes 0.025 s. Frequency?', 40, 'Hz', 'Divide one cycle by its duration to count cycles per second.\n1 / (0.025 s) = 40 Hz.'),
       _q('Sine voltage starting at zero and rising. Value after ¾ cycle?',
           'Negative peak', 'Zero', 'Positive peak', 'sin(3π/2) = −1.'),
       _q('Double RMS current in fixed R. Heating power factor?', '4', '2', '1',
@@ -142,7 +142,7 @@ final _spectrum = _topic(
           'Visible only', 'Warm bodies emit infrared radiation.')
     ],
     mastery: [
-      _n('Vacuum wavelength at 150 MHz?', 2, 'm', '300/150 = 2.'),
+      _n('Vacuum wavelength at 150 MHz?', 2, 'm', 'Divide vacuum light speed by frequency. Convert MHz to cycles per second.\n300,000,000 m/s / 150,000,000 Hz = 2 m.'),
       _n('Convert 0.0000005 m to nanometres.', 500, 'nm',
           'Multiply metres by 10⁹.'),
       _q('Highest frequency among these?', 'X-rays', 'Visible', 'Microwaves',
@@ -223,7 +223,7 @@ final _rays = _topic(
       'Invert the remaining fraction.'
     ],
     _n('Converging lens f = 6 cm, object 12 cm away. Image distance?', 12, 'cm',
-        '1/6 − 1/12 = 1/12.'),
+        'Subtract the reciprocal object distance from the reciprocal focal length.\n1/dᵢ = 1/(6 cm) − 1/(12 cm) = 1/(12 cm). Invert to find a real image 12 cm from the lens.'),
     (
       'Measure angles from the surface.',
       'Draw a line perpendicular to the surface and measure from that normal.'
@@ -232,13 +232,13 @@ final _rays = _topic(
     practice: [
       _n('Angle of incidence 35°. Reflection angle?', 35, '°',
           'Reflection angles match.'),
-      _n('Light speed 2 × 10⁸ m/s. Index if c = 3 × 10⁸ m/s?', 1.5, '', '3/2.'),
+      _n('Light speed 2 × 10⁸ m/s. Index if c = 3 × 10⁸ m/s?', 1.5, '', 'Refractive index compares vacuum speed with speed in the material.\n(3 × 10⁸ m/s) / (2 × 10⁸ m/s) = 1.5. The speed units cancel.'),
       _q('Which image can be caught directly on a screen?', 'Real', 'Virtual',
           'Neither', 'Actual rays meet there.')
     ],
     mastery: [
       _n('Ray makes 20° with mirror surface. Incidence angle?', 70, '°',
-          '90 − 20.'),
+          'Incidence is measured from the normal, perpendicular to the mirror.\n90° − 20° = 70° from the normal.'),
       _q(
           'Oblique ray enters lower speed medium. It bends…',
           'Toward normal',
@@ -248,7 +248,7 @@ final _rays = _topic(
       _n('Object 20 cm from lens with f = 5 cm. Image distance to two decimals?',
           6.67, 'cm', '1/dᵢ = 3/20, so dᵢ = 20/3.'),
       _n('Image distance +40 cm, object distance 20 cm. Signed magnification?',
-          -2, '', '−40/20.'),
+          -2, '', 'Use the negative ratio of image distance to object distance.\n−40 cm / 20 cm = −2. The image is inverted and twice as tall.'),
       _q(
           'Total internal reflection needs incidence beyond critical angle and…',
           'Higher to lower n',
@@ -320,7 +320,7 @@ final _optics = _topic(
       'Keep the answer in nanometres.'
     ],
     _n('Two equal in-phase waves of wavelength 600 nm. Smallest positive path difference for darkness?',
-        300, 'nm', '600/2 = 300.'),
+        300, 'nm', 'For initially in-phase waves, half a wavelength puts crests against troughs.\n600 nm / 2 = 300 nm for the first minimum.'),
     (
       'Confuse slit width and separation.',
       'Width controls single-slit spreading; separation controls two-slit fringe spacing.'
@@ -336,7 +336,7 @@ final _optics = _topic(
     ],
     mastery: [
       _n('λ = 400 nm. Second dark band path difference from centre?', 600, 'nm',
-          '1.5 × 400.'),
+          'The first dark band occurs at half a wavelength. Add one full wavelength for the second.\n1.5 × 400 nm = 600 nm of path difference.'),
       _n('Fringe spacing 3 mm. Double screen distance at small angles. New spacing?',
           6, 'mm', 'Spacing scales with L.'),
       _q('Replace red with shorter blue wavelength. Fringe spacing?', 'Smaller',
@@ -414,23 +414,23 @@ final _relativity = _topic(
       'Divide by γ for motion along the length.'
     ],
     _n('A craft has rest length 90 m. What length along motion does an observer with γ = 1.5 measure?',
-        60, 'm', '90/1.5 = 60.'),
+        60, 'm', 'Length along motion contracts. Divide the rest length by the Lorentz factor.\n90 m / 1.5 = 60 m measured in the observer frame.'),
     (
       'Multiply both proper time and rest length by γ.',
       'Multiply the tick interval, but divide length along motion.'
     ),
     'Invariant light speed links space and time. Compare intervals and lengths only after naming their frames.',
     practice: [
-      _n('γ = 2 and proper interval 3 s. Observed interval?', 6, 's', '2 × 3.'),
+      _n('γ = 2 and proper interval 3 s. Observed interval?', 6, 's', 'Time dilation makes the measured interval longer than the time on the moving clock.\nMultiply proper time by γ: 2 × 3 s = 6 s.'),
       _q('Which length contracts?', 'Along motion', 'Perpendicular width',
           'All directions equally', 'Only the parallel dimension changes.'),
       _n('Lorentz factor at rest?', 1, '', '1/√(1 − 0) = 1.')
     ],
     mastery: [
       _n('At 0.8c find γ to two decimals.', 1.67, '', '1/√(1 − 0.64) = 1/0.6.'),
-      _n('Observed interval 15 s at γ = 3. Proper interval?', 5, 's', '15/3.'),
+      _n('Observed interval 15 s at γ = 3. Proper interval?', 5, 's', 'Undo time dilation by dividing the observed interval by γ.\n15 s / 3 = 5 s on the clock present at both events.'),
       _n('Measured moving length 12 m along motion at γ = 2. Rest length?', 24,
-          'm', '12 × 2.'),
+          'm', 'The measured moving length is contracted. Multiply by γ to recover rest length.\n12 m × 2 = 24 m at rest.'),
       _q(
           'What must be simultaneous in the measuring frame for moving length?',
           'Endpoint positions',
@@ -515,14 +515,14 @@ final _quantum = _topic(
       'Subtract work function from photon energy.'
     ],
     _n('A 6 eV photon strikes a 2.5 eV work-function surface. Maximum kinetic energy?',
-        3.5, 'eV', '6 − 2.5 = 3.5.'),
+        3.5, 'eV', 'The work function is the energy needed to escape. The remainder is the maximum kinetic energy.\n6 eV − 2.5 eV = 3.5 eV.'),
     (
       'Enough brightness always beats a low frequency.',
       'In this single-photon model each photon must meet the threshold itself.'
     ),
     'Photon frequency sets packet energy. Emission needs a minimum packet energy, and moving matter also has a wavelength.',
     practice: [
-      _n('Photon energy at 620 nm if hc = 1240 eV nm?', 2, 'eV', '1240/620.'),
+      _n('Photon energy at 620 nm if hc = 1240 eV nm?', 2, 'eV', 'Photon energy decreases as wavelength increases. Use E = hc/λ.\n1240 eV nm / 620 nm = 2 eV.'),
       _q('Double photon frequency. Energy?', 'Doubles', 'Halves', 'Same',
           'E = hf.'),
       _q('Electron diffraction demonstrates…', 'Wave behaviour', 'Zero mass',
@@ -530,7 +530,7 @@ final _quantum = _topic(
     ],
     mastery: [
       _n('Photon energy 8 eV, maximum electron energy 3 eV. Work function?', 5,
-          'eV', '8 − 3.'),
+          'eV', 'Photon energy pays the escape cost and supplies kinetic energy. Subtract the maximum kinetic energy.\n8 eV − 3 eV = 5 eV required for escape.'),
       _q(
           'Photon energy below work function in single-photon model. Result?',
           'No emission',
@@ -538,7 +538,7 @@ final _quantum = _topic(
           'Faster electrons',
           'There is insufficient energy to escape.'),
       _n('Wavelength for a 4 eV photon with hc = 1240 eV nm?', 310, 'nm',
-          '1240/4.'),
+          'Solve E = hc/λ for wavelength by dividing hc by energy.\n1240 eV nm / 4 eV = 310 nm.'),
       _q('Triple particle momentum. Matter wavelength?', 'One third', 'Triple',
           'Unchanged', 'λ varies inversely with p.'),
       _q(
@@ -615,20 +615,20 @@ final _atom = _topic(
       'Subtract initial energy from final energy.'
     ],
     _n('Photon energy for absorption from −10 eV to −4 eV?', 6, 'eV',
-        '−4 − (−10) = 6.'),
+        'Absorption raises the atom to a less negative energy. Subtract the initial level from the final one.\n−4 eV − (−10 eV) = 6 eV absorbed.'),
     (
       'Use the final level itself as photon energy.',
       'Take the positive size of the gap between levels.'
     ),
     'Discrete transitions give discrete colours. Upward transitions absorb energy and downward transitions emit it.',
     practice: [
-      _n('Energy emitted from −1 to −3 eV?', 2, 'eV', '−1 − (−3) = 2.'),
+      _n('Energy emitted from −1 to −3 eV?', 2, 'eV', 'The emitted photon carries the energy lost by the atom. Subtract the lower level from the upper one.\n−1 eV − (−3 eV) = 2 eV emitted.'),
       _q('Lowest allowed state?', 'Ground', 'Excited', 'Ionized',
           'No lower bound level exists.'),
-      _n('Energy to ionize from −5 eV to zero?', 5, 'eV', '0 − (−5).')
+      _n('Energy to ionize from −5 eV to zero?', 5, 'eV', 'Ionization requires reaching the zero-energy threshold.\n0 eV − (−5 eV) = 5 eV needed.')
     ],
     mastery: [
-      _n('Drop from −3 to −12 eV. Photon energy?', 9, 'eV', '−3 + 12 = 9.'),
+      _n('Drop from −3 to −12 eV. Photon energy?', 9, 'eV', 'The photon carries the positive gap between the starting and ending levels.\n−3 eV − (−12 eV) = 9 eV emitted.'),
       _q('Larger energy gap gives what emitted wavelength?', 'Shorter',
           'Longer', 'Same', 'λ = hc/E.'),
       _q(
@@ -638,7 +638,7 @@ final _atom = _topic(
           'Nuclear decay',
           'The photon transfers energy to the atom.'),
       _n('An excited level of −2 eV emits 5 eV. Final energy?', -7, 'eV',
-          '−2 − 5 = −7.'),
+          'Emission removes energy, so subtract the photon energy from the original level.\n−2 eV − 5 eV = −7 eV. The lower level is more negative.'),
       _q(
           'Why do line patterns differ among elements?',
           'Different allowed levels',
@@ -718,7 +718,7 @@ final _decay = _topic(
     ),
     'Proton count defines an element and neutron count distinguishes isotopes. Half-life predicts population trends, not individual events.',
     practice: [
-      _n('Oxygen-18 has Z = 8. Neutron count?', 10, '', '18 − 8.'),
+      _n('Oxygen-18 has Z = 8. Neutron count?', 10, '', 'Mass number counts protons plus neutrons. Atomic number counts only protons.\n18 − 8 = 10 neutrons.'),
       _n('Expected percent remaining after one half-life?', 50, '%',
           'One half is 50%.'),
       _q('Isotopes share…', 'Proton number', 'Neutron number always',
@@ -726,11 +726,11 @@ final _decay = _topic(
     ],
     mastery: [
       _n('A nucleus has 7 protons and 8 neutrons. Mass number?', 15, '',
-          '7 + 8.'),
+          'Mass number counts the particles in the nucleus, not electrons.\n7 protons + 8 neutrons = 15 nucleons.'),
       _n('Half-life 6 years. Years to reach one eighth of initial expected count?',
           18, 'years', 'Three halvings take 3 × 6 years.'),
       _n('Parent activity 400 Bq. Expected activity after two half-lives?', 100,
-          'Bq', '400/4.'),
+          'Bq', 'Each half-life halves the expected parent activity, not the original amount again.\n400 Bq → 200 Bq → 100 Bq. One quarter remains after two half-lives.'),
       _n('Expected parent fraction reaches ¼ after 10 days. Half-life?', 5,
           'days', 'Two intervals span 10 days.'),
       _q(

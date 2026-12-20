@@ -427,7 +427,22 @@ class NorieProgression extends ChangeNotifier {
         .length;
   }
 
-  static const streakMilestones = [3, 7, 14, 30, 60, 100];
+  static const streakRewards = [
+    (days: 3, credits: 10, dailyXp: 5),
+    (days: 7, credits: 25, dailyXp: 10),
+    (days: 14, credits: 50, dailyXp: 15),
+    (days: 30, credits: 100, dailyXp: 25),
+    (days: 60, credits: 200, dailyXp: 40),
+    (days: 100, credits: 500, dailyXp: 60),
+  ];
+  static final streakMilestones =
+      List<int>.unmodifiable(streakRewards.map((reward) => reward.days));
+
+  bool streakRewardEarned(int days) =>
+      NorieEconomyStore.instance.hasClaim('streak:milestone:$days');
+
+  static int streakBuff(int days) =>
+      streakRewards.where((tier) => tier.days <= days).lastOrNull?.dailyXp ?? 0;
 
   int get bestStudyStreak {
     final dates = _studyDates
@@ -449,23 +464,16 @@ class NorieProgression extends ChangeNotifier {
     return best;
   }
 
-  int get currentStreak {
-    if (_studyDates.isEmpty) return 0;
+  int get currentStreak => _streakAt(DateTime.now());
 
-    final dates = _studyDates
-        .map(DateTime.parse)
-        .map((date) => DateTime(date.year, date.month, date.day))
-        .toSet();
-    var cursor = _dateOnly(DateTime.now());
-
-    if (!dates.contains(cursor)) {
-      final yesterday = DateTime(cursor.year, cursor.month, cursor.day - 1);
-      if (!dates.contains(yesterday)) return 0;
-      cursor = yesterday;
+  int _streakAt(DateTime date) {
+    var cursor = _dateOnly(date);
+    if (!_studyDates.contains(_dateKey(cursor))) {
+      cursor = DateTime(cursor.year, cursor.month, cursor.day - 1);
     }
 
     var streak = 0;
-    while (dates.contains(cursor)) {
+    while (_studyDates.contains(_dateKey(cursor))) {
       streak++;
       cursor = DateTime(cursor.year, cursor.month, cursor.day - 1);
     }
@@ -1131,7 +1139,18 @@ class NorieProgression extends ChangeNotifier {
   }
 
   void _recordStudyDay(DateTime date) {
-    _studyDates.add(_dateKey(date));
+    final key = _dateKey(date);
+    _studyDates.add(key);
+    final days = _streakAt(date);
+    final bonus = streakBuff(days);
+    if (bonus == 0) return;
+    final economy = NorieEconomyStore.instance;
+    for (final tier in streakRewards) {
+      if (tier.days > days) break;
+      economy.reward('streak:milestone:${tier.days}', credits: tier.credits);
+    }
+    economy.reward('streak:daily:$key', xp: bonus);
+    _applyEconomyProjection();
   }
 
   int _journeyRestores = 0;

@@ -7,6 +7,7 @@ import '../data/science_review.dart';
 import '../data/science_tutor.dart';
 import 'science_assessment.dart';
 import 'science_cheat_sheet.dart';
+import 'science_identity.dart';
 import 'science_lesson_player.dart';
 
 /// Courses → units → lessons for one level of a Science field.
@@ -30,64 +31,55 @@ class ScienceCourseList extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             for (final course in courses)
-              if (period == null ||
-                  course.units.any((u) => u.period == period)) ...[
-                Padding(
-                  padding: const EdgeInsets.only(top: 6, bottom: 10),
-                  child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Flexible(
-                            child: Wrap(
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                spacing: 6,
-                                children: [
-                              CircleAvatar(
-                                  radius: 17,
-                                  backgroundColor:
-                                      accent.withValues(alpha: .16),
-                                  child: Icon(
-                                      switch (category) {
-                                        'Biology' => Icons.biotech_rounded,
-                                        'Physics' => Icons.bolt_rounded,
-                                        'Earth & Space' => Icons.public_rounded,
-                                        _ => Icons.science_rounded,
-                                      },
-                                      color: accent,
-                                      size: 22)),
-                              Text(course.title,
-                                  style: const TextStyle(
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.w900))
-                            ])),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(course.subtitle,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                  color: NorieColors.textSecondary,
-                                  fontSize: 12)),
-                        ),
-                      ]),
-                ),
-                for (var i = 0; i < course.units.length; i++)
-                  if (period == null || course.units[i].period == period)
-                    _UnitCard(
-                      number: i + 1,
-                      initiallyExpanded: period == null
-                          ? i == 0
-                          : i ==
-                              course.units
-                                  .indexWhere((u) => u.period == period),
-                      unit: course.units[i],
-                      accent: accent,
-                      category: category,
-                    ),
-                const SizedBox(height: 12),
-              ],
+              if (period == null || course.units.any((u) => u.period == period))
+                ..._course(course),
           ],
         ),
       );
+
+  List<Widget> _course(ScienceCourse course) {
+    final first = course.units.expand((unit) => unit.lessons).firstOrNull;
+    final identity = ScienceIdentity.resolve(category, first?.id ?? '');
+    final color = identity?.accent ?? accent;
+    return [
+      Padding(
+        padding: const EdgeInsets.only(top: 6, bottom: 10),
+        child: Row(children: [
+          CircleAvatar(
+              radius: 19,
+              backgroundColor: color.withValues(alpha: .16),
+              child:
+                  Icon(identity?.icon ?? Icons.science_rounded, color: color)),
+          const SizedBox(width: 12),
+          Expanded(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                Semantics(
+                    header: true,
+                    child: Text(course.title,
+                        style: const TextStyle(
+                            fontSize: 20, fontWeight: FontWeight.w900))),
+                Text(course.subtitle,
+                    style: const TextStyle(
+                        color: NorieColors.textSecondary, fontSize: 14)),
+              ])),
+        ]),
+      ),
+      for (var i = 0; i < course.units.length; i++)
+        if (period == null || course.units[i].period == period)
+          _UnitCard(
+            number: i + 1,
+            initiallyExpanded: period == null
+                ? i == 0
+                : i == course.units.indexWhere((u) => u.period == period),
+            unit: course.units[i],
+            accent: color,
+            category: category,
+          ),
+      const SizedBox(height: 12),
+    ];
+  }
 }
 
 class _UnitCard extends StatelessWidget {

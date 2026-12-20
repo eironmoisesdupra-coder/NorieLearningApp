@@ -76,8 +76,7 @@ class _LessonSearch extends SearchDelegate<ScienceLessonPlace?> {
         p.unit.period,
         p.unit.title,
         p.lesson.title,
-        scienceExtensions[p.lesson.id]!.skill,
-        scienceExtensions[p.lesson.id]!.title,
+        if (lessonCase(p.lesson.id) case final study?) ...[study.skill, study.title],
         ...p.lesson.goals,
         for (final c in p.lesson.cards) '${c.title} ${c.body}'
       ].join(' ')),

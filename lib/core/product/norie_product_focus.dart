@@ -13,6 +13,6 @@ abstract final class NorieProductFocus {
 
   // Frozen until after launch (see strategy decision 2026-11-30).
   static const showsLeagues = !scienceOnly;
-  static const showsShop = !scienceOnly;
-  static const showsMembership = !scienceOnly;
+  static const showsShop = true;
+  static const showsMembership = true;
 }

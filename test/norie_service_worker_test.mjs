@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readdirSync, readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {test} from 'node:test';
 
@@ -67,6 +67,21 @@ test('detailed atlas models are mandatory before offline installation succeeds',
   assert.equal(response.status, 200);
   const broken = worker({failAsset: 'female-reproductive.glb'});
   await assert.rejects(broken.install(), /Offline prerequisite failed/);
+});
+
+test('all lesson artwork is available offline before first use', async () => {
+  assert.equal(readFileSync(new URL('../web/norie-sw.js', import.meta.url), 'utf8'), source);
+  const app = worker();
+  await app.install();
+  app.goOffline();
+  for (const folder of ['figures', 'moon']) {
+    const files = readdirSync(new URL(`../assets/science/${folder}/`, import.meta.url));
+    for (const file of files.filter(name => /\.(webp|png|jpe?g)$/i.test(name))) {
+      const url = `${base}assets/assets/science/${folder}/${file}`;
+      assert.equal(await (await app.fetch(new Request(url))).text(), `asset:${url}`);
+    }
+  }
+  await assert.rejects(worker({failAsset: 'moon/7.webp'}).install(), /Offline prerequisite failed/);
 });
 
 test('organ atlas is cached before the learner opens Anatomy Lab', async () => {

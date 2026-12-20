@@ -5,6 +5,7 @@ import '../domain/science_activity.dart';
 import '../domain/science_lesson.dart';
 import 'chemistry_catalog.dart';
 import 'science_extensions.dart';
+import 'lesson_exam.dart';
 import 'science_review.dart';
 
 enum TutorMode {
@@ -19,33 +20,62 @@ enum TutorMode {
 }
 
 class WeeklyScienceRound {
-  WeeklyScienceRound(this.grade, DateTime today) {
-    final monday =
-        DateTime.utc(today.year, today.month, today.day - today.weekday + 1);
+  static DateTime _monday(DateTime date) =>
+      DateTime.utc(date.year, date.month, date.day - date.weekday + 1);
+  static String keyFor(DateTime date) =>
+      'dungeon:${_monday(date).toIso8601String().split('T').first}';
+
+  WeeklyScienceRound(DateTime today) {
+    final monday = _monday(today);
     final week = monday.difference(DateTime.utc(2024, 1, 1)).inDays ~/ 7;
-    key = 'weekly:$grade:${monday.toIso8601String().split('T').first}';
-    for (final field in ['Chemistry', 'Physics', 'Biology', 'Earth & Space']) {
-      final lessons = ScienceCatalog.places.values
-          .where((place) => place.level == grade && place.category == field)
+    key = keyFor(today);
+    final random = Random(week);
+    final used = <String>{};
+    final pool = ReviewCard.byId.values
+        .where((card) => card.item is ChoiceItem)
+        .toList();
+    void pick(String source, String section,
+        bool Function(ScienceLessonPlace) matches) {
+      final options = pool
+          .where((card) =>
+              card.id.startsWith('${card.place.lesson.id}:$source:') &&
+              !used.contains(card.place.lesson.id) &&
+              matches(card.place))
           .toList();
-      for (final offset in [0, lessons.length ~/ 2]) {
-        final index = week + offset;
-        final id = lessons[index % lessons.length].lesson.id;
-        final count = scienceExtensions[id]!.problems.length;
-        final question = (index ~/ lessons.length) % count;
-        cards.add(ReviewCard.byId['$id:exam:$question']!);
-      }
+      final card = options[random.nextInt(options.length)];
+      used.add(card.place.lesson.id);
+      cards.add(card);
+      sections[card.id] = section;
     }
+
+    for (final topic in ['bones', 'joints', 'muscles', 'levers']) {
+      pick('mastery', 'Anatomy',
+          (place) => place.lesson.id == 'bio1.movement.$topic');
+    }
+    const fields = ['Chemistry', 'Physics', 'Biology', 'Earth & Space'];
+    for (final (index, field) in fields.indexed) {
+      for (var slot = 0; slot < 3; slot++) {
+        final grade = (week + index + slot).isEven ? 'Grade 11' : 'Grade 12';
+        pick('daily', field,
+            (place) => place.category == field && place.level == grade);
+      }
+      pick('exam', 'Mock exam',
+          (place) => place.category == field && place.level == 'Grade 12');
+    }
+    cards.shuffle(random);
   }
 
-  final String grade;
+  static const xp = 500;
+  static const credits = 100;
+  final sections = <String, String>{};
   late final String key;
   final cards = <ReviewCard>[];
 
+  static const winningScore = 10;
   static String medal(int score) => switch (score) {
-        8 => 'Gold',
-        >= 6 => 'Silver',
-        >= 4 => 'Bronze',
+        20 => 'Gold',
+        >= 15 => 'Silver',
+        >= winningScore => 'Bronze',
         _ => 'Practice round',
       };
 }
@@ -166,7 +196,9 @@ class SciencePlan {
       path.where((p) => !completed(p.lesson.id)).firstOrNull;
 
   ScienceLessonPlace? get foundation {
-    final id = scienceExtensions[focus?.lesson.id]?.prerequisite;
+    final current = focus;
+    if (current == null) return null;
+    final id = lessonCase(current.lesson.id)?.prerequisite;
     if (id == null) return null;
     final prerequisite = ScienceCatalog.locate(id)!;
     return !completed(id) ||
@@ -184,7 +216,7 @@ class SciencePlan {
     for (final place in path) {
       final id = place.lesson.id;
       final count = scienceExtensions[id]!.problems.length;
-      cards.add(ReviewCard.byId['$id:exam:${random.nextInt(count)}']!);
+      cards.add(ReviewCard.byId[lessonExamId(id, random.nextInt(count))]!);
     }
     return cards..shuffle(random);
   }
@@ -218,7 +250,7 @@ List<ReviewCard> unitExam(ScienceUnit unit, Random random) {
   final items = [
     for (final lesson in unit.lessons)
       for (final (index, _) in scienceExtensions[lesson.id]!.problems.indexed)
-        ReviewCard.byId['${lesson.id}:exam:$index']!,
+        ReviewCard.byId[lessonExamId(lesson.id, index)]!,
   ];
   // Keep short units at five items without padding larger units.
   final extra = [
@@ -272,8 +304,8 @@ class AdaptivePractice {
       };
       final choices = [
         for (var i = 0; i < size; i++)
-          if (!_used.contains('${l.id}:$pool:$i')) '${l.id}:$pool:$i',
-      ];
+          pool == 'exam' ? lessonExamId(l.id, i) : '${l.id}:$pool:$i',
+      ]..removeWhere(_used.contains);
       if (choices.isEmpty) continue;
       _index = at;
       final id = choices[random.nextInt(choices.length)];

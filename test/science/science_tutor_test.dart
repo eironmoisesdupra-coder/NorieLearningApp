@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:norie_learning/core/progression/norie_progression.dart';
 import 'package:norie_learning/core/theme/norie_theme.dart';
 import 'package:norie_learning/features/science/data/chemistry_catalog.dart';
+import 'package:norie_learning/features/science/data/lesson_exam.dart';
 import 'package:norie_learning/features/science/data/science_extensions.dart';
 import 'package:norie_learning/features/science/data/science_review.dart';
 import 'package:norie_learning/features/science/data/science_tutor.dart';
@@ -27,6 +28,27 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     prefs = await SharedPreferences.getInstance();
     ScienceReview.instance.initialize(prefs);
+  });
+
+  test('retired exam answers stay separate from in-scope replacements', () async {
+    const key = 'norie.science.review.v1:null';
+    final saved = [
+      for (final id in lessonExamReplacements.keys) '$id|2025-01-01|0',
+    ];
+    await prefs.setStringList(key, saved);
+    final review = ScienceReview(() => null)..initialize(prefs);
+    expect(review.due(mistakesOnly: true), isEmpty);
+    for (final entry in lessonExamReplacements.entries) {
+      final parts = entry.key.split(':');
+      final active = lessonExamId(parts.first, int.parse(parts.last));
+      expect(ReviewCard.byId[entry.key], isNull);
+      expect(ReviewCard.byId[active]?.item, same(entry.value));
+      expect(lessonCase(parts.first), isNull);
+    }
+    final current = lessonExamId('earth4.solar.geometry', 0);
+    await review.record(current, false);
+    expect(review.due(mistakesOnly: true).single.id, current);
+    expect(prefs.getStringList(key)!.length, saved.length + 1);
   });
 
   test('offline coach finds lesson evidence and declines unrelated requests',
@@ -309,27 +331,25 @@ void main() {
     expect(plan().mission, (correct: 0, target: 2));
   });
 
-  test('weekly rounds rotate on Monday and sample two lessons per field', () {
-    for (final grade in ['Grade 11', 'Grade 12']) {
-      final round = WeeklyScienceRound(grade, DateTime(2026, 12, 28));
-      final sunday = WeeklyScienceRound(grade, DateTime(2027, 1, 3));
-      final next = WeeklyScienceRound(grade, DateTime(2027, 1, 4));
-      expect(round.key, sunday.key);
-      expect(round.cards, sunday.cards);
-      expect(next.key, isNot(round.key));
-      expect(next.cards, isNot(round.cards));
-      expect(round.cards.map((card) => card.place.lesson.id).toSet(),
-          hasLength(8));
-      for (final field in [
-        'Chemistry',
-        'Biology',
-        'Physics',
-        'Earth & Space'
-      ]) {
-        final path = SciencePlan.current(field, grade).path;
-        expect(round.cards.where((card) => path.contains(card.place)),
-            hasLength(2));
-      }
+  test('weekly rounds rotate on Monday and mix both grades', () {
+    final round = WeeklyScienceRound(DateTime(2026, 12, 28));
+    final sunday = WeeklyScienceRound(DateTime(2027, 1, 3));
+    final next = WeeklyScienceRound(DateTime(2027, 1, 4));
+    expect(round.key, sunday.key);
+    expect(round.cards, sunday.cards);
+    expect(next.key, isNot(round.key));
+    expect(next.cards, isNot(round.cards));
+    expect(
+        round.cards.map((card) => card.place.lesson.id).toSet(), hasLength(20));
+    expect(round.cards.map((card) => card.place.level).toSet(),
+        {'Grade 11', 'Grade 12'});
+    expect(round.sections.values.where((section) => section == 'Anatomy'),
+        hasLength(4));
+    expect(
+        round.cards.where((card) => card.id.contains(':exam:')), hasLength(4));
+    for (final field in ['Chemistry', 'Biology', 'Physics', 'Earth & Space']) {
+      expect(round.sections.values.where((section) => section == field),
+          hasLength(3));
     }
   });
 
@@ -514,32 +534,59 @@ void main() {
     expect(NorieProgression.instance.totalXp, before);
   });
 
-  testWidgets('weekly gold persists only on submission without economy rewards',
-      (tester) async {
-    final round = WeeklyScienceRound('Grade 12', DateTime.now());
-    final progress = NorieProgression.instance;
-    final before =
-        (progress.totalXp, progress.credits, progress.weeklyChallengeDays);
-    await tester.pumpWidget(MaterialApp(
-        theme: NorieTheme.dark, home: ScienceAssessment.weekly(round)));
-    for (final (index, card) in round.cards.indexed) {
-      final item = card.item as ChoiceItem;
-      final choice = find.text(item.options[item.correct]);
-      await tester.ensureVisible(choice);
-      await tester.tap(choice);
-      await tester.pump();
-      expect(ScienceReview.instance.latest(round.key), isNull);
-      final next = find.text(index == 7 ? 'Submit answers' : 'Next question');
-      await tester.ensureVisible(next);
-      await tester.tap(next);
-      await tester.pumpAndSettle();
-    }
-    expect(find.text('Gold'), findsOneWidget);
-    final restored = ScienceReview(() => null)..initialize(prefs);
-    expect(restored.latest(round.key), (correct: 8, attempts: 8));
-    expect((progress.totalXp, progress.credits, progress.weeklyChallengeDays),
-        before);
-  });
+  for (final target in [9, 10, 20]) {
+    testWidgets('weekly ending at $target pays only on first submission',
+        (tester) async {
+      final round = WeeklyScienceRound(DateTime.now());
+      final progress = NorieProgression.instance;
+      progress.resetAsyncQueuesForTesting();
+      await tester.runAsync(() => progress.load());
+      final before =
+          (progress.totalXp, progress.credits, progress.weeklyChallengeDays);
+      await tester.pumpWidget(MaterialApp(
+          theme: NorieTheme.dark, home: ScienceAssessment.weekly(round)));
+      for (final (index, card) in round.cards.indexed) {
+        final item = card.item as ChoiceItem;
+        final option = index < target
+            ? item.correct
+            : (item.correct + 1) % item.options.length;
+        final choice = find.text(item.options[option]);
+        await tester.ensureVisible(choice);
+        await tester.tap(choice);
+        await tester.pump();
+        if (index == 0) {
+          await tester.pump(const Duration(milliseconds: 400));
+          expect(find.byIcon(Icons.diamond_rounded), findsOneWidget);
+          expect(find.byIcon(Icons.diamond_outlined), findsNWidgets(19));
+        }
+        expect(ScienceReview.instance.latest(round.key), isNull);
+        final next =
+            find.text(index == 19 ? 'Submit answers' : 'Next question');
+        await tester.ensureVisible(next);
+        await tester.tap(next);
+        if (index == 19) {
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 500));
+          expect(
+              find.text(
+                  target >= 10 ? 'Vault unlocked' : 'Vesper holds the vault'),
+              findsOneWidget);
+          expect(find.textContaining('credits'), findsNothing);
+          expect(find.text('Back to Weekly Challenge'), findsNothing);
+          if (target == 10) await tester.tap(find.text('Skip to results'));
+        }
+        await tester.pumpAndSettle();
+      }
+      expect(find.text(WeeklyScienceRound.medal(target)), findsOneWidget);
+      expect(find.byIcon(Icons.diamond_rounded), findsNWidgets(20));
+      expect(find.text('+500 XP · +100 credits'), findsOneWidget);
+      final restored = ScienceReview(() => null)..initialize(prefs);
+      expect(restored.latest(round.key), (correct: target, attempts: 20));
+      expect(progress.reward(round.key, xp: 500, credits: 100), isFalse);
+      expect((progress.totalXp, progress.credits, progress.weeklyChallengeDays),
+          (before.$1 + 500, before.$2 + 100, before.$3));
+    });
+  }
 
   testWidgets('mock exam records only the submitted grade sample without XP',
       (tester) async {
@@ -576,6 +623,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(
         theme: NorieTheme.dark, home: ScienceAssessment.diagnostic(plan)));
     for (var i = 0; i < 6; i++) {
+      expect(find.text('Question ${i + 1} of 6'), findsOneWidget);
       final view =
           tester.widget<ScienceQuestionView>(find.byType(ScienceQuestionView));
       final q = view.item as ChoiceItem;
@@ -584,6 +632,7 @@ void main() {
       await tester.ensureVisible(answer);
       await tester.tap(answer);
       await tester.pump();
+      expect(find.byIcon(Icons.radio_button_checked), findsOneWidget);
       expect(find.text(q.explanation), findsNothing);
       expect(plan.review.latest(plan.diagnosticKey), isNull);
       final button = find.text(i == 5 ? 'Submit answers' : 'Next question');
@@ -710,6 +759,36 @@ void main() {
       expect(item.prompt, study.problems[2].prompt);
       expect(item.options[item.correct], entry.value);
     }
+  });
+
+  testWidgets('starting check stays readable with motion disabled at 320 px',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(MaterialApp(
+      theme: NorieTheme.dark,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+          disableAnimations: true,
+          textScaler: const TextScaler.linear(1.6),
+        ),
+        child: child!,
+      ),
+      home: ScienceAssessment.diagnostic(
+          SciencePlan.current('Earth & Space', 'Grade 11')),
+    ));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(tester.binding.hasScheduledFrame, isFalse);
+    final view =
+        tester.widget<ScienceQuestionView>(find.byType(ScienceQuestionView));
+    final option = find.text((view.item as ChoiceItem).options.first);
+    await tester.ensureVisible(option);
+    await tester.tap(option);
+    await tester.pump();
+    expect(find.text('Next question'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('plan and model are usable at 320 px with enlarged text',

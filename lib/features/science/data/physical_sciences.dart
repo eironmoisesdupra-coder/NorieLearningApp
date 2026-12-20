@@ -944,7 +944,7 @@ const _slab = ScienceLesson(
     NumericItem(
         'Synthetic depth increase 45 km over 90 km of horizontal run. Find tan θ.',
         NumericKey(0.5),
-        '45/90 = 0.5.'),
+        'For the angle from horizontal, tangent is depth increase divided by horizontal run.\n45 km / 90 km = 0.5. The length units cancel.'),
     ChoiceItem(
         'Synthetic depths increase toward the west. Which way does the band dip?',
         ['West', 'East', 'Neither'],
@@ -974,7 +974,7 @@ const _slab = ScienceLesson(
     NumericItem(
         'Synthetic foci at 30 and 130 km inland are 20 and 95 km deep. Calculate tan θ.',
         NumericKey(0.75),
-        '(95 − 20)/(130 − 30) = 75/100.'),
+        'Use changes between the two points: depth increases by 95 − 20 = 75 km over 130 − 30 = 100 km horizontally.\nThe angle is measured from horizontal, so tan θ = 75 km / 100 km = 0.75, a unitless ratio.'),
     NumericItem(
         'Synthetic depth increases 60 km over 60 km horizontally. Apparent dip in degrees?',
         NumericKey(45),
@@ -1325,7 +1325,7 @@ const _shaking = ScienceLesson(
     NumericItem(
         'Synthetic magnitudes 5.8 and 4.3. Find the positive difference.',
         NumericKey(1.5),
-        '5.8 − 4.3 = 1.5.'),
+        'For a positive difference subtract the smaller magnitude from the larger.\n5.8 − 4.3 = 1.5 magnitude units. This difference is not an amplitude ratio.'),
     ChoiceItem(
         'A magnitude increase of one corresponds to roughly what energy factor?',
         ['32', '2', '10'],

@@ -12,6 +12,8 @@ import 'package:norie_learning/features/science/data/chemistry_catalog.dart';
 import 'package:norie_learning/features/science/domain/numeric_answer.dart';
 import 'package:norie_learning/features/science/domain/science_lesson.dart';
 import 'package:norie_learning/features/science/presentation/science_lesson_player.dart';
+import 'package:norie_learning/features/science/presentation/science_identity.dart';
+import 'package:norie_learning/features/science/presentation/science_visuals.dart';
 
 String typed(NumericKey key) {
   if (key.sigFigs != null) return key.answer.toStringAsPrecision(key.sigFigs!);
@@ -101,6 +103,66 @@ Future<void> playLesson(WidgetTester tester, ScienceLesson l,
 }
 
 void main() {
+  testWidgets('Lunar phases follow the orbit only on the explanation card',
+      (tester) async {
+    final cards = ScienceCatalog.places['earth4.solar.geometry']!.lesson.cards;
+    expect(cards.first.visual, isNull);
+    expect(cards[1].visual, 'moon-phases');
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: MediaQuery(
+      data: const MediaQueryData(
+          textScaler: TextScaler.linear(1.6), disableAnimations: true),
+      child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: ScienceVisual(cards[1].visual!,
+              accent: ScienceIdentity.astronomy.accent)),
+    ))));
+    for (final percent in [50, 85, 100, 85, 50, 15, 0, 15]) {
+      expect(find.textContaining('· $percent% lit'), findsOneWidget);
+      await tester.tap(find.byTooltip('Next phase'));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('First quarter · 50% lit'), findsOneWidget);
+    await tester.tap(find.byTooltip('Previous phase'));
+    await tester.pumpAndSettle();
+    expect(find.text('Waxing crescent · 15% lit'), findsOneWidget);
+  });
+
+  test('Astronomy belongs to Earth & Space and has a distinct accent', () {
+    final astronomy = ScienceCatalog.places['earth4.stars.hr']!;
+    expect(astronomy.category, 'Earth & Space');
+    expect(ScienceIdentity.resolve(astronomy.category, astronomy.lesson.id),
+        ScienceIdentity.astronomy);
+    expect(ScienceTrack.values, hasLength(4));
+    expect({
+      ...ScienceTrack.values.map((track) => track.accent),
+      ScienceIdentity.astronomy.accent
+    }, hasLength(5));
+  });
+
+  testWidgets('Changing equal cube volumes scales mass but not density',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+        home: Scaffold(
+            body: SingleChildScrollView(
+                child: ScienceVisual('density-cubes',
+                    accent: NorieColors.cyan)))));
+    expect(find.text('2.70 g'), findsOneWidget);
+    expect(find.text('19.3 g'), findsOneWidget);
+    await tester.drag(find.byType(Slider), const Offset(850, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Volume of each cube: 8 cm³'), findsOneWidget);
+    expect(find.text('21.6 g'), findsOneWidget);
+    expect(find.text('154 g'), findsOneWidget);
+    expect(find.text('2.70 g/cm³'), findsOneWidget);
+    expect(find.text('19.3 g/cm³'), findsOneWidget);
+  });
+
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
   });
@@ -275,6 +337,13 @@ void main() {
             accent: ScienceTrack.chemistry.accent)));
     await playLesson(tester, l, masteryWrong: 2);
     expect(find.text('Lesson complete'), findsOneWidget);
+    expect(find.text('3/5'), findsOneWidget);
+    await tapText(tester, 'Review missed mastery questions (2)');
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(ExpansionTile), findsOneWidget);
+    expect(
+        l.mastery.where((item) => find.text(item.prompt).evaluate().isNotEmpty),
+        hasLength(2));
     expect(find.text('3/5'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });

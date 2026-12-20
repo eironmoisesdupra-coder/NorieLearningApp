@@ -6,7 +6,10 @@ import '../../../core/mascot/tutorial/norie_tutorial_models.dart';
 import '../../../core/mascot/tutorial/norie_tutorial_overlay.dart';
 import '../../../core/progression/norie_progression.dart';
 import '../../../core/theme/norie_theme.dart';
-import '../../../core/widgets/norie_ambient_backdrop.dart';
+import '../../../core/widgets/science_scene.dart';
+import '../../../core/widgets/weekly_dungeon.dart';
+import '../../../core/sync/norie_economy_store.dart';
+import '../../science/data/science_tutor.dart';
 import '../../navigation/presentation/norie_drawer.dart';
 import '../../science/data/chemistry_catalog.dart';
 import '../../../core/widgets/norie_fun.dart';
@@ -43,10 +46,10 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
         child: Stack(
           children: [
             const Positioned.fill(
-              child: NorieAmbientBackdrop(
-                primary: NorieColors.magenta,
-                secondary: NorieColors.cyan,
-              ),
+              child: ScienceScene(
+                  sky: ScienceSky.physics,
+                  subtle: true,
+                  child: SizedBox.expand()),
             ),
             SafeArea(
               child: AnimatedBuilder(
@@ -61,56 +64,60 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
                         padding: const EdgeInsets.fromLTRB(20, 16, 20, 110),
                         children: [
                           Builder(
-                            builder: (drawerContext) => Row(
-                              children: [
-                                NorieTutorialTarget(
-                                  id: 'challenge.menu',
-                                  child: IconButton(
-                                    onPressed: () =>
-                                        Scaffold.of(drawerContext).openDrawer(),
-                                    tooltip: 'Open menu',
-                                    style: IconButton.styleFrom(
-                                      backgroundColor: NorieColors.surface,
-                                      side: const BorderSide(
-                                        color: NorieColors.border,
+                            builder: (drawerContext) => ScienceBanner(
+                                accent: const Color(0xffffce61),
+                                child: Row(
+                                  children: [
+                                    NorieTutorialTarget(
+                                      id: 'challenge.menu',
+                                      child: IconButton(
+                                        onPressed: () =>
+                                            Scaffold.of(drawerContext)
+                                                .openDrawer(),
+                                        tooltip: 'Open menu',
+                                        style: IconButton.styleFrom(
+                                          backgroundColor: NorieColors.surface,
+                                          side: const BorderSide(
+                                            color: NorieColors.border,
+                                          ),
+                                        ),
+                                        icon: const Icon(Icons.menu_rounded),
                                       ),
                                     ),
-                                    icon: const Icon(Icons.menu_rounded),
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                const Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        'Challenge',
-                                        style: TextStyle(
-                                          fontSize: 21,
-                                          fontWeight: FontWeight.w900,
-                                        ),
+                                    const SizedBox(width: 10),
+                                    const Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'Challenge',
+                                            style: TextStyle(
+                                              fontSize: 21,
+                                              fontWeight: FontWeight.w900,
+                                            ),
+                                          ),
+                                          Text(
+                                            'Train · score · earn XP',
+                                            style: TextStyle(
+                                              color: NorieColors.textSecondary,
+                                              fontSize: 11.5,
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                      Text(
-                                        'Train · score · earn XP',
-                                        style: TextStyle(
-                                          color: NorieColors.textSecondary,
-                                          fontSize: 11.5,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const NorieTutorialReplayButton(
-                                  definition: NorieTutorialCatalog.challenge,
-                                ),
-                                _StatPill(
-                                  icon: Icons.local_fire_department_rounded,
-                                  value: '${progression.currentStreak}',
-                                  color: NorieColors.orange,
-                                ),
-                              ],
-                            ),
+                                    ),
+                                    const NorieTutorialReplayButton(
+                                      definition:
+                                          NorieTutorialCatalog.challenge,
+                                    ),
+                                    _StatPill(
+                                      icon: Icons.local_fire_department_rounded,
+                                      value: '${progression.currentStreak}',
+                                      color: NorieColors.orange,
+                                    ),
+                                  ],
+                                )),
                           ),
                           const SizedBox(height: 20),
                           NoriePopIn(
@@ -157,7 +164,11 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
                             child: NorieTutorialTarget(
                               id: 'challenge.modes',
                               child: _ModeCard(
-                                icon: Icons.track_changes_rounded,
+                                emblem: const NorieSticker(
+                                    icon: Icons.track_changes_rounded,
+                                    color: NorieColors.magenta,
+                                    size: 52,
+                                    wiggles: 1),
                                 title: 'Daily Challenge',
                                 subtitle: progression
                                         .dailyChallengeCompletedToday
@@ -186,7 +197,11 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
                           NoriePopIn(
                             index: 2,
                             child: _ModeCard(
-                              icon: Icons.bolt_rounded,
+                              emblem: const NorieSticker(
+                                  icon: Icons.bolt_rounded,
+                                  color: NorieColors.cyan,
+                                  size: 52,
+                                  wiggles: 1),
                               title: 'Speed Quiz',
                               subtitle:
                                   '10 questions · 60 seconds · best ${progression.speedBestScore}/10',
@@ -204,24 +219,32 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
                               ),
                             ),
                           ),
-                          ListTile(
-                            leading: const Icon(Icons.military_tech_rounded,
-                                color: Color(0xFFFFCA58)),
-                            title: const Text('Weekly Challenge'),
-                            subtitle: const Text(
-                                '8 science questions · Beat your last score'),
-                            trailing: const Icon(Icons.chevron_right),
-                            onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                    builder: (_) =>
-                                        const WeeklyChallengeScreen())),
-                          ),
+                          const SizedBox(height: 8),
+                          NoriePopIn(
+                              index: 3,
+                              child: _ModeCard(
+                                emblem: const DungeonDragon(size: 52),
+                                title: 'Weekly Challenge',
+                                subtitle: '20 mixed questions · Dragon dungeon',
+                                color: dungeonViolet,
+                                badge: NorieEconomyStore.instance.hasClaim(
+                                        WeeklyScienceRound.keyFor(
+                                            DateTime.now()))
+                                    ? 'PRACTICE'
+                                    : '+500 XP · +100 credits',
+                                badgeColor: dungeonViolet,
+                                trailingIcon: Icons.play_arrow_rounded,
+                                onTap: () => Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      settings: const RouteSettings(name: '/weekly-vault'),
+                                        builder: (_) =>
+                                            const WeeklyChallengeScreen())),
+                              )),
                           const SizedBox(height: 14),
                           NoriePopIn(
                             index: 4,
                             child: _WeeklyGoalCard(progression: progression),
                           ),
-                          _StreakMilestones(progression: progression),
                           const SizedBox(height: 14),
                           NoriePopIn(
                             index: 5,
@@ -292,54 +315,6 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
         builder: (_) =>
             ChallengeQuizScreen(mode: mode, category: _category, level: _level),
       ),
-    );
-  }
-}
-
-class _StreakMilestones extends StatelessWidget {
-  const _StreakMilestones({required this.progression});
-  final NorieProgression progression;
-
-  @override
-  Widget build(BuildContext context) {
-    final best = progression.bestStudyStreak;
-    final current = progression.currentStreak;
-    final next = NorieProgression.streakMilestones
-        .where((days) => days > current)
-        .firstOrNull;
-    return Padding(
-      padding: const EdgeInsets.only(top: 20),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Study streak · Best: $best days',
-            style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 8),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final days in NorieProgression.streakMilestones)
-            Semantics(
-                container: true,
-                label: '$days days, ${best >= days ? 'earned' : 'locked'}',
-                excludeSemantics: true,
-                child: NorieBadge('$days days',
-                    icon: best >= days
-                        ? Icons.military_tech_rounded
-                        : Icons.lock_outline,
-                    color: best >= days
-                        ? const Color(0xFFFFCA58)
-                        : NorieColors.textSecondary)),
-        ]),
-        const SizedBox(height: 8),
-        if (best > 0 && current == 0)
-          const Text(
-              'Comeback mission: finish a lesson today and study again tomorrow. Your earned badges stay with you.')
-        else if (best > current && current == 1)
-          Text(progression.studiedToday
-              ? 'Comeback: 1 of 2 days. Study again tomorrow.'
-              : 'Comeback: 1 of 2 days. Study today to finish.')
-        else if (next != null)
-          Text('Next streak target: $current of $next days')
-        else
-          const Text('All streak badges earned!'),
-      ]),
     );
   }
 }
@@ -456,7 +431,7 @@ class _ChunkyProgress extends StatelessWidget {
 
 class _ModeCard extends StatelessWidget {
   const _ModeCard({
-    required this.icon,
+    required this.emblem,
     required this.title,
     required this.subtitle,
     required this.color,
@@ -466,7 +441,7 @@ class _ModeCard extends StatelessWidget {
     required this.onTap,
   });
 
-  final IconData icon;
+  final Widget emblem;
   final String title;
   final String subtitle;
   final Color color;
@@ -484,7 +459,7 @@ class _ModeCard extends StatelessWidget {
       semanticLabel: title,
       child: Row(
         children: [
-          NorieSticker(icon: icon, color: color, size: 52, wiggles: 1),
+          emblem,
           const SizedBox(width: 14),
           Expanded(
             child: Column(
@@ -641,6 +616,7 @@ class _ChallengeHero extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const NorieBadge('CHALLENGE ARENA',
+                          wrap: true,
                           color: NorieColors.cyan,
                           icon: Icons.sports_esports_rounded),
                       const SizedBox(height: 10),
@@ -673,12 +649,15 @@ class _ChallengeHero extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(width: 10),
-                const NorieSticker(
-                  icon: Icons.emoji_events_rounded,
-                  color: NorieColors.orange,
-                  size: 82,
-                ),
+                if (MediaQuery.sizeOf(context).width >= 360 &&
+                    MediaQuery.textScalerOf(context).scale(16) <= 20) ...[
+                  const SizedBox(width: 10),
+                  const NorieSticker(
+                    icon: Icons.emoji_events_rounded,
+                    color: NorieColors.orange,
+                    size: 82,
+                  ),
+                ],
               ],
             ),
           ),

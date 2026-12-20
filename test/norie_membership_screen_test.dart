@@ -7,6 +7,10 @@ void main() {
       (tester) async {
     await tester
         .pumpWidget(const MaterialApp(home: SubscriptionPlaceholderScreen()));
+    expect(tester.getTopLeft(find.text('Free')).dy,
+        tester.getTopLeft(find.text('Norie Family')).dy);
+    expect(tester.getTopLeft(find.byKey(const ValueKey('plan-plus'))).dy,
+        tester.getTopLeft(find.byKey(const ValueKey('plan-family'))).dy);
     await tester.scrollUntilVisible(
         find.byKey(const ValueKey('plan-plus')), 250);
     await tester.ensureVisible(find.byKey(const ValueKey('plan-plus')));

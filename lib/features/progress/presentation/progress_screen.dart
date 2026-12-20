@@ -7,7 +7,7 @@ import '../../../core/mascot/tutorial/norie_tutorial_overlay.dart';
 import '../../../core/progression/norie_progression.dart';
 import '../../../core/theme/norie_theme.dart';
 import '../../../core/widgets/norie_fun.dart';
-import '../../../core/widgets/norie_ambient_backdrop.dart';
+import '../../../core/widgets/science_scene.dart';
 import '../../navigation/presentation/norie_drawer.dart';
 import 'progress_activity.dart';
 import 'weak_topics_screen.dart';
@@ -50,10 +50,8 @@ class ProgressScreen extends StatelessWidget {
       body: Stack(
         children: [
           const Positioned.fill(
-            child: NorieAmbientBackdrop(
-              primary: NorieColors.violet,
-              secondary: NorieColors.cyan,
-            ),
+            child: ScienceScene(
+                sky: ScienceSky.space, subtle: true, child: SizedBox.expand()),
           ),
           SafeArea(
             top: false,
@@ -326,8 +324,12 @@ class _CurrentRankCard extends StatelessWidget {
                   NorieBob(
                     cycles: 2,
                     height: 5,
-                    child:
-                        NorieAnimatedRankBadge(level: snapshot.level, size: 96),
+                    child: NorieAnimatedRankBadge(
+                        level: snapshot.level,
+                        size: MediaQuery.sizeOf(context).width < 380 ||
+                                MediaQuery.textScalerOf(context).scale(16) > 20
+                            ? 60
+                            : 96),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -335,6 +337,7 @@ class _CurrentRankCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const NorieBadge('CURRENT RANK',
+                            wrap: true,
                             color: Color(0xFFFFE08A),
                             icon: Icons.workspace_premium_rounded),
                         const SizedBox(height: 8),
@@ -365,27 +368,28 @@ class _CurrentRankCard extends StatelessWidget {
                   value: snapshot.isMaxLevel ? 1 : snapshot.progress,
                   color: NorieColors.cyan),
               const SizedBox(height: 9),
-              Row(children: [
-                Expanded(
-                  child: Text(
-                    snapshot.isMaxLevel
-                        ? 'Professor rank reached'
-                        : '${snapshot.xpIntoLevel} / ${snapshot.xpRequiredForNextLevel} XP to Level ${snapshot.level + 1}',
-                    style: const TextStyle(
-                      color: Color(0xFFD8E6FF),
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
+              Wrap(
+                  spacing: 12,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      snapshot.isMaxLevel
+                          ? 'Professor rank reached'
+                          : '${snapshot.xpIntoLevel} / ${snapshot.xpRequiredForNextLevel} XP to Level ${snapshot.level + 1}',
+                      style: const TextStyle(
+                        color: Color(0xFFD8E6FF),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
-                  ),
-                ),
-                if (!snapshot.isMaxLevel && snapshot.nextRankTitle != null)
-                  Flexible(
-                    child: NorieBadge(
-                        'Next: ${snapshot.nextRankTitle} · Lv ${snapshot.nextRankLevel}',
-                        color: const Color(0xFFC084FC),
-                        icon: Icons.lock_open_rounded),
-                  ),
-              ]),
+                    if (!snapshot.isMaxLevel && snapshot.nextRankTitle != null)
+                      NorieBadge(
+                          'Next: ${snapshot.nextRankTitle} · Lv ${snapshot.nextRankLevel}',
+                          wrap: true,
+                          color: const Color(0xFFE8CCFF),
+                          icon: Icons.lock_open_rounded),
+                  ]),
             ],
           ),
         ),
@@ -517,17 +521,44 @@ class _AchievementsPanel extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(children: [
-          const Expanded(
-            child: Text('Achievements',
-                style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900)),
-          ),
-          Text('$unlocked of ${achievements.length} earned',
-              style: const TextStyle(
-                  color: NorieColors.textSecondary,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800)),
-        ]),
+        ScienceBanner(
+            accent: const Color(0xffffce61),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        const Text('Achievements',
+                            style: TextStyle(
+                                fontSize: 21, fontWeight: FontWeight.w900)),
+                        Text('$unlocked of ${achievements.length} earned',
+                            style: const TextStyle(
+                                color: NorieColors.textSecondary,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800)),
+                      ]),
+                  const SizedBox(height: 8),
+                  TweenAnimationBuilder<double>(
+                    tween: Tween(
+                        begin: 0,
+                        end: achievements.isEmpty
+                            ? 0.0
+                            : unlocked / achievements.length),
+                    duration: NorieMotion.reduced(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 550),
+                    builder: (_, value, __) => ExcludeSemantics(
+                        child: LinearProgressIndicator(
+                            value: value,
+                            color: const Color(0xffffce61),
+                            minHeight: 6,
+                            borderRadius: BorderRadius.circular(4))),
+                  ),
+                ])),
         const SizedBox(height: 12),
         if (next != null)
           _NextAchievement(achievement: next, asset: _assetFor(next.id))

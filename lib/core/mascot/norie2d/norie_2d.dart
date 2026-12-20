@@ -44,6 +44,8 @@ class Norie2DPose {
     this.earR = 26,
     this.armL = 18,
     this.armR = -18,
+    this.stride = 0,
+    this.footLift = 0,
     this.eyes = Norie2DEyes.open,
     this.blink = 1,
     this.mouth = Norie2DMouth.smile,
@@ -72,6 +74,8 @@ class Norie2DPose {
   /// Arm angles from hanging straight down, degrees (clockwise positive).
   final double armL;
   final double armR;
+  final double stride;
+  final double footLift;
   final Norie2DEyes eyes;
 
   /// 1 is open, 0 is shut.
@@ -101,6 +105,8 @@ class Norie2DPose {
       earR: m(a.earR, b.earR),
       armL: m(a.armL, b.armL),
       armR: m(a.armR, b.armR),
+      stride: m(a.stride, b.stride),
+      footLift: m(a.footLift, b.footLift),
       eyes: t < .5 ? a.eyes : b.eyes,
       blink: m(a.blink, b.blink),
       mouth: t < .5 ? a.mouth : b.mouth,
@@ -126,6 +132,29 @@ double _lerp(double a, double b, double t) => a + (b - a) * t;
 
 /// Poses for each action as a pure function of seconds since it began.
 abstract final class Norie2DMotion {
+  static Norie2DPose travel(double phase,
+      {required double direction, required bool walking}) {
+    final approach = _seg(phase, 0, .57);
+    final cycle = approach * math.pi * (walking ? 2 : 4);
+    final swing = math.sin(cycle);
+    final weight = _seg(phase, 0, .08) * (1 - _seg(phase, .48, .61));
+    final reach =
+        _eio(_seg(phase, .44, .61)) * (1 - _eio(_seg(phase, .7, .98)));
+    final pull = math.sin(math.pi * _seg(phase, .61, .96));
+    final pump = swing * weight * (walking ? 15 : 28);
+    return Norie2DPose(
+      stride: direction * math.cos(cycle) * weight * (walking ? .32 : .54),
+      footLift: swing * weight * (walking ? 14 : 25) + direction * pull * 30,
+      dy: walking ? 0 : -14 * swing.abs() * weight,
+      head: direction * (walking ? 3 : 6) * weight - 7 * reach,
+      armL: 18 + 18 * weight + pump + 134 * reach,
+      armR: -18 - 18 * weight + pump - 134 * reach + 34 * pull,
+      earL: -26 - direction * 12 * weight + 9 * pull,
+      earR: 26 - direction * 12 * weight - 9 * pull,
+      mouth: reach > .5 ? Norie2DMouth.o : Norie2DMouth.smile,
+    );
+  }
+
   /// How long a one-shot action plays before settling. Loops return null.
   static double? oneShotSeconds(Norie2DAction action) => switch (action) {
         Norie2DAction.wave => 2.4,
@@ -138,8 +167,8 @@ abstract final class Norie2DMotion {
 
   static double _blink(double t, double period, double offset) {
     final local = (t + offset) % period;
-    final d = (local - period + .12).abs();
-    return d < .09 ? d / .09 : 1;
+    final elapsed = local - period + .21;
+    return 1 - _eio(_seg(elapsed, 0, .065)) + _eo(_seg(elapsed, .085, .21));
   }
 
   static Norie2DPose pose(
@@ -152,7 +181,8 @@ abstract final class Norie2DMotion {
     final bob = -9 * math.sin(bobW);
     final breathe = 1 + .02 * math.sin(bobW + 1);
     final ear = 4 * math.sin(t * 2.4);
-    final blink = _blink(t, 3.4, 0);
+    final blinkTime = t % 7.8;
+    final blink = _blink(blinkTime, blinkTime < 3 ? 3 : 7.8, 0);
 
     switch (action) {
       case Norie2DAction.wave:
@@ -189,17 +219,20 @@ abstract final class Norie2DMotion {
           blink: blink,
         );
       case Norie2DAction.talk:
-        // The mouth opens on a slow syllable rhythm (about 2.5 a second).
-        final open = math.sin(t * 15.7) > .1;
+        final phrase = t % 2.6;
+        final emphasis =
+            _eo(_seg(phrase, 0, .24)) * (1 - _eio(_seg(phrase, .35, .95)));
+        final syllable = math.max(0.0, math.sin(phrase * 15 + emphasis)) *
+            (1 - _seg(phrase, 1.8, 2.1));
         return Norie2DPose(
-          dy: bob * .7,
-          sy: breathe,
-          head: 3 * math.sin(t * 1.8),
+          sy: 1 + .009 * math.sin(t * 2),
+          head: -6 * emphasis + 2 * math.sin(t * 1.8),
           earL: -26 + ear,
           earR: 26 - ear,
-          armR: -18 - 14 * (.5 + .5 * math.sin(t * 2.2)),
+          armR: -18 - 48 * emphasis * _seg(phrase, .09, .34),
           blink: blink,
-          mouth: open ? Norie2DMouth.o : Norie2DMouth.smile,
+          mouth: syllable > .18 ? Norie2DMouth.o : Norie2DMouth.smile,
+          mouthScale: .85 + .32 * syllable,
         );
       case Norie2DAction.think:
         return Norie2DPose(
@@ -233,7 +266,7 @@ abstract final class Norie2DMotion {
             ? .12 * math.exp(-8 * (t - .55)) * math.cos(16 * (t - .55))
             : 0.0;
         final sq = .14 * ant + .8 * land;
-        final raise = _eob(_seg(t, .1, .3), 1.5);
+        final raise = _eob(_seg(t, .1, .3), 1.5) * (1 - _eio(_seg(t, .51, .8)));
         return Norie2DPose(
           dy: -h,
           head: 5 * math.sin(math.pi * p) - 18 * land,
@@ -290,7 +323,7 @@ abstract final class Norie2DMotion {
             t > 1.0 ? math.exp(-5 * (t - 1.0)) * math.sin(12 * (t - 1.0)) : 0.0;
         final nod = 14 * math.sin(math.pi * _seg(t, 1.35, 1.7)) +
             9 * math.sin(math.pi * _seg(t, 1.7, 2.05));
-        final wince = t > .03 && t < 1.05;
+        final wince = t > .03 && t < .68;
         return Norie2DPose(
           dy: 8 * f + nod,
           sx: 1 + .05 * f,
@@ -299,7 +332,7 @@ abstract final class Norie2DMotion {
           earL: -26 - 48 * f - 20 * back,
           earR: 26 + 48 * f + 20 * back,
           armL: _lerp(18, 136, f),
-          armR: -_lerp(18, 136, f),
+          armR: -_lerp(18, 136, f) - 2 * nod,
           eyes: wince ? Norie2DEyes.oops : Norie2DEyes.open,
           mouth: wince ? Norie2DMouth.wobble : Norie2DMouth.smile,
           mouthScale: _lerp(.75, 1, _eo(_seg(t, 1.1, 1.8))),
@@ -333,13 +366,13 @@ abstract final class Norie2DMotion {
           zzz: (t / 2.4) % 1,
         );
       case Norie2DAction.idle:
+        final breath = 2 * math.pi * t / 3.6;
         return Norie2DPose(
-          dy: bob,
-          sy: breathe,
-          head: 2 * math.sin(t * 1.7),
-          earL: -26 + ear,
-          earR: 26 - ear,
-          armR: -18 + 3 * math.sin(t * 2),
+          sy: 1 + .012 * math.sin(breath),
+          head: 3 * math.sin(breath * .6),
+          earL: -26 + 3 * math.sin(breath - .35),
+          earR: 26 - 3 * math.sin(breath - .6),
+          armR: -18 + 3 * math.sin(breath - .4),
           blink: blink,
         );
     }
@@ -437,7 +470,7 @@ class Norie2DPainter extends CustomPainter {
             Rect.fromCircle(center: const Offset(0, -220), radius: 200)),
     );
 
-    _legs(canvas);
+    _legs(canvas, p.stride);
     _body(canvas);
     canvas.save();
     canvas.translate(0, -116);
@@ -470,9 +503,13 @@ class Norie2DPainter extends CustomPainter {
           ..strokeCap = StrokeCap.round);
   }
 
-  void _legs(Canvas c) {
+  void _legs(Canvas c, double stride) {
     for (final x in const [-26.0, 26.0]) {
-      _capsule(c, Offset(x * .9, -54), Offset(x, -24), 32);
+      final step = stride * x.sign;
+      final foot = Offset(step * 28, -math.max(0.0, pose.footLift * x.sign));
+      _capsule(c, Offset(x * .9, -54), Offset(x, -24) + foot, 32);
+      c.save();
+      c.translate(foot.dx, foot.dy);
       c.drawOval(Rect.fromCenter(center: Offset(x, -14), width: 60, height: 38),
           Paint()..color = ink);
       c.drawOval(Rect.fromCenter(center: Offset(x, -14), width: 46, height: 24),
@@ -480,6 +517,7 @@ class Norie2DPainter extends CustomPainter {
       c.drawOval(
           Rect.fromCenter(center: Offset(x - 8, -18), width: 16, height: 8),
           Paint()..color = Colors.white.withValues(alpha: .5));
+      c.restore();
     }
   }
 
@@ -819,6 +857,7 @@ class Norie2D extends StatefulWidget {
     this.settleTo = Norie2DAction.idle,
     this.reduceMotion,
     this.semanticLabel,
+    this.cue,
     this.liveSeconds = 8,
   });
 
@@ -834,9 +873,24 @@ class Norie2D extends StatefulWidget {
   final Norie2DAction settleTo;
   final bool? reduceMotion;
   final String? semanticLabel;
+  final Object? cue;
 
   @override
   State<Norie2D> createState() => Norie2DState();
+}
+
+class _LiveNoriePainter extends CustomPainter {
+  _LiveNoriePainter(this.frame) : super(repaint: frame);
+
+  final ValueNotifier<Norie2DPose> frame;
+
+  @override
+  void paint(Canvas canvas, Size size) =>
+      Norie2DPainter(frame.value).paint(canvas, size);
+
+  @override
+  bool shouldRepaint(_LiveNoriePainter oldDelegate) =>
+      frame != oldDelegate.frame;
 }
 
 class Norie2DState extends State<Norie2D> with SingleTickerProviderStateMixin {
@@ -846,12 +900,13 @@ class Norie2DState extends State<Norie2D> with SingleTickerProviderStateMixin {
   Duration _now = Duration.zero;
   Duration _actionStart = Duration.zero;
   Norie2DPose _from = const Norie2DPose();
-  Norie2DPose _pose = const Norie2DPose();
+  final _frame = ValueNotifier(const Norie2DPose());
+  late final _painter = _LiveNoriePainter(_frame);
 
   /// Seconds since the current action began; exposed for tests.
   double get actionSeconds =>
       (_now - _actionStart).inMicroseconds / Duration.microsecondsPerSecond;
-  Norie2DPose get pose => _pose;
+  Norie2DPose get pose => _frame.value;
 
   bool get _reduceMotion => widget.reduceMotion ?? NorieMotion.reduced(context);
 
@@ -869,8 +924,8 @@ class Norie2DState extends State<Norie2D> with SingleTickerProviderStateMixin {
   @override
   void didUpdateWidget(covariant Norie2D oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.action != widget.action) {
-      _from = _pose;
+    if (oldWidget.action != widget.action || oldWidget.cue != widget.cue) {
+      _from = pose;
       if (_ticker.isActive) {
         _actionStart = _now;
       } else {
@@ -886,7 +941,9 @@ class Norie2DState extends State<Norie2D> with SingleTickerProviderStateMixin {
   void _syncTicker() {
     if (_reduceMotion) {
       if (_ticker.isActive) _ticker.stop();
-      _pose = Norie2DMotion.pose(widget.action, 0, reduceMotion: true);
+      _now = _actionStart = Duration.zero;
+      _frame.value = Norie2DMotion.pose(widget.action, 0, reduceMotion: true);
+      _from = pose;
     } else if (!_ticker.isActive && !_finished) {
       _ticker.start();
     }
@@ -895,16 +952,9 @@ class Norie2DState extends State<Norie2D> with SingleTickerProviderStateMixin {
   bool _finished = false;
 
   void _tick(Duration elapsed) {
-    setState(() {
-      _now = elapsed;
-      _pose = _computePose();
-    });
+    _now = elapsed;
+    _frame.value = _computePose();
     if (actionSeconds >= _activeSeconds + _rest) {
-      final settled = Norie2DMotion.oneShotSeconds(widget.action) == null
-          ? widget.action
-          : widget.settleTo;
-      setState(
-          () => _pose = Norie2DMotion.pose(settled, 0, reduceMotion: true));
       _ticker.stop();
       _finished = true;
     }
@@ -914,11 +964,15 @@ class Norie2DState extends State<Norie2D> with SingleTickerProviderStateMixin {
     var t = actionSeconds;
     var action = widget.action;
     final shot = Norie2DMotion.oneShotSeconds(action);
-    var target = Norie2DMotion.pose(action, t);
+    Norie2DPose? endPose;
     if (shot != null && t > shot) {
+      if (t - shot < _blend) endPose = Norie2DMotion.pose(action, shot);
       action = widget.settleTo;
       t -= shot;
-      target = Norie2DMotion.pose(action, t);
+    }
+    var target = Norie2DMotion.pose(action, t);
+    if (endPose != null) {
+      target = Norie2DPose.lerp(endPose, target, _eio(_seg(t, 0, _blend)));
     }
     final blend = actionSeconds / _blend;
     if (blend < 1) {
@@ -937,6 +991,7 @@ class Norie2DState extends State<Norie2D> with SingleTickerProviderStateMixin {
   @override
   void dispose() {
     _ticker.dispose();
+    _frame.dispose();
     super.dispose();
   }
 
@@ -947,7 +1002,7 @@ class Norie2DState extends State<Norie2D> with SingleTickerProviderStateMixin {
       child: CustomPaint(
         key: ValueKey('norie-2d-${widget.action.name}'),
         size: Size.square(widget.size),
-        painter: Norie2DPainter(_pose),
+        painter: _painter,
       ),
     );
     return label == null

@@ -16,6 +16,14 @@ abstract final class NorieColors {
 }
 
 abstract final class NorieTheme {
+  static const touchSize =
+      Size(kMinInteractiveDimension, kMinInteractiveDimension);
+  static const _buttonStyle = ButtonStyle(
+    minimumSize: WidgetStatePropertyAll(touchSize),
+    textStyle: WidgetStatePropertyAll(
+        TextStyle(fontSize: 14, fontWeight: FontWeight.w600, letterSpacing: 0)),
+  );
+
   static ThemeData withAccessibility(
     ThemeData base, {
     required bool highContrast,
@@ -89,8 +97,24 @@ abstract final class NorieTheme {
       surface: NorieColors.surface,
     );
 
-    return ThemeData(
+    final base = ThemeData(
       useMaterial3: true,
+      visualDensity: VisualDensity.standard,
+      materialTapTargetSize: MaterialTapTargetSize.padded,
+      iconButtonTheme: const IconButtonThemeData(
+          style: ButtonStyle(minimumSize: WidgetStatePropertyAll(touchSize))),
+      filledButtonTheme: const FilledButtonThemeData(style: _buttonStyle),
+      outlinedButtonTheme: const OutlinedButtonThemeData(style: _buttonStyle),
+      elevatedButtonTheme: const ElevatedButtonThemeData(style: _buttonStyle),
+      textButtonTheme: const TextButtonThemeData(style: _buttonStyle),
+      inputDecorationTheme: const InputDecorationTheme(
+          border: OutlineInputBorder(),
+          focusedBorder: OutlineInputBorder(
+              borderSide: BorderSide(color: NorieColors.cyan, width: 2))),
+      dialogTheme: const DialogThemeData(
+          backgroundColor: NorieColors.surfaceElevated,
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(Radius.circular(16)))),
       brightness: Brightness.dark,
       colorScheme: scheme,
       scaffoldBackgroundColor: NorieColors.background,
@@ -110,6 +134,15 @@ abstract final class NorieTheme {
         indicatorColor: Color(0x335B5CE2),
       ),
     );
+    final text = base.textTheme;
+    return base.copyWith(
+        textTheme: text.copyWith(
+      titleLarge: text.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+      titleMedium: text.titleMedium
+          ?.copyWith(fontWeight: FontWeight.w600, letterSpacing: 0),
+      bodyMedium: text.bodyMedium?.copyWith(height: 1.5, letterSpacing: 0),
+      bodySmall: text.bodySmall?.copyWith(height: 1.4, letterSpacing: 0),
+    ));
   }
 }
 

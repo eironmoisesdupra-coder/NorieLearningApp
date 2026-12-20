@@ -3,23 +3,21 @@ import 'package:flutter/material.dart';
 import '../../theme/norie_theme.dart';
 import '../norie_app_context.dart';
 import '../norie_mascot_controller.dart';
-import '../voice/norie_voice_controller.dart';
+import '../../audio/norie_audio_manager.dart';
+import '../norie_mascot_view.dart';
+import '../norie_reaction_frame.dart';
 import 'norie_help_models.dart';
 import 'norie_help_service.dart';
 
 class NorieHelpSheet extends StatefulWidget {
   const NorieHelpSheet({
     required this.contextSnapshot,
-    required this.controller,
-    required this.voiceController,
     required this.onClose,
     required this.onAction,
     super.key,
   });
 
   final NorieContextSnapshot contextSnapshot;
-  final NorieMascotController controller;
-  final NorieVoiceController voiceController;
   final VoidCallback onClose;
   final ValueChanged<NorieHelpDestination> onAction;
 
@@ -31,79 +29,70 @@ class _NorieHelpSheetState extends State<NorieHelpSheet> {
   final TextEditingController _textController = TextEditingController();
   NorieHelpResponse? _response;
   bool _working = false;
-  late bool _voiceEnabled;
+  int _reply = 0;
 
-  @override
-  void initState() {
-    super.initState();
-    _voiceEnabled = widget.voiceController.enabled;
-    // The host and full-body mascot also listen to this controller. Notify
-    // after the sheet is mounted so they can rebuild outside this build pass.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) widget.controller.searching();
-    });
-  }
+  final _mascot = NorieMascotController()..idle();
+  final _scroll = ScrollController();
 
   @override
   void dispose() {
+    _mascot.dispose();
+    _scroll.dispose();
     _textController.dispose();
     super.dispose();
   }
 
-  Future<void> _ask() async {
+  Future<void> _ask([String? prompt]) async {
     if (_working) return;
-    final text = _textController.text;
+    final text = prompt ?? _textController.text;
+    FocusScope.of(context).unfocus();
 
     setState(() => _working = true);
-    widget.controller.think();
+    _mascot.think();
 
+    NorieHelpResponse response;
     try {
-      final response = await NorieHelpService.instance.answer(
+      response = await NorieHelpService.instance.answer(
         NorieHelpRequest(
           text: text,
           context: widget.contextSnapshot,
         ),
       );
-      if (!mounted) return;
-      setState(() {
-        _working = false;
-        _response = response;
-      });
-      widget.controller.speak(response.text);
     } catch (_) {
-      if (!mounted) return;
-      const response = NorieHelpResponse(
+      response = const NorieHelpResponse(
         kind: NorieHelpResponseKind.unavailable,
         text:
             'I could not answer that right now. You can still use the app normally or try one of the help topics below.',
       );
-      setState(() {
-        _working = false;
-        _response = response;
-      });
-      widget.controller.nervous();
     }
+    if (!mounted) return;
+    setState(() {
+      _working = false;
+      _response = response;
+      _reply++;
+    });
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+    if (prompt == null && response.kind != NorieHelpResponseKind.unavailable) {
+      _textController.clear();
+    }
+    _mascot.speak(response.text);
+    NorieAudioManager.instance.playUiSelect();
   }
 
   void _close() {
-    widget.controller.stopSpeaking();
-    widget.voiceController.stop();
     widget.onClose();
-  }
-
-  Future<void> _setVoiceEnabled(bool enabled) async {
-    await widget.voiceController.setEnabled(enabled);
-    if (!mounted) return;
-    setState(() => _voiceEnabled = enabled);
   }
 
   @override
   Widget build(BuildContext context) {
     final response = _response;
+    final size = MediaQuery.sizeOf(context).width < 380 ? 92.0 : 116.0;
 
     return Material(
       color: Colors.black.withValues(alpha: .50),
       child: SafeArea(
+        minimum:
+            EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
         child: Stack(
           children: [
             Positioned.fill(
@@ -117,8 +106,8 @@ class _NorieHelpSheetState extends State<NorieHelpSheet> {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 640),
                 child: Container(
-                  margin: const EdgeInsets.all(14),
-                  padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+                  margin: const EdgeInsets.all(10),
+                  padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
                     color: const Color(0xFF0D1832),
                     borderRadius: BorderRadius.circular(26),
@@ -134,6 +123,7 @@ class _NorieHelpSheetState extends State<NorieHelpSheet> {
                     ],
                   ),
                   child: SingleChildScrollView(
+                    controller: _scroll,
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -153,29 +143,13 @@ class _NorieHelpSheetState extends State<NorieHelpSheet> {
                                   ),
                                   SizedBox(height: 2),
                                   Text(
-                                    'App help + context-aware study guidance',
+                                    'Offline navigation guide',
                                     style: TextStyle(
                                       color: NorieColors.textSecondary,
-                                      fontSize: 10,
+                                      fontSize: 12,
                                     ),
                                   ),
                                 ],
-                              ),
-                            ),
-                            Tooltip(
-                              message: _voiceEnabled
-                                  ? 'Turn tutorial/help voice off'
-                                  : 'Turn tutorial/help voice on',
-                              child: FilterChip(
-                                selected: _voiceEnabled,
-                                onSelected: _setVoiceEnabled,
-                                avatar: Icon(
-                                  _voiceEnabled
-                                      ? Icons.volume_up_rounded
-                                      : Icons.volume_off_rounded,
-                                  size: 16,
-                                ),
-                                label: const Text('Voice'),
                               ),
                             ),
                             const SizedBox(width: 6),
@@ -187,15 +161,53 @@ class _NorieHelpSheetState extends State<NorieHelpSheet> {
                           ],
                         ),
                         const SizedBox(height: 14),
+                        Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Semantics(
+                                  label: 'Ask Norie about this screen',
+                                  button: true,
+                                  child: InkWell(
+                                    onTap: () => _ask('What can I do here?'),
+                                    child: NorieReactionFrame(
+                                      key: ValueKey(_reply),
+                                      size: size,
+                                      child: NorieMascotView(
+                                          controller: _mascot, size: size),
+                                    ),
+                                  )),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                  child: Semantics(
+                                      liveRegion: true,
+                                      child: Container(
+                                        padding: const EdgeInsets.all(12),
+                                        decoration: const BoxDecoration(
+                                          color: Color(0xffd7fbff),
+                                          borderRadius: BorderRadius.only(
+                                              topRight: Radius.circular(18),
+                                              bottomRight: Radius.circular(18),
+                                              bottomLeft: Radius.circular(18)),
+                                        ),
+                                        child: Text(
+                                            response?.text ??
+                                                'Hi, I’m Norie! Where would you like to go?',
+                                            style: const TextStyle(
+                                                color: Color(0xff0d1832),
+                                                height: 1.35,
+                                                fontSize: 15)),
+                                      ))),
+                            ]),
+                        const SizedBox(height: 12),
                         TextField(
                           controller: _textController,
                           enabled: !_working,
                           textInputAction: TextInputAction.send,
                           onSubmitted: (_) => _ask(),
                           decoration: InputDecoration(
-                            hintText:
-                                'Ask about this screen or Norie Learning…',
-                            prefixIcon: const Icon(Icons.search_rounded),
+                            hintText: 'Where to?',
+                            prefixIcon:
+                                const Icon(Icons.chat_bubble_outline_rounded),
                             suffixIcon: IconButton(
                               onPressed: _working ? null : _ask,
                               tooltip: 'Ask Norie',
@@ -213,24 +225,6 @@ class _NorieHelpSheetState extends State<NorieHelpSheet> {
                         ),
                         if (response != null) ...[
                           const SizedBox(height: 14),
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(
-                              color: NorieColors.cyan.withValues(alpha: .07),
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color: NorieColors.cyan.withValues(alpha: .22),
-                              ),
-                            ),
-                            child: Text(
-                              response.text,
-                              style: const TextStyle(
-                                color: NorieColors.textSecondary,
-                                height: 1.45,
-                              ),
-                            ),
-                          ),
                           if (response.quickActions.isNotEmpty) ...[
                             const SizedBox(height: 10),
                             Wrap(
@@ -252,13 +246,17 @@ class _NorieHelpSheetState extends State<NorieHelpSheet> {
                           ],
                         ],
                         const SizedBox(height: 10),
-                        const Text(
-                          'Try: “How do Credits work?”, “What can I do here?”, or “Replay the tutorial.”',
-                          style: TextStyle(
-                            color: NorieColors.textSecondary,
-                            fontSize: 9.5,
-                          ),
-                        ),
+                        if (response == null)
+                          Wrap(spacing: 8, children: [
+                            for (final prompt in [
+                              'What can I do here?',
+                              'Find lessons',
+                              'My progress'
+                            ])
+                              ActionChip(
+                                  label: Text(prompt),
+                                  onPressed: () => _ask(prompt)),
+                          ]),
                       ],
                     ),
                   ),

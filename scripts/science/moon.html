@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lunar lighting study | Norie Art Lab</title>
+<style>
+  body { margin:0; background:#071126; color:#f8fafc; font:16px 'Segoe UI',sans-serif; text-align:center }
+  main { display:grid; grid-template-rows:auto 1fr auto; height:100dvh }
+  h1 { font-size:1.25rem; margin:1rem }
+  section { min-height:0; overflow:hidden }
+  canvas { display:block }
+  label { display:grid; justify-items:center; gap:4px; padding:12px }
+  input { width:min(80%,440px); height:48px; accent-color:#c4a5ff }
+</style>
+<main>
+  <h1>Lunar lighting study</h1>
+  <section aria-label="Simulated lunar surface"></section>
+  <label>Orbital angle <output>Loading mesh</output><input type="range" min="0" max="360" value="90" disabled></label>
+</main>
+<script type="importmap">{"imports":{"three":"./three.module.js"}}</script>
+<script type="module">
+  import * as THREE from 'three';
+  import {OBJLoader} from './OBJLoader.js';
+  const viewport = document.querySelector('section');
+  const angle = document.querySelector('input');
+  const output = document.querySelector('output');
+  const scene = new THREE.Scene();
+  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 10);
+  camera.position.z = 4;
+  const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  viewport.append(renderer.domElement);
+  const model = await new OBJLoader().loadAsync('./moon.obj');
+  model.children[0].material = new THREE.MeshStandardMaterial({color:0xdddde0, roughness:1});
+  const sun = new THREE.DirectionalLight(0xfff8ec, 3.7);
+  scene.add(model, sun, new THREE.AmbientLight(0x819bcb, .15));
+  function draw() {
+    const radians = Number(angle.value) * Math.PI / 180;
+    sun.position.set(Math.sin(radians), 0, -Math.cos(radians));
+    output.value = `${angle.value}° · ${Math.round(50 * (1 - Math.cos(radians)))}% lit`;
+    renderer.render(scene, camera);
+  }
+  new ResizeObserver(() => {
+    const width = viewport.clientWidth, height = viewport.clientHeight;
+    if (!width || !height) return;
+    const scale = 1.09 / Math.min(width, height);
+    camera.right = width * scale;
+    camera.left = -camera.right;
+    camera.top = height * scale;
+    camera.bottom = -camera.top;
+    camera.updateProjectionMatrix();
+    renderer.setSize(width, height);
+    draw();
+  }).observe(viewport);
+  angle.disabled = false;
+  angle.addEventListener('input', draw);
+</script>
+</html>

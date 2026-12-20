@@ -43,6 +43,56 @@ void main() {
     }
   });
 
+  test('idle stays grounded through uneven blinks and speech has pauses', () {
+    Norie2DPose idle(double time) =>
+        Norie2DMotion.pose(Norie2DAction.idle, time);
+    expect(idle(.9).dy, 0);
+    expect(idle(.9).sy, greaterThan(idle(2.7).sy));
+    expect(idle(2.86).blink, 0);
+    expect(idle(5.86).blink, 1);
+    expect(idle(7.66).blink, 0);
+    expect(Norie2DMotion.pose(Norie2DAction.talk, .1).mouth, Norie2DMouth.o);
+    expect(
+        Norie2DMotion.pose(Norie2DAction.talk, 2.2).mouth, Norie2DMouth.smile);
+  });
+
+  test('walk alternates support, run lifts, then hands reach before pull', () {
+    Norie2DPose travel(double phase, {bool walking = false}) =>
+        Norie2DMotion.travel(phase, direction: 1, walking: walking);
+    expect(travel(.14, walking: true).footLift, greaterThan(0));
+    expect(travel(.42, walking: true).footLift, lessThan(0));
+    expect(travel(.14, walking: true).dy, 0);
+    expect(travel(.08).dy, lessThan(-10));
+    expect(travel(.61).armL, greaterThan(140));
+    expect(travel(.78).footLift, greaterThan(25));
+    expect(travel(1).footLift, closeTo(0, .001));
+    expect(travel(1).armL, 18);
+  });
+
+  testWidgets('speech repaints without rebuilding and only new lines replay',
+      (tester) async {
+    final controller = NorieMascotController()..speak('First');
+    addTearDown(controller.dispose);
+    Widget app() => MaterialApp(home: NorieMascotView(controller: controller));
+    await tester.pumpWidget(app());
+    final state = tester.state<Norie2DState>(find.byType(Norie2D));
+    final paint = find.byKey(const ValueKey('norie-2d-talk'));
+    final initial = tester.widget<CustomPaint>(paint);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(tester.widget<CustomPaint>(paint), same(initial));
+    await tester.pumpWidget(app());
+    expect(state.actionSeconds, greaterThan(.3));
+    final current = state.pose;
+    controller.speak('Second');
+    await tester.pump();
+    expect(state.actionSeconds, 0);
+    expect(state.pose.head, current.head);
+    expect(state.pose.armR, current.armR);
+    expect(state.pose.mouth, current.mouth);
+    await tester.pumpAndSettle();
+    expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
   test('reactions read clearly at their key moments', () {
     final cheer = Norie2DMotion.pose(Norie2DAction.cheer, .35);
     expect(cheer.eyes, Norie2DEyes.happy);

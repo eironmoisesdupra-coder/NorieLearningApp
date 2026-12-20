@@ -179,9 +179,7 @@ class _ScienceTrophyShelfState extends State<ScienceTrophyShelf> {
                           const SizedBox(height: 6),
                           Text(
                             unit.title,
-                            maxLines: 2,
                             textAlign: TextAlign.center,
-                            overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w900,
@@ -191,8 +189,7 @@ class _ScienceTrophyShelfState extends State<ScienceTrophyShelf> {
                             got
                                 ? 'Complete'
                                 : '${course.title} · $completed/${unit.lessons.length}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
                             style: TextStyle(
                               color: got
                                   ? NorieColors.green

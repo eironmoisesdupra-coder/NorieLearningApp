@@ -15,7 +15,6 @@ import 'tutorial/norie_tutorial_coordinator.dart';
 import 'tutorial/norie_tutorial_overlay.dart';
 import 'tutorial/norie_tutorial_models.dart';
 import 'tutorial/norie_tutorial_store.dart';
-import 'voice/norie_voice_controller.dart';
 
 class NorieMascotHost extends StatefulWidget {
   const NorieMascotHost({
@@ -37,12 +36,10 @@ class _NorieMascotHostState extends State<NorieMascotHost>
     with WidgetsBindingObserver {
   late final NorieMascotController _controller = NorieMascotController()
     ..addListener(_handleMascotChanged);
-  late final NorieVoiceController _voiceController = NorieVoiceController();
   late final NorieTutorialCoordinator _tutorialCoordinator =
       NorieTutorialCoordinator(
     controller: _controller,
     store: NorieTutorialStore(),
-    voiceController: _voiceController,
   )..addListener(_handleTutorialChanged);
 
   NorieContextSnapshot _contextSnapshot = const NorieContextSnapshot.home();
@@ -54,7 +51,6 @@ class _NorieMascotHostState extends State<NorieMascotHost>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    unawaited(_voiceController.loadEnabled());
   }
 
   @override
@@ -89,16 +85,18 @@ class _NorieMascotHostState extends State<NorieMascotHost>
     setState(() => _contextSnapshot = snapshot);
   }
 
-  void _showAssistant() {
+  ValueChanged<int>? _selectTab;
+
+  void _showAssistant([ValueChanged<int>? selectTab]) {
     if (_assistantVisible || !mounted) return;
+    _selectTab = selectTab;
     setState(() => _assistantVisible = true);
   }
 
   void _hideAssistant() {
     if (!_assistantVisible || !mounted) return;
+    _selectTab = null;
     setState(() => _assistantVisible = false);
-    _controller.stopSpeaking();
-    unawaited(_voiceController.stop());
   }
 
   Future<void> _handleHelpAction(NorieHelpDestination destination) async {
@@ -108,12 +106,17 @@ class _NorieMascotHostState extends State<NorieMascotHost>
       return;
     }
 
+    final selectTab = _selectTab;
     _hideAssistant();
-    widget.onNavigate?.call(destination);
+    if (selectTab != null && destination.tab != null) {
+      selectTab(destination.tab!);
+    } else {
+      widget.onNavigate?.call(destination);
+    }
   }
 
   bool get _showMascot {
-    return _assistantVisible ||
+    return !_assistantVisible &&
         (_controller.state != NorieMascotState.idle &&
             _controller.state != NorieMascotState.hidden);
   }
@@ -127,7 +130,6 @@ class _NorieMascotHostState extends State<NorieMascotHost>
     _controller
       ..removeListener(_handleMascotChanged)
       ..dispose();
-    _voiceController.dispose();
     super.dispose();
   }
 
@@ -147,7 +149,6 @@ class _NorieMascotHostState extends State<NorieMascotHost>
           widget.child,
           if (_showMascot &&
               (!NorieAccessibilityScope.readingFocusOf(context) ||
-                  _assistantVisible ||
                   _tutorialCoordinator.isActive))
             Positioned(
               right: 12,
@@ -176,12 +177,16 @@ class _NorieMascotHostState extends State<NorieMascotHost>
             ])),
           if (_assistantVisible)
             Positioned.fill(
-              child: NorieHelpSheet(
-                contextSnapshot: _contextSnapshot,
-                controller: _controller,
-                voiceController: _voiceController,
-                onClose: _hideAssistant,
-                onAction: _handleHelpAction,
+              child: TickerMode(
+                enabled: _appActive,
+                child: Overlay(initialEntries: [
+                  OverlayEntry(
+                      builder: (_) => NorieHelpSheet(
+                            contextSnapshot: _contextSnapshot,
+                            onClose: _hideAssistant,
+                            onAction: _handleHelpAction,
+                          ))
+                ]),
               ),
             ),
         ],

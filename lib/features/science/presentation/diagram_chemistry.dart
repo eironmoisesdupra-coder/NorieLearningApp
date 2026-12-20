@@ -10,7 +10,12 @@ const _chemistryFigures = {
   ),
   'chem2.kinetics.collisions': _barrier,
   'bio1.energy.enzymes': _barrier,
-  'chem1.bonding.polarity': _geometry,
+  'chem1.bonding.polarity': _Figure(
+    'When do bond dipoles cancel?',
+    'Arrows point toward the more electron-rich oxygen. In linear carbon dioxide the two equal pulls cancel. In bent water the sideways parts cancel, but both pulls have a component toward the oxygen, so water is polar.',
+    _dipoles,
+  ),
+  'chem2.gases.laws': _fixedVolume,
   'chem4.carbon.geometry': _geometry,
 };
 
@@ -31,6 +36,32 @@ const _geometry = _Figure(
   'Four identical C–H bonds point toward the corners of a tetrahedron. The solid wedge comes toward you; the striped bond goes behind the page. At about 109.5° apart, the bond dipoles cancel.',
   _methane,
 );
+
+void _dipoles(_Drawing drawing) {
+  void atom(String symbol, double x, double y, Color color) {
+    drawing.dot(x, y, color, 15);
+    drawing.label(symbol, x, y, _night, 17);
+  }
+
+  drawing.label('Linear', 70, 16, _blue);
+  drawing.label('Bent', 217, 16, _blue);
+  drawing.line(144, 8, 144, 181);
+  for (final side in [-1.0, 1.0]) {
+    final end = 70 + side * 48;
+    drawing.line(70, 83, end, 83, Colors.white);
+    drawing.line(70, 91, end, 91, Colors.white);
+    drawing.arrow(70 + side * 6, 56, end, 56, _gold);
+    atom('O', end, 87, _rose);
+    drawing.line(217, 66, 217 + side * 48, 103, Colors.white, 4);
+    drawing.arrow(217 + side * 54, 84, 217 + side * 21, 59, _gold);
+    atom('H', 217 + side * 48, 103, _blue);
+  }
+  atom('C', 70, 87, _mint);
+  atom('O', 217, 66, _rose);
+  drawing.arrow(217, 123, 217, 91, _mint);
+  drawing.label('No net pull', 70, 153, _mint);
+  drawing.label('Net pull up', 217, 153, _mint);
+}
 
 void _oxygen(_Drawing d) {
   void box(double x, double y, {bool paired = true}) {

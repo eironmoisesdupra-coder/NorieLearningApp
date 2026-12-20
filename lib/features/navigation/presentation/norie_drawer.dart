@@ -167,19 +167,6 @@ class NorieDrawer extends StatelessWidget {
                     const SizedBox(height: 18),
                     const _SectionLabel('ACCOUNT'),
                     _MenuItem(
-                      icon: Icons.checklist_rounded,
-                      label: 'Preview configuration',
-                      color: NorieColors.cyan,
-                      onTap: () => _open(context, const NorieSetupScreen()),
-                    ),
-                    _MenuItem(
-                      icon: Icons.save_alt_rounded,
-                      label: 'App & progress',
-                      color: NorieColors.cyan,
-                      onTap: () =>
-                          _open(context, const NorieAppProgressScreen()),
-                    ),
-                    _MenuItem(
                       icon: Icons.cloud_sync_rounded,
                       label: NorieAccountService.instance.isSignedIn
                           ? 'Cloud Account'
@@ -191,7 +178,7 @@ class NorieDrawer extends StatelessWidget {
                       ),
                     ),
                     _MenuItem(
-                      icon: Icons.person_rounded,
+                      icon: Icons.account_circle_rounded,
                       label: 'Profile',
                       color: NorieColors.cyan,
                       selected: selectedSection == NorieDrawerSection.profile,
@@ -222,6 +209,21 @@ class NorieDrawer extends StatelessWidget {
                           const NorieShopPlaceholderScreen(),
                         ),
                       ),
+                    const SizedBox(height: 18),
+                    const _SectionLabel('APP & SETTINGS'),
+                    _MenuItem(
+                      icon: Icons.settings_rounded,
+                      label: 'Settings',
+                      color: NorieColors.textSecondary,
+                      onTap: () => _open(context, const NorieSettingsScreen()),
+                    ),
+                    _MenuItem(
+                      icon: Icons.save_alt_rounded,
+                      label: 'App & progress',
+                      color: NorieColors.cyan,
+                      onTap: () =>
+                          _open(context, const NorieAppProgressScreen()),
+                    ),
                     _MenuItem(
                       icon: Icons.tune_rounded,
                       label: 'Learning Preferences',
@@ -235,15 +237,13 @@ class NorieDrawer extends StatelessWidget {
                       ),
                     ),
                     _MenuItem(
-                      icon: Icons.settings_rounded,
-                      label: 'Settings',
-                      color: NorieColors.textSecondary,
-                      onTap: () => _open(context, const NorieSettingsScreen()),
+                      icon: Icons.checklist_rounded,
+                      label: 'Preview configuration',
+                      color: NorieColors.cyan,
+                      onTap: () => _open(context, const NorieSetupScreen()),
                     ),
-                    const Divider(
-                      height: 28,
-                      color: NorieColors.border,
-                    ),
+                    const SizedBox(height: 18),
+                    const _SectionLabel('HELP & SUPPORT'),
                     _MenuItem(
                       icon: Icons.play_circle_outline_rounded,
                       label: 'Start Tutorial',

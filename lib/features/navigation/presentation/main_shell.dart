@@ -101,12 +101,12 @@ class _MainShellState extends State<MainShell> {
                 enabled: _index == index,
                 child: AnimatedSlide(
                   duration: _index == index && !NorieMotion.reduced(context)
-                      ? const Duration(milliseconds: 170)
+                      ? const Duration(milliseconds: 200)
                       : Duration.zero,
                   curve: Curves.easeOutCubic,
                   offset: _index == index || NorieMotion.reduced(context)
                       ? Offset.zero
-                      : const Offset(0, .012),
+                      : const Offset(0, .008),
                   child: screen,
                 )),
         ],
@@ -145,7 +145,7 @@ class _NorieDock extends StatelessWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 620),
           child: Container(
-            height: 70,
+            height: MediaQuery.textScalerOf(context).scale(10) > 12 ? 80 : 70,
             padding: const EdgeInsets.all(7),
             decoration: BoxDecoration(
               color: const Color(0xF20D1730),
@@ -169,6 +169,11 @@ class _NorieDock extends StatelessWidget {
               children: [
                 for (var index = 0; index < _items.length; index++)
                   Expanded(
+                    flex: index == 2
+                        ? 13
+                        : index == 3
+                            ? 11
+                            : 10,
                     child: _DockItem(
                       icon: _items[index].$1,
                       label: _items[index].$2,
@@ -205,7 +210,7 @@ class _DockItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final reduced = NorieMotion.reduced(context);
     final duration =
-        reduced ? Duration.zero : const Duration(milliseconds: 220);
+        reduced ? Duration.zero : const Duration(milliseconds: 180);
     return Semantics(
       button: true,
       selected: selected,
@@ -213,67 +218,54 @@ class _DockItem extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
+          highlightColor: accent.withValues(alpha: .22),
+          splashColor: accent.withValues(alpha: .28),
+          focusColor: Colors.white.withValues(alpha: .24),
           borderRadius: BorderRadius.circular(18),
           child: AnimatedContainer(
             duration: duration,
             curve: Curves.easeOutCubic,
-            padding: const EdgeInsets.symmetric(horizontal: 5),
+            padding: const EdgeInsets.symmetric(horizontal: 2),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(18),
-              gradient: selected
-                  ? LinearGradient(
-                      colors: [
-                        accent.withValues(alpha: .22),
-                        accent.withValues(alpha: .04),
-                      ],
-                    )
-                  : null,
-              border: selected
-                  ? Border.all(
-                      color: accent.withValues(alpha: .4),
-                    )
-                  : null,
+              color: accent.withValues(alpha: selected ? .14 : 0),
+              border: Border.all(color: selected ? accent : Colors.transparent),
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                AnimatedScale(
-                  scale: selected ? 1.08 : 1,
-                  duration: reduced
-                      ? Duration.zero
-                      : const Duration(milliseconds: 420),
-                  curve: Curves.elasticOut,
-                  child: AnimatedSlide(
-                    offset: selected ? const Offset(0, -.04) : Offset.zero,
-                    duration: duration,
-                    curve: Curves.easeOutBack,
-                    child: AnimatedContainer(
-                      duration: duration,
-                      width: 30,
-                      height: 26,
-                      decoration: BoxDecoration(
-                        color: selected ? accent : accent.withValues(alpha: .1),
-                        borderRadius: BorderRadius.circular(9),
-                      ),
-                      child: Icon(icon,
-                          size: 20,
-                          color: selected ? NorieColors.background : accent),
-                    ),
+                AnimatedContainer(
+                  duration: duration,
+                  curve: Curves.easeOutCubic,
+                  width: selected ? 40 : 26,
+                  height: 26,
+                  decoration: BoxDecoration(
+                    color: selected ? accent : Colors.transparent,
+                    borderRadius: BorderRadius.circular(13),
                   ),
+                  child: Icon(icon,
+                      size: 21,
+                      color: selected
+                          ? NorieColors.background
+                          : NorieColors.textSecondary),
                 ),
                 const SizedBox(height: 3),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.fade,
-                  style: TextStyle(
-                    fontSize: 8.5,
-                    fontWeight: selected ? FontWeight.w900 : FontWeight.w700,
-                    color: selected
-                        ? NorieColors.textPrimary
-                        : NorieColors.textSecondary,
-                  ),
-                ),
+                Flexible(
+                    child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          style: TextStyle(
+                            fontSize: 11,
+                            letterSpacing: 0,
+                            fontWeight:
+                                selected ? FontWeight.w900 : FontWeight.w700,
+                            color: selected
+                                ? NorieColors.textPrimary
+                                : NorieColors.textSecondary,
+                          ),
+                        ))),
               ],
             ),
           ),

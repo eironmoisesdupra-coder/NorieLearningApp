@@ -15,19 +15,32 @@ class NorieHelpService {
       );
     }
 
-    final query = raw.toLowerCase();
+    final query =
+        raw.toLowerCase().replaceAll(RegExp('[^a-z0-9]+'), ' ').trim();
+    final destination = _classify(query);
+    if (destination != null) {
+      final intent = _intents[destination]!;
+      return NorieHelpResponse(
+          kind: NorieHelpResponseKind.appHelp,
+          text: intent.reply,
+          quickActions: [
+            NorieHelpQuickAction(label: intent.label, destination: destination)
+          ]);
+    }
 
-    if (query.contains('credit') || RegExp(r'\\bxp\\b').hasMatch(query)) {
+    if (query.contains('credit') || RegExp(r'\bxp\b').hasMatch(query)) {
       return const NorieHelpResponse(
         kind: NorieHelpResponseKind.appHelp,
-        text: 'XP tracks your learning progress and levels. Credits are Norie’s spendable reward currency, earned from eligible lessons, challenges, and other milestones.',
+        text:
+            'XP tracks your learning progress and levels. Credits are Norie’s spendable reward currency, earned from eligible lessons, challenges, and other milestones.',
       );
     }
 
     if (query.contains('tutorial') || query.contains('guide me')) {
       return const NorieHelpResponse(
         kind: NorieHelpResponseKind.appHelp,
-        text: 'Start the complete app guide, then use Contents to search or jump to any section. It covers lessons, quizzes, AI Study, anatomy, progress, accounts, settings, and offline use.',
+        text:
+            'Start the complete app guide, then use Contents to search or jump to any section. It covers lessons, quizzes, AI Study, anatomy, progress, accounts, settings, and offline use.',
         quickActions: [
           NorieHelpQuickAction(
             label: 'Start Tutorial',
@@ -40,7 +53,8 @@ class NorieHelpService {
     if (query.contains('anatom')) {
       return const NorieHelpResponse(
         kind: NorieHelpResponseKind.appHelp,
-        text: 'The Anatomy Lab lets you explore body systems in 3D, rotate and zoom the model, and practice identification.',
+        text:
+            'The Anatomy Lab lets you explore body systems in 3D, rotate and zoom the model, and practice identification.',
         quickActions: [
           NorieHelpQuickAction(
             label: 'Open Anatomy Lab',
@@ -53,7 +67,8 @@ class NorieHelpService {
     if (query.contains('challenge') || query.contains('speed quiz')) {
       return const NorieHelpResponse(
         kind: NorieHelpResponseKind.appHelp,
-        text: 'Challenges are short practice runs. Daily Challenge focuses on steady progress, while Speed Quiz adds a timer.',
+        text:
+            'Challenges are short practice runs. Daily Challenge focuses on steady progress, while Speed Quiz adds a timer.',
         quickActions: [
           NorieHelpQuickAction(
             label: 'Go to Challenges',
@@ -69,7 +84,8 @@ class NorieHelpService {
         query.contains('generate question')) {
       return const NorieHelpResponse(
         kind: NorieHelpResponseKind.appHelp,
-        text: 'AI Study can turn your notes or supported files into practice questions and flashcards grounded in your source.',
+        text:
+            'AI Study can turn your notes or supported files into practice questions and flashcards grounded in your source.',
         quickActions: [
           NorieHelpQuickAction(
             label: 'Open AI Study',
@@ -90,7 +106,8 @@ class NorieHelpService {
     if (_looksLikeLearningQuestion(query)) {
       return const NorieHelpResponse(
         kind: NorieHelpResponseKind.learningRedirect,
-        text: 'That’s a learning question. Use AI Study so I can answer from your lesson or source material instead of guessing.',
+        text:
+            'That’s a learning question. Use AI Study so I can answer from your lesson or source material instead of guessing.',
         quickActions: [
           NorieHelpQuickAction(
             label: 'Open AI Study',
@@ -102,9 +119,140 @@ class NorieHelpService {
 
     return NorieHelpResponse(
       kind: NorieHelpResponseKind.appHelp,
-      text: 'I can help with navigation, XP and Credits, quizzes, Anatomy Lab, AI Study, tutorials, or what to do in ${_areaLabel(request.context.area)}.',
+      text:
+          'I can help with navigation, XP and Credits, quizzes, Anatomy Lab, AI Study, tutorials, or what to do in ${_areaLabel(request.context.area)}.',
       quickActions: _contextActions(request.context.area),
     );
+  }
+
+  static const _intents = {
+    NorieHelpDestination.progress: (
+      label: 'Open Progress',
+      reply:
+          'Progress shows your mastery and streak. Scroll down for trophies and achievements.',
+      examples: [
+        'progress',
+        'achievements',
+        'badges',
+        'streak',
+        'mastery',
+        'trophies',
+        'stats',
+        'scores',
+        'rank'
+      ]
+    ),
+    NorieHelpDestination.settings: (
+      label: 'Open Settings',
+      reply:
+          'In Settings, choose Sound & music, Accessibility, Exam goal & reminder, or App & progress for backups.',
+      examples: [
+        'settings',
+        'sound',
+        'volume',
+        'music',
+        'mute',
+        'audio',
+        'sfx',
+        'accessibility',
+        'backup',
+        'back up',
+        'restore',
+        'reminder',
+        'text size',
+        'motion',
+        'updates'
+      ]
+    ),
+    NorieHelpDestination.account: (
+      label: 'Open Account',
+      reply: 'Open Account to sign in or manage your learner account.',
+      examples: ['account', 'login', 'log in', 'sign in', 'sign up', 'password']
+    ),
+    NorieHelpDestination.profile: (
+      label: 'Open Profile',
+      reply:
+          'Open Profile, then Profile studio to change your picture or explore your collection.',
+      examples: ['profile', 'avatar', 'picture', 'collection', 'photo']
+    ),
+    NorieHelpDestination.home: (
+      label: 'Go Home',
+      reply: 'Home shows your daily goal and where to continue studying.',
+      examples: ['home', 'dashboard', 'main screen']
+    ),
+    NorieHelpDestination.learn: (
+      label: 'Open Learn',
+      reply:
+          'In Learn, choose your science subject and grade to find your plan, starting check and lessons.',
+      examples: [
+        'learn',
+        'lessons',
+        'subjects',
+        'biology',
+        'chemistry',
+        'physics',
+        'earth and space',
+        'starting check',
+        'science plan',
+        'courses',
+        'roadmap'
+      ]
+    ),
+  };
+
+  static NorieHelpDestination? _classify(String query) {
+    final words = query.split(' ').take(64).toSet();
+    if (words.intersection({
+          'tutorial',
+          'anatomy',
+          'challenge',
+          'challenges',
+          'credits'
+        }).isNotEmpty ||
+        query.contains('ai study') ||
+        query.contains('study set') ||
+        query.contains('speed quiz')) {
+      return null;
+    }
+    if (RegExp(r'^(explain|teach me|solve|what is|what are|why|how does) ')
+            .hasMatch(query) &&
+        words.intersection({'biology', 'chemistry', 'physics'}).isNotEmpty) {
+      return null;
+    }
+    var best = .69;
+    NorieHelpDestination? result;
+    for (final entry in _intents.entries) {
+      for (final example in entry.value.examples) {
+        if (example.contains(' ')) {
+          if (' $query '.contains(' $example ')) return entry.key;
+          continue;
+        }
+        for (final word in words) {
+          if (word == example || '${word}s' == example) return entry.key;
+          if (word.length < 5 || (word.length - example.length).abs() > 1) {
+            continue;
+          }
+          final score = _similarity(word, example);
+          if (score > best) {
+            best = score;
+            result = entry.key;
+          }
+        }
+      }
+    }
+    return result;
+  }
+
+  static double _similarity(String word, String example) {
+    Set<String> pairs(String value) => {
+          for (var index = 1; index < value.length; index++)
+            value.substring(index - 1, index + 1)
+        };
+    final input = pairs(word);
+    final target = pairs(example);
+    return 2 *
+        input.intersection(target).length /
+        (input.length + target.length);
   }
 
   static bool _isContextHelp(String query) {

@@ -43,6 +43,116 @@ void phone(WidgetTester tester) {
 }
 
 void main() {
+  testWidgets('Norie climbs onto Home landmarks and follows scrolling',
+      (tester) async {
+    await reset(tester);
+    phone(tester);
+    await tester.pumpWidget(app(const HomeScreen(embedded: true)));
+    final scroll =
+        tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+    final climber = find.byKey(const ValueKey('home-climber'));
+    final lab = find.byKey(const ValueKey('home-norie'));
+    scroll.jumpTo(tester.getBottomLeft(lab).dy + 10);
+    await tester.pump();
+    await tester.pump();
+    final start = tester.getCenter(climber);
+    await tester.pump(const Duration(milliseconds: 400));
+    final running = tester.getCenter(climber);
+    expect(running.dy, greaterThan(start.dy + 20));
+    await tester.pump(const Duration(milliseconds: 500));
+    final grip = tester.getCenter(climber);
+    expect(grip.dy, greaterThan(running.dy + 20));
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(tester.getCenter(climber).dy, lessThan(grip.dy - 20));
+    expect(climber.hitTestable(), findsOneWidget);
+    expect(find.byKey(const ValueKey('set-exam-goal')).hitTestable(),
+        findsOneWidget);
+    await tester.tap(climber);
+    await tester.pump();
+    await tester.tap(climber);
+    await tester.pump();
+    final perched = tester.getCenter(climber);
+    scroll.jumpTo(scroll.maxScrollExtent);
+    await tester.pump();
+    await tester.pump();
+    expect((tester.getCenter(climber) - perched).distance, lessThan(1));
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(climber.hitTestable(), findsOneWidget);
+    final interrupted = tester.getCenter(climber);
+    scroll.jumpTo(0);
+    await tester.pump();
+    await tester.pump();
+    expect((tester.getCenter(climber) - interrupted).distance, lessThan(1));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump();
+    await tester.pump();
+    expect(climber, findsNothing);
+    expect(lab.hitTestable(), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Home keeps the speech bubble with Norie and Shop in the header',
+      (tester) async {
+    await reset(tester);
+    phone(tester);
+    await tester.pumpWidget(app(const HomeScreen(embedded: true)));
+    final norie = find.byKey(const ValueKey('home-norie'));
+    final bubble = find.byKey(const ValueKey('home-speech'));
+    final shop = find.byTooltip('Norie Shop');
+    expect(shop, findsOneWidget);
+    for (final target in [
+      shop,
+      find.byTooltip('Open menu'),
+      find.byTooltip('Tutorial & help')
+    ]) {
+      final size = tester.getSize(target);
+      expect(size.shortestSide, greaterThanOrEqualTo(kMinInteractiveDimension));
+    }
+    expect(
+        tester.getBottomLeft(shop).dy, lessThan(tester.getTopLeft(bubble).dy));
+    final origin = tester.getCenter(norie);
+    expect(norie.hitTestable(), findsOneWidget);
+    expect(tester.getBottomLeft(find.text('Start lesson')).dy,
+        lessThan(tester.getTopLeft(bubble).dy));
+    expect(find.text('Start lesson').hitTestable(), findsOneWidget);
+    final gap = tester.getCenter(bubble) - origin;
+    await tester.pump(const Duration(seconds: 4));
+    expect((tester.getCenter(norie) - origin).distance, greaterThan(10));
+    expect((tester.getCenter(bubble) - tester.getCenter(norie) - gap).distance,
+        lessThan(.01));
+    await tester.tap(bubble);
+    await tester.pump();
+    expect(find.text("Let's go!"), findsOneWidget);
+    final paused = tester.getCenter(norie);
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.getCenter(norie), paused);
+
+    final drag = await tester.startGesture(paused);
+    await tester.pump(const Duration(milliseconds: 600));
+    await drag.moveBy(const Offset(0, 200));
+    await tester.pump();
+    expect(tester.getCenter(norie.last).dy, closeTo(paused.dy + 200, 1));
+    await drag.up();
+    await tester.pump();
+    expect(tester.getCenter(norie), paused);
+    await tester.pump(const Duration(seconds: 7));
+    expect((tester.getCenter(norie) - paused).distance, greaterThan(5));
+
+    tester.binding.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(
+        tester.binding.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await tester.pump();
+    final stationary = tester.getCenter(norie);
+    await tester.pump(const Duration(seconds: 4));
+    expect(tester.getCenter(norie), stationary);
+    await tester.tap(shop);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Rewards'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('Home counts a study day once without granting XP',
       (tester) async {
     await reset(tester);
@@ -53,6 +163,9 @@ void main() {
     final rank = NorieProgression.instance.snapshot;
     final target =
         '${rank.xpRequiredForNextLevel - rank.xpIntoLevel} XP to level ${rank.level + 1}';
+    await tester.scrollUntilVisible(find.text(target), 120,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pump();
     expect(find.text(target), findsOneWidget);
     final bar = find.bySemanticsLabel(RegExp(RegExp.escape(target)));
     expect(bar, findsOneWidget);
@@ -67,6 +180,38 @@ void main() {
     expect(progress.snapshot.totalXp, before);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Home fills the bar without resetting a 101-day streak',
+      (tester) async {
+    final now = DateTime.now();
+    final progress = NorieProgression.instance;
+    await tester.runAsync(() async {
+      SharedPreferences.setMockInitialValues({
+        'norie.studyDates': List.generate(
+            100,
+            (offset) => DateTime(now.year, now.month, now.day - offset - 1)
+                .toIso8601String()
+                .split('T')
+                .first),
+      });
+      progress.resetAsyncQueuesForTesting();
+      await progress.load();
+      expect(progress.currentStreak, 100);
+      expect(progress.credits, 0);
+      progress.recordStudySession();
+      await progress.flushPendingSaves();
+    });
+    expect(progress.totalXp, 60);
+    expect(progress.credits, 885);
+    await tester.pumpWidget(app(const HomeScreen(embedded: true)));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.scrollUntilVisible(find.text('101 days').hitTestable(), 150,
+        scrollable: find.byType(Scrollable).first);
+    final bar = find.byWidgetPredicate((widget) =>
+        widget is LinearProgressIndicator &&
+        widget.semanticsLabel == 'Study streak: 101 days, goal 100');
+    expect(tester.widget<LinearProgressIndicator>(bar).value, 1.0);
   });
 
   testWidgets('Home opens real Challenge and Profile screens', (tester) async {
@@ -181,31 +326,120 @@ void main() {
     });
     expect(NorieProgression.instance.bestStudyStreak, 3);
     expect(NorieProgression.instance.currentStreak, 0);
-    await tester.pumpWidget(app(const ChallengeScreen()));
-    await tester.pumpAndSettle();
+    await tester.pumpWidget(app(const HomeScreen(embedded: true)));
+    await tester.pump(const Duration(seconds: 1));
     await tester.scrollUntilVisible(
-        find.textContaining('Comeback mission').hitTestable(), 150,
+        find.text('Streak rewards').hitTestable(), 150,
         scrollable: find.byType(Scrollable).first);
+    expect(find.textContaining('Comeback mission'), findsOneWidget);
+    await tester.tap(find.text('Streak rewards'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.ensureVisible(find.textContaining('Day 7 '));
+    await tester.pump();
     expect(find.bySemanticsLabel('3 days, earned'), findsOneWidget);
     expect(find.bySemanticsLabel('7 days, locked'), findsOneWidget);
   });
+
+  for (final reduced in [false, true]) {
+    testWidgets('Weekly intro waits for the learner, reduced motion: $reduced',
+        (tester) async {
+      await reset(tester);
+      phone(tester);
+      await tester.pumpWidget(app(Builder(
+          builder: (context) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(
+                  accessibleNavigation: true,
+                  disableAnimations: reduced,
+                ),
+                child: const WeeklyChallengeScreen(),
+              ))));
+      await tester.pump();
+      expect(find.text('Skip intro'), reduced ? findsNothing : findsOneWidget);
+      expect(
+          find.text('Enter dungeon'), reduced ? findsOneWidget : findsNothing);
+      if (!reduced) {
+        expect(find.text('THE VAULT OPENS'), findsOneWidget);
+        await tester.pump(const Duration(seconds: 3));
+        expect(find.text('The stone doors slide apart.'), findsOneWidget);
+        await tester.pump(const Duration(seconds: 2));
+        expect(find.text('Two amber eyes open in the dark.'), findsOneWidget);
+        await tester.pump(const Duration(seconds: 3));
+        expect(find.text('“I am Vesper. I guard this vault.”'), findsOneWidget);
+        await tester.pump(const Duration(seconds: 3));
+        expect(find.byIcon(Icons.diamond_rounded), findsNWidgets(10));
+        expect(find.text('Enter dungeon'), findsNothing);
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 150));
+        expect(find.text('Skip intro'), findsOneWidget);
+        expect(find.text('Enter dungeon').hitTestable(), findsNothing);
+        await tester.pump(const Duration(milliseconds: 350));
+        final fade = find.ancestor(
+            of: find.text('Enter dungeon'),
+            matching: find.byType(FadeTransition));
+        expect(tester.widget<FadeTransition>(fade.first).opacity.value,
+            inExclusiveRange(0, 1));
+      }
+      await tester.pumpAndSettle();
+      expect(find.text('Skip intro'), findsNothing);
+      expect(find.text('Enter dungeon'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 10));
+      expect(find.text('Question 1 of 20'), findsNothing);
+      await tester.tap(find.byTooltip('Play cutscene'));
+      await tester.pump();
+      expect(find.text('THE VAULT OPENS'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
+      expect(find.text('Skip intro'), findsOneWidget);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Enter dungeon'));
+      await tester.tap(find.text('Enter dungeon'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 900));
+      expect(find.text('Skip fire'), reduced ? findsNothing : findsOneWidget);
+      expect(find.text('Question 1 of 20'),
+          reduced ? findsOneWidget : findsNothing);
+      await tester.pumpAndSettle();
+      expect(find.text('Question 1 of 20'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Enter dungeon'), findsOneWidget);
+    });
+  }
 
   testWidgets('Challenge opens the mixed science round', (tester) async {
     await reset(tester);
     await tester.pumpWidget(app(const ChallengeScreen()));
     await tester.pumpAndSettle();
     for (final mode in ['Daily Challenge', 'Speed Quiz']) {
+      await tester.scrollUntilVisible(find.text(mode), 150,
+          scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
       expect(find.text(mode), findsOneWidget, reason: mode);
+      expect(find.text(mode).hitTestable(), findsOneWidget, reason: mode);
     }
     await tester.scrollUntilVisible(
         find.text('Weekly Challenge').hitTestable(), 150,
         scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Weekly Challenge'));
+    await tester.pump();
+    expect(find.text('Grade 11'), findsNothing);
+    expect(find.text('Grade 12'), findsNothing);
+    expect(find.text('Enter dungeon'), findsNothing);
+    await tester.pump(const Duration(milliseconds: 2200));
+    expect(find.text('Vesper'), findsOneWidget);
+    expect(find.text('Question 1 of 20'), findsNothing);
+    await tester.tap(find.text('Skip intro'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Grade 11'));
+    expect(find.text('Question 1 of 20'), findsNothing);
+    await tester.ensureVisible(find.text('Enter dungeon'));
+    await tester.tap(find.text('Enter dungeon'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('Skip fire'));
     await tester.pumpAndSettle();
-    expect(find.text('Question 1 of 8'), findsOneWidget);
+    expect(find.text('Question 1 of 20'), findsOneWidget);
     expect(find.text('SOON'), findsNothing);
   });
 
@@ -253,6 +487,7 @@ void main() {
 
   for (final (name, screen) in [
     ('Home', const HomeScreen(embedded: true)),
+    ('Progress', const ProgressScreen()),
     ('Challenge', const ChallengeScreen()),
     ('Weekly Challenge', const WeeklyChallengeScreen()),
     ('About Norie', const AboutNorieScreen()),
@@ -266,6 +501,10 @@ void main() {
       // waiting to settle; our own animations finish well within it.
       await tester.pump(const Duration(seconds: 8));
       expect(tester.takeException(), isNull);
+      if (screen is WeeklyChallengeScreen) {
+        await tester.pumpAndSettle();
+        expect(find.byTooltip('Play cutscene'), findsOneWidget);
+      }
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -2000));
       await tester.pump(const Duration(seconds: 3));
       expect(tester.takeException(), isNull);

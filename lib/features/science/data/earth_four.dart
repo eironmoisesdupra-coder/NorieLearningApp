@@ -125,6 +125,7 @@ final _essFour = [
       ]),
   _earthUnit('earth4.solar.geometry', 'Term 2', 'Earth, Moon & Sun',
       'Seasons, Lunar Phases and Eclipses',
+      secondCardVisual: 'moon-phases',
       goals: [
         'Relate seasonal sunlight to axial tilt.',
         'Use alignment and orbital inclination to explain phases and eclipses.'

@@ -1,6 +1,11 @@
 part of 'science_diagram.dart';
 
 const _biologyFigures = {
+  'bio1.cells.transport': _Figure(
+    'Osmosis across a cell membrane',
+    'At equal starting pressure, only water can cross this membrane. Water moves both ways, but more moves out toward the higher sucrose concentration. The cell initially loses water. Gold dots represent sucrose.',
+    _osmosis,
+  ),
   'bio1.cells.organelles': _Figure(
     'Inside an animal cell',
     'The membrane controls entry and exit. Inside, the nucleus holds most DNA. Ribosomes build proteins, and mitochondria make much of the ATP during aerobic respiration.',
@@ -22,6 +27,29 @@ const _biologyFigures = {
     _pyramid,
   ),
 };
+
+void _osmosis(_Drawing drawing) {
+  drawing.label('Inside', 63, 14, _blue);
+  drawing.label('Outside', 225, 14, _blue);
+  drawing.label('0.1 M sucrose', 63, 37, _gold);
+  drawing.label('0.2 M sucrose', 225, 37, _gold);
+  for (final row in [59.0, 72.0, 85.0, 98.0, 111.0, 124.0, 137.0]) {
+    for (final side in [-1.0, 1.0]) {
+      drawing.line(144 + side * 11, row, 144 + side * 2, row, _blue);
+      drawing.dot(144 + side * 13, row, _blue, 5);
+    }
+  }
+  for (final row in [68.0, 99.0, 130.0]) {
+    for (final column in [37.0, 225.0, 258.0]) {
+      drawing.dot(column, row, _gold, 6);
+    }
+  }
+  drawing.arrow(78, 77, 201, 77, Colors.white);
+  drawing.arrow(201, 103, 78, 103, Colors.white);
+  drawing.arrow(78, 129, 201, 129, Colors.white);
+  drawing.label('Net water movement', 115, 166, _mint);
+  drawing.arrow(201, 166, 258, 166, _mint);
+}
 
 void _cell(_Drawing d) {
   const body = Rect.fromLTRB(9, 22, 184, 174);

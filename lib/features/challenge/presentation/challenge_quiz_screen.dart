@@ -7,7 +7,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../../core/mascot/norie_mascot_scope.dart';
+import '../../../core/mascot/norie2d/norie_2d.dart';
+import '../../../core/mascot/norie_reaction_frame.dart';
 import '../../../core/progression/norie_progression.dart';
 import '../../../core/theme/norie_theme.dart';
 import '../domain/challenge_question.dart';
@@ -142,10 +143,6 @@ class _ChallengeQuizScreenState extends State<ChallengeQuizScreen>
         _score++;
       }
     });
-
-    if (isCorrect) {
-      NorieMascotScope.maybeOf(context)?.controller.correct();
-    }
   }
 
   void _next() {
@@ -212,6 +209,12 @@ class _ChallengeQuizScreenState extends State<ChallengeQuizScreen>
     final question = _questions[_current];
     final progress = (_current + 1) / _questions.length;
     final correct = _selectedIndex == question.correctIndex;
+    final reaction = _checked
+        ? (correct ? Norie2DAction.cheer : Norie2DAction.oops)
+        : _selectedIndex != null
+            ? Norie2DAction.think
+            : (_isSpeed ? Norie2DAction.determined : Norie2DAction.wave);
+    final size = MediaQuery.sizeOf(context).height < 600 ? 48.0 : 68.0;
 
     return Scaffold(
       appBar: AppBar(
@@ -226,6 +229,43 @@ class _ChallengeQuizScreenState extends State<ChallengeQuizScreen>
               ),
             ),
         ],
+        bottom: PreferredSize(
+          preferredSize: Size.fromHeight(size + 8),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+              child: Row(
+                children: [
+                  NorieReactionFrame(
+                    key: ValueKey((_current, _selectedIndex, _checked)),
+                    size: size,
+                    child: Norie2D(action: reaction, size: size),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: LinearProgressIndicator(
+                      value: progress,
+                      minHeight: 7,
+                      borderRadius: BorderRadius.circular(99),
+                      color:
+                          _isSpeed ? NorieColors.orange : NorieColors.magenta,
+                      backgroundColor: NorieColors.surfaceElevated,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    '${_current + 1}/${_questions.length}',
+                    style: const TextStyle(
+                      color: NorieColors.textSecondary,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
       body: SafeArea(
         top: false,
@@ -235,29 +275,6 @@ class _ChallengeQuizScreenState extends State<ChallengeQuizScreen>
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 36),
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: LinearProgressIndicator(
-                        value: progress,
-                        minHeight: 7,
-                        borderRadius: BorderRadius.circular(99),
-                        color:
-                            _isSpeed ? NorieColors.orange : NorieColors.magenta,
-                        backgroundColor: NorieColors.surfaceElevated,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Text(
-                      '${_current + 1}/${_questions.length}',
-                      style: const TextStyle(
-                        color: NorieColors.textSecondary,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 24),
                 Wrap(
                   spacing: 8,
                   runSpacing: 6,

@@ -12,7 +12,7 @@ const bundle = await build({ stdin: { contents: `import {AtlasScene} from './src
 const server = http.createServer(async (req, res) => {
   const name = path.basename(new URL(req.url, 'http://localhost').pathname);
   try {
-    if (name === 'test.html') { res.setHeader('Content-Type', 'text/html'); res.end('<style>body{margin:0}canvas{width:800px;height:800px}</style><canvas></canvas><script type="module" src="scene.js"></script>'); }
+    if (name === 'test.html') { res.setHeader('Content-Type', 'text/html'); res.end('<style>body{margin:0}canvas{display:block;width:100vw;height:100vh}</style><canvas></canvas><script type="module" src="scene.js"></script>'); }
     else if (name === 'scene.js') { res.setHeader('Content-Type', 'text/javascript'); res.end(bundle.outputFiles[0].contents); }
     else { res.setHeader('Content-Type', name.endsWith('.json') ? 'application/json' : 'model/gltf-binary'); res.end(await fs.readFile(path.join(assets, name))); }
   } catch { res.writeHead(404).end(); }
@@ -71,6 +71,33 @@ try {
   for (const name of ['foreignRejected', 'invalidRejected', 'hiddenRejected', 'clearedWhenHidden', 'invisible', 'restored', 'cameraFinite']) assert.equal(checks[name], true, name);
   await page.waitForTimeout(250);
   if (process.argv[3]) await page.screenshot({ path: process.argv[3] });
+  for (const [width, height, view] of [[800, 800, 'left'], [320, 640, 'top'], [360, 740, 'front']]) {
+    await page.evaluate(view => window.atlas.command('camera', { view }), view);
+    await page.setViewportSize({ width, height });
+    await page.waitForFunction(aspect => Math.abs(window.atlas.camera.aspect - aspect) < .0001, width / height);
+    const pixels = await page.evaluate(() => {
+      const { renderer, scene, camera } = window.atlas;
+      renderer.render(scene, camera);
+      const gl = renderer.getContext();
+      const { drawingBufferWidth: width, drawingBufferHeight: height } = gl;
+      const data = new Uint8Array(width * height * 4);
+      gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, data);
+      let visible = 0, clipped = 0;
+      for (let index = 0; index < width * height; index++) {
+        if (Math.abs(data[index * 4 + 1] - data[1]) < 18) continue;
+        visible++;
+        if (index % width === 0 || index % width === width - 1 || index < width || index >= width * (height - 1)) clipped++;
+      }
+      window.events = [];
+      return { visible, clipped };
+    });
+    assert.ok(pixels.visible > 300 && !pixels.clipped, `${view}: ${JSON.stringify(pixels)}`);
+    if (process.argv[3]) await page.screenshot({ path: `${process.argv[3]}.${view}.png` });
+    if (view === 'front') {
+      await page.locator('canvas').click({ position: { x: width / 2, y: height / 2 } });
+      await page.waitForFunction(id => window.events.some(event => event.type === 'selected' && event.payload.id === id), ids.right);
+    }
+  }
   await page.evaluate(() => { window.atlas.dispose(); window.atlas.dispose(); });
   assert.deepEqual(errors, []);
   console.log('PASS: actual mesh picking, same-reference comparison colors, cross-reference/invalid/hidden rejection, layer/global alpha, restore, camera preset and repeated disposal; external networking blocked.');

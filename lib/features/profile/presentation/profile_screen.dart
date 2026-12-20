@@ -13,7 +13,7 @@ import 'norie_appearance_studio.dart';
 import '../../../core/theme/norie_theme.dart';
 import '../../../core/widgets/norie_fun.dart';
 import '../data/norie_profile_photo_store.dart';
-import '../../../core/widgets/norie_ambient_backdrop.dart';
+import '../../../core/widgets/science_scene.dart';
 import '../../commerce/presentation/norie_shop_placeholder_screen.dart';
 import '../../commerce/presentation/subscription_placeholder_screen.dart';
 import '../../account/presentation/account_screen.dart';
@@ -53,10 +53,10 @@ class ProfileScreen extends StatelessWidget {
       body: Stack(
         children: [
           const Positioned.fill(
-            child: NorieAmbientBackdrop(
-              primary: NorieColors.cyan,
-              secondary: NorieColors.violet,
-            ),
+            child: ScienceScene(
+                sky: ScienceSky.chemistry,
+                subtle: true,
+                child: SizedBox.expand()),
           ),
           SafeArea(
             child: AnimatedBuilder(
@@ -82,34 +82,37 @@ class ProfileScreen extends StatelessWidget {
                           children: [
                             if (embedded)
                               Builder(
-                                builder: (drawerContext) => Row(
-                                  children: [
-                                    IconButton(
-                                      onPressed: () =>
-                                          Scaffold.of(drawerContext)
-                                              .openDrawer(),
-                                      tooltip: 'Open menu',
-                                      style: IconButton.styleFrom(
-                                        backgroundColor: NorieColors.surface,
-                                        side: const BorderSide(
-                                            color: NorieColors.border),
-                                      ),
-                                      icon: const Icon(Icons.menu_rounded),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    const Expanded(
-                                        child: Text(
-                                      'Profile',
-                                      style: TextStyle(
-                                        fontSize: 21,
-                                        fontWeight: FontWeight.w900,
-                                      ),
+                                builder: (drawerContext) => ScienceBanner(
+                                    accent: NorieColors.cyan,
+                                    child: Row(
+                                      children: [
+                                        IconButton(
+                                          onPressed: () =>
+                                              Scaffold.of(drawerContext)
+                                                  .openDrawer(),
+                                          tooltip: 'Open menu',
+                                          style: IconButton.styleFrom(
+                                            backgroundColor:
+                                                NorieColors.surface,
+                                            side: const BorderSide(
+                                                color: NorieColors.border),
+                                          ),
+                                          icon: const Icon(Icons.menu_rounded),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        const Expanded(
+                                            child: Text(
+                                          'Profile',
+                                          style: TextStyle(
+                                            fontSize: 21,
+                                            fontWeight: FontWeight.w900,
+                                          ),
+                                        )),
+                                        const NorieTutorialReplayButton(
+                                            definition:
+                                                NorieTutorialCatalog.profile),
+                                      ],
                                     )),
-                                    const NorieTutorialReplayButton(
-                                        definition:
-                                            NorieTutorialCatalog.profile),
-                                  ],
-                                ),
                               ),
                             if (embedded) const SizedBox(height: 22),
                             if (NorieProductFocus.showsShop ||
@@ -171,7 +174,7 @@ class ProfileScreen extends StatelessWidget {
                                     'Profile studio · picture & collection'),
                                 style: FilledButton.styleFrom(
                                   backgroundColor: NorieColors.violet,
-                                  foregroundColor: Colors.white,
+                                  foregroundColor: NorieColors.background,
                                   minimumSize: const Size.fromHeight(48),
                                   textStyle: const TextStyle(
                                       fontWeight: FontWeight.w900),

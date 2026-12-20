@@ -62,6 +62,24 @@ void main() {
       );
     });
 
+    test('offline navigation recognizes requests, synonyms and typos',
+        () async {
+      for (final entry in {
+        'Find lessons': NorieHelpDestination.learn,
+        'My progress': NorieHelpDestination.progress,
+        'Where are my badges?': NorieHelpDestination.progress,
+        'Take me to setings': NorieHelpDestination.settings,
+        'How can I change my avatar?': NorieHelpDestination.profile,
+        'How do I sign in?': NorieHelpDestination.account,
+        'Back to dashboard': NorieHelpDestination.home,
+      }.entries) {
+        final answer = await NorieHelpService.instance
+            .answer(NorieHelpRequest(text: entry.key, context: learnContext));
+        expect(answer.quickActions.single.destination, entry.value,
+            reason: entry.key);
+      }
+    });
+
     test('tutorial help exposes replay action', () async {
       final response = await NorieHelpService.instance.answer(
         const NorieHelpRequest(

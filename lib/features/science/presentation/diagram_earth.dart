@@ -1,6 +1,11 @@
 part of 'science_diagram.dart';
 
 const _earthFigures = {
+  'earth1.resources.water': _Figure(
+    'Where does rain go?',
+    'Runoff flows downhill. Infiltration moves water into soil, still inside the basin. Groundwater can feed the stream. Water leaves through the outlet or returns to the air by evaporation and plant transpiration.',
+    _basin,
+  ),
   'earth1.tectonics.plates': _trench,
   'earth1.tectonics.slab': _trench,
   'earth2.plates.volcanism': _trench,
@@ -26,6 +31,28 @@ const _trench = _Figure(
   'West of Luzon, the oceanic plate bends down toward the east. Earthquake foci trace the descending slab: shallow near the trench and progressively deeper beneath the island.',
   _subduction,
 );
+
+void _basin(_Drawing drawing) {
+  drawing.canvas.drawPath(
+      Path()..moveTo(5, 56)..lineTo(196, 120)..lineTo(283, 120)..lineTo(283, 184)..lineTo(5, 184)..close(),
+      Paint()..color = const Color(0xff354354));
+  drawing.line(5, 56, 196, 120, _mint, 4);
+  drawing.line(196, 120, 281, 120, _blue, 6);
+  drawing.label('Rain', 38, 12, _blue);
+  for (final x in [16.0, 38.0, 60.0]) {
+    drawing.arrow(x, 28, x, 51, _blue);
+  }
+  drawing.label('Runoff', 121, 53);
+  drawing.arrow(82, 68, 177, 100, _blue);
+  drawing.label('To air', 244, 17, _gold);
+  drawing.arrow(244, 74, 244, 35, _gold);
+  drawing.label('Outlet', 246, 88);
+  drawing.arrow(216, 105, 277, 105, _blue);
+  drawing.label('Infiltration', 56, 99);
+  drawing.arrow(55, 113, 55, 146, _blue);
+  drawing.arrow(74, 148, 196, 126, _blue);
+  drawing.label('Groundwater', 139, 169);
+}
 
 void _subduction(_Drawing d) {
   d.label('West', 29, 15);

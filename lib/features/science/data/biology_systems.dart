@@ -254,7 +254,7 @@ final _circulation = _topic(
     ],
     concept: (
       'Two linked circuits',
-      'Atria receive blood and ventricles eject it. Valves resist backflow. The right ventricle pumps to lungs for gas exchange. Oxygen binds haemoglobin in red blood cells. The left ventricle has thicker muscle to generate pressure for the body. Thin capillaries permit exchange between blood and tissues.'
+      'Atria receive blood and ventricles pump it out. Valves resist backflow. Arteries carry blood away from the heart; veins return it. Direction, not oxygen content, determines the name.\n\nThe right ventricle pumps blood through pulmonary arteries to the lungs. Oxygen binds to haemoglobin in red blood cells. Pulmonary veins return oxygen-rich blood to the left atrium.\n\nThe thick muscle of the left ventricle generates pressure for the body. Thin capillaries allow exchange with tissues.'
     ),
     check: (
       'Why is a pulmonary vein a vein?',
@@ -364,7 +364,7 @@ final _kidney = _topic(
     ],
     concept: (
       'The nephron sorts material',
-      'Pressure filters water and small solutes from glomerular blood into a capsule. Blood cells and most proteins stay behind. Reabsorption returns useful solutes and water from the tubule to blood. Secretion moves additional substances from blood into the tubule. The remaining fluid becomes urine.'
+      'The glomerulus is a cluster of tiny blood vessels. Pressure pushes water and small dissolved substances into a surrounding capsule. This fluid is the filtrate. Blood cells and most proteins stay in the blood.\n\nReabsorption returns water and useful substances such as glucose from the tubule to blood. Secretion moves additional substances the other way, from blood into the tubule. Only the remaining fluid becomes urine.'
     ),
     check: (
       'Does finding glucose in the initial filtrate mean it must leave in urine?',

@@ -28,7 +28,7 @@ final _gravity = _topic(
     '8 years.',
     ['Find the separation factor.', 'Divide force by its square.'],
     _n('Two masses attract with 36 N. Triple their separation. New force?', 4,
-        'N', '36/9 = 4.'),
+        'N', 'Gravity follows an inverse square law. Tripling distance divides force by 3².\n36 N / 9 = 4 N.'),
     (
       'Use altitude as orbital radius.',
       'Add planet radius to altitude to measure from its centre.'
@@ -113,14 +113,14 @@ final _buoyancy = _topic(
     '0.002 m³ of water displaced.',
     ['Use depth below the surface.', 'Multiply density, g and depth.'],
     _n('Gauge pressure 3 m below water, ρ = 1000 kg/m³, g = 10 m/s²?', 30000,
-        'Pa', '1000 × 10 × 3.'),
+        'Pa', 'Gauge pressure counts only the liquid column, excluding atmospheric pressure.\nρgh = 1000 kg/m³ × 10 m/s² × 3 m = 30,000 Pa.'),
     (
       'Use the entire floating object volume.',
       'Count only volume below the surface for displaced liquid.'
     ),
     'Depth determines pressure increase. Displaced fluid weight determines buoyancy.',
     practice: [
-      _n('40 N normal force over 2 m². Pressure?', 20, 'Pa', '40/2 = 20.'),
+      _n('40 N normal force over 2 m². Pressure?', 20, 'Pa', 'Pressure is normal force per unit area.\n40 N / 2 m² = 20 Pa.'),
       _n('A floating toy weighs 7 N. Buoyancy?', 7, 'N',
           'Vertical forces balance.'),
       _q(
@@ -132,7 +132,7 @@ final _buoyancy = _topic(
     ],
     mastery: [
       _n('Oil density 800 kg/m³, g = 10 m/s², depth 2 m. Gauge pressure?',
-          16000, 'Pa', '800 × 10 × 2.'),
+          16000, 'Pa', 'Use the oil density and vertical depth for the extra pressure below the surface.\nρgh = 800 kg/m³ × 10 m/s² × 2 m = 16,000 Pa.'),
       _n('Surface 100 kPa plus gauge 15 kPa. Absolute pressure?', 115, 'kPa',
           'Add surface pressure.'),
       _n('Displaced mass 3 kg, g = 10 m/s². Buoyancy?', 30, 'N',
@@ -194,24 +194,24 @@ final _flow = _topic(
     '6000 Pa drop.',
     ['Find flow rate at entry.', 'Divide by exit area.'],
     _n('Steady water enters at 3 m/s through 6 cm² and exits through 2 cm². Exit speed?',
-        9, 'm/s', '6 × 3/2 = 9.'),
+        9, 'm/s', 'Steady water flow carries the same volume each second through both sections.\nThe outlet has one third the area, so speed = 3 m/s × (6 cm² / 2 cm²) = 9 m/s.'),
     (
       'Use diameter ratios as area ratios.',
       'Square the diameter ratio before applying continuity.'
     ),
     'Conserve volume per second first, then compare energy per volume along the streamline.',
     practice: [
-      _n('Area 0.5 m² and speed 4 m/s. Flow rate?', 2, 'm³/s', '0.5 × 4 = 2.'),
-      _n('Flow 6 m³/s through 3 m². Speed?', 2, 'm/s', '6/3 = 2.'),
+      _n('Area 0.5 m² and speed 4 m/s. Flow rate?', 2, 'm³/s', 'In one second the flow sweeps out a volume equal to area times distance travelled.\nFlow rate = 0.5 m² × 4 m/s = 2 m³/s.'),
+      _n('Flow 6 m³/s through 3 m². Speed?', 2, 'm/s', 'Flow rate equals area times speed. Divide by the area to find speed.\n6 m³/s / 3 m² = 2 m/s.'),
       _q('Which term reflects height?', 'ρgh', 'ρv²/2', 'Av',
           'Height enters potential energy.')
     ],
     mastery: [
       _n('Area triples from an inlet at 12 m/s. Steady water outlet speed?', 4,
-          'm/s', '12/3 = 4.'),
-      _n('Flow 2 m³/s for 7 s. Volume?', 14, 'm³', '2 × 7 = 14.'),
+          'm/s', 'The same volume passes each second. Three times the area requires one third the speed.\n12 m/s / 3 = 4 m/s.'),
+      _n('Flow 2 m³/s for 7 s. Volume?', 14, 'm³', 'Each second adds the same volume.\n2 m³/s × 7 s = 14 m³.'),
       _n('ρ = 1000 kg/m³, v = 3 m/s. Kinetic energy per volume?', 4500, 'Pa',
-          '500 × 9 = 4500.'),
+          'Divide kinetic energy by volume, replacing mass per volume with density.\n½ρv² = ½ × 1000 kg/m³ × (3 m/s)² = 4500 J/m³, equivalent to 4500 Pa.'),
       _q('A level ideal pipe widens. Static pressure?', 'Increases',
           'Decreases', 'Vanishes', 'Slower flow frees pressure energy.'),
       _q(
@@ -257,7 +257,7 @@ final _waves = _topic(
     [('Crest', 'x = 0'), ('Trough', 'x = λ/2'), ('Next crest', 'x = λ')],
     (
       'Fit loops between fixed ends',
-      'Equal opposite travelling waves can superpose into a standing pattern. Nodes stay still; antinodes have maximum amplitude. Each loop between nodes spans half a wavelength. A fixed string of length L fits n loops for harmonic n.'
+      'Two identical waves travelling in opposite directions can form a standing wave. Nodes stay still; antinodes have maximum amplitude. Each loop between nodes spans half a wavelength.\n\nBoth ends of a fixed string are nodes. The fundamental, or lowest frequency, fits one loop: L = λ/2. The second harmonic fits two loops: L = λ. At the same speed, halving wavelength doubles frequency. Harmonic n fits n loops.'
     ),
     (
       'How many interior nodes at harmonic 3?',
@@ -265,33 +265,37 @@ final _waves = _topic(
     ),
     [('Wave', 'v = fλ'), ('Both ends fixed', 'L = nλ/2; fₙ = nv/(2L)')],
     'A 2 m string fixed at both ends carries waves at 40 m/s. Find the second harmonic.',
-    ['Two loops fit the string.', 'λ = 2L/2 = 2 m.', 'f = 40/2.'],
+    [
+      'The second harmonic has two loops between the fixed ends.',
+      'Each loop is half a wavelength. Two loops fill one wavelength, so λ = 2 m.',
+      'Divide speed by wavelength: f = 40 m/s / 2 m = 20 cycles per second.'
+    ],
     '20 Hz.',
     [
       'One loop spans half a wavelength.',
       'Divide speed by the full wavelength.'
     ],
     _n('Fundamental of a 3 m fixed-end string with v = 60 m/s?', 10, 'Hz',
-        'λ = 6 m, so 60/6 = 10.'),
+        'The fundamental has one loop. The 3 m string spans half a wavelength, so λ = 6 m.\nDivide speed by wavelength: 60 m/s / 6 m = 10 Hz.'),
     (
       'Node spacing equals a wavelength.',
       'Two consecutive loops together span one wavelength.'
     ),
     'Wave speed is cycles per second times spacing. Fixed ends select whole numbers of half waves.',
     practice: [
-      _n('Frequency 4 Hz, wavelength 3 m. Speed?', 12, 'm/s', '4 × 3 = 12.'),
-      _n('Speed 20 m/s, frequency 5 Hz. Wavelength?', 4, 'm', '20/5 = 4.'),
+      _n('Frequency 4 Hz, wavelength 3 m. Speed?', 12, 'm/s', 'Each cycle advances one wavelength, and four cycles pass each second.\nSpeed = 4 Hz × 3 m = 12 m/s.'),
+      _n('Speed 20 m/s, frequency 5 Hz. Wavelength?', 4, 'm', 'Five wavelengths pass in the time the wave travels 20 m.\nWavelength = 20 m/s / 5 Hz = 4 m.'),
       _q('String motion across the travel direction?', 'Transverse',
           'Longitudinal', 'Static', 'Displacement is perpendicular.')
     ],
     mastery: [
       _n('Wave covers 30 m each second with λ = 6 m. Frequency?', 5, 'Hz',
-          '30/6 = 5.'),
+          'Count how many complete wavelengths travel past in a second.\n30 m/s / 6 m = 5 Hz.'),
       _n('Wavelength 8 m. Adjacent node spacing?', 4, 'm', 'Half of 8 m.'),
       _n('Fixed string fundamental 12 Hz. Third harmonic?', 36, 'Hz',
-          '3 × 12 = 36.'),
+          'The third harmonic fits three loops instead of one. At fixed speed the frequency triples.\n3 × 12 Hz = 36 Hz.'),
       _n('Four loops on a 6 m fixed string. Wavelength?', 3, 'm',
-          '2 × 6/4 = 3.'),
+          'Each loop is half a wavelength. Four loops make two full wavelengths.\n6 m / 2 = 3 m per wavelength.'),
       _q('Largest standing-wave amplitude occurs at…', 'Antinodes', 'Nodes',
           'Fixed ends', 'There the waves reinforce most.')
     ],
@@ -357,7 +361,7 @@ final _sound = _topic(
     ),
     'Decibels describe intensity ratios. Doppler pitch changes because relative motion changes crest arrival rate.',
     practice: [
-      _n('Sound speed 340 m/s at 170 Hz. Wavelength?', 2, 'm', '340/170 = 2.'),
+      _n('Sound speed 340 m/s at 170 Hz. Wavelength?', 2, 'm', 'Divide the distance sound travels each second by the number of cycles.\n340 m/s / 170 Hz = 2 m per cycle.'),
       _q('A receding source sounds…', 'Lower', 'Higher', 'Silent necessarily',
           'Crests reach you less often.'),
       _n('Intensity drops to one tenth. Signed level change?', -10, 'dB',
@@ -368,7 +372,7 @@ final _sound = _topic(
       _n('A 50 dB sound gains a factor 10 in intensity. New level?', 60, 'dB',
           'Add 10 dB.'),
       _n('A 350 Hz source recedes at 10 m/s, sound speed 340 m/s. Stationary observer frequency?',
-          340, 'Hz', '350 × 340/350.'),
+          340, 'Hz', 'A receding source spreads wavefronts apart. Add its speed in the denominator for a stationary observer.\n350 Hz × 340 m/s / (340 + 10) m/s = 340 Hz, lower than the source frequency.'),
       _q('Sound in vacuum?', 'Cannot propagate', 'Faster', 'Slower but present',
           'There are no particles to compress.'),
       _q(
@@ -433,7 +437,7 @@ final _heat = _topic(
       'Multiply α by initial length and this difference.'
     ],
     _n('A 5 m rail with α = 0.00002/K warms from 20 to 40°C. Growth in metres?',
-        0.002, 'm', '0.00002 × 5 × 20.'),
+        0.002, 'm', 'The temperature rise is 40 − 20 = 20 K. The coefficient gives fractional growth per kelvin.\nGrowth = αLΔT = 0.00002/K × 5 m × 20 K = 0.002 m, or 2 mm.'),
     (
       'Expansion gives the final length directly.',
       'Add the signed length change to the original length.'
@@ -450,14 +454,14 @@ final _heat = _topic(
     ],
     mastery: [
       _n('A 10 m bar, α = 0.00001/K, warms 30 K. Growth?', 0.003, 'm',
-          '10 × 30 × 0.00001.'),
+          'Multiply the original length by the fractional expansion αΔT.\n10 m × 0.00001/K × 30 K = 0.003 m, or 3 mm.'),
       _q('Transfer across empty space?', 'Radiation', 'Convection',
           'Conduction', 'No matter is required.'),
       _q('Metal handle warms along its length mainly by…', 'Conduction',
           'Convection', 'Evaporation', 'Energy spreads through the solid.'),
       _q('Double original length, same α and warming. Growth?', 'Doubles',
           'Same', 'Halves', 'ΔL scales with L₀.'),
-      _n('Cooling from 50°C to 15°C. Signed ΔT?', -35, 'K', '15 − 50 = −35.')
+      _n('Cooling from 50°C to 15°C. Signed ΔT?', -35, 'K', 'Subtract the starting temperature from the final one. A degree Celsius and a kelvin have equal step sizes.\n15 − 50 = −35 K. The negative sign means cooling.')
     ],
     daily: [
       _q(
@@ -534,26 +538,26 @@ final _calorimetry = _topic(
       'Multiply mass by c and temperature rise.'
     ],
     _n('Heat 2 kg water by 5 K, c = 4.2 kJ/(kg K). Energy?', 42, 'kJ',
-        '2 × 4.2 × 5.'),
+        'There is warming without a phase change, so use heat = mcΔT.\n2 kg × 4.2 kJ/(kg K) × 5 K = 42 kJ.'),
     (
       'Use mcΔT for melting alone.',
       'At a phase plateau use mass times latent heat instead.'
     ),
     'Split heating curves into slopes and plateaus. Count heat gained and lost only once per stage.',
     practice: [
-      _n('Melt 2 kg at L = 100 kJ/kg. Energy?', 200, 'kJ', '2 × 100.'),
+      _n('Melt 2 kg at L = 100 kJ/kg. Energy?', 200, 'kJ', 'Melting uses latent heat per kilogram, not a temperature rise.\n2 kg × 100 kJ/kg = 200 kJ.'),
       _q('Freezing water…', 'Releases heat', 'Absorbs latent heat',
           'Cannot transfer heat', 'The reverse of melting releases energy.'),
       _n('A 1 kg sample with c = 500 J/(kg K) warms by 3 K. Heat?', 1500, 'J',
-          '1 × 500 × 3.')
+          'Specific heat gives the energy per kilogram per kelvin.\n1 kg × 500 J/(kg K) × 3 K = 1500 J.')
     ],
     mastery: [
       _n('Mix equal masses of water at 20°C and 60°C without losses. Final temperature?',
           40, '°C', 'Equal heat capacities give the mean.'),
       _n('Heat 3 kg by 2 K using 600 J. Specific heat?', 100, 'J/(kg K)',
-          '600/(3 × 2).'),
+          'Divide the heat by both the mass heated and the temperature rise.\n600 J / (3 kg × 2 K) = 100 J/(kg K).'),
       _n('L = 300 kJ/kg. Mass melted by 150 kJ at melting point?', 0.5, 'kg',
-          '150/300.'),
+          'At the melting point the energy changes phase. Divide the available heat by the energy needed per kilogram.\n150 kJ / (300 kJ/kg) = 0.5 kg melted.'),
       _q(
           'Pure liquid boiling steadily at fixed pressure. Temperature?',
           'Constant',
@@ -607,7 +611,7 @@ final _gas = _topic(
     ],
     (
       'Keep variables straight',
-      'PV = nRT links absolute pressure, volume, amount in moles and kelvins. Use Pa and m³ with R ≈ 8.31 J/(mol K). Add 273.15 to Celsius. For a fixed amount, PV/T stays constant.'
+      'PV = nRT links absolute pressure P, volume V, amount n in moles and temperature T in kelvins. Use Pa and m³ with R ≈ 8.31 J/(mol K). Add 273.15 to Celsius.\n\nFor a fixed amount, PV/T stays constant. In a rigid tank, volume stays fixed, so P/T is constant. An isothermal change keeps temperature fixed instead, so PV is constant. Double the volume isothermally and absolute pressure halves.'
     ),
     (
       'At fixed temperature, halve volume. Pressure?',
@@ -623,7 +627,7 @@ final _gas = _topic(
     '150 kPa absolute.',
     ['Temperature and amount stay fixed.', 'Set initial PV equal to final PV.'],
     _n('A gas at 120 kPa expands isothermally from 2 to 6 L without leaking. Final pressure?',
-        40, 'kPa', '120 × 2/6.'),
+        40, 'kPa', 'Isothermal means constant temperature. With no gas lost, pressure times volume stays constant.\nVolume triples, so absolute pressure falls to one third: 120 kPa × (2 L / 6 L) = 40 kPa.'),
     (
       'Use Celsius in pressure ratios.',
       'Convert each temperature to kelvins before dividing.'
@@ -636,13 +640,13 @@ final _gas = _topic(
       _q('Ideal gas collisions are…', 'Elastic', 'Sticking', 'Absent',
           'They conserve kinetic energy.'),
       _n('PV for 1 mol at 300 K with R = 8.31 J/(mol K)?', 2493, 'J',
-          '1 × 8.31 × 300.')
+          'The ideal gas law gives PV directly as nRT.\n1 mol × 8.31 J/(mol K) × 300 K = 2493 J. Pressure times volume has units of energy.')
     ],
     mastery: [
       _n('Volume 3 L at 200 K. Fixed pressure and amount, final 400 K. Final volume?',
           6, 'L', 'Volume doubles with T.'),
       _n('A fixed gas at 90 kPa and 300 K cools to 200 K at fixed volume. Final pressure?',
-          60, 'kPa', '90 × 200/300.'),
+          60, 'kPa', 'With volume and gas amount fixed, absolute pressure scales with kelvin temperature.\n90 kPa × (200 K / 300 K) = 60 kPa. Cooling lowers the pressure.'),
       _q('Double kelvin temperature. Mean translational energy?', 'Doubles',
           'Quadruples', 'Same', 'It scales directly with T.'),
       _q(
@@ -683,7 +687,7 @@ final _thermo = _topic(
     ),
     (
       'Choose the gas as system',
-      'Count heat entering as positive Q and work done by the gas as positive W. Internal energy changes by Q − W. At constant external pressure expansion work is PΔV. No volume change means no boundary work.'
+      'Count heat entering the gas as positive Q and work done by the gas as positive W. The change in internal energy is Q − W.\n\nAdiabatic means no heat crosses the boundary (Q = 0). If the gas does 20 J of work, its internal energy drops by 20 J.\n\nAt constant external pressure, expansion work is PΔV. No change in volume means no boundary work.'
     ),
     (
       'What sign is work by a compressed gas?',
@@ -712,7 +716,7 @@ final _thermo = _topic(
     '30% efficiency.',
     ['Heat entering counts positive.', 'Subtract work done by the gas.'],
     _n('Gas absorbs 90 J and does 25 J work. Change in internal energy?', 65,
-        'J', '90 − 25 = 65.'),
+        'J', 'Heat entering adds energy; work done by the gas removes it.\nΔU = Q − W = 90 J − 25 J = 65 J gained.'),
     (
       'Add work done by the gas to its stored energy.',
       'Work leaving the gas reduces what remains inside.'
@@ -722,7 +726,7 @@ final _thermo = _topic(
       _n('At fixed volume with no other work, 20 J heat enters. ΔU?', 20, 'J',
           'Boundary work vanishes.'),
       _n('Pressure 200 Pa, expansion 0.3 m³. Work by gas?', 60, 'J',
-          '200 × 0.3.'),
+          'At constant pressure, work done by expanding gas equals pressure times volume increase.\n200 Pa × 0.3 m³ = 60 J transferred out as work.'),
       _q('Adiabatic means no…', 'Heat exchange', 'Work', 'Volume change',
           'Q = 0 by definition.')
     ],
@@ -730,11 +734,11 @@ final _thermo = _topic(
       _n('No heat enters or leaves; 40 J compression work done on gas. ΔU?', 40,
           'J', 'W by gas = −40 J.'),
       _n('Gas loses 10 J heat and does 5 J work. ΔU?', -15, 'J',
-          '−10 − 5 = −15.'),
+          'Heat leaves, so Q = −10 J. Work by the gas is positive, W = 5 J.\nΔU = Q − W = −10 J − 5 J = −15 J. Both transfers lower internal energy.'),
       _n('Engine delivers 80 J from 400 J input. Efficiency as percent?', 20,
-          '%', '100 × 80/400.'),
+          '%', 'Efficiency is the fraction of energy input converted into useful work.\n(80 J / 400 J) × 100% = 20%.'),
       _n('Engine takes 300 J and outputs 100 J work per cycle. Heat rejected?',
-          200, 'J', '300 − 100.'),
+          200, 'J', 'After a cycle internal energy returns to its starting value. Input heat becomes work or rejected heat.\n300 J − 100 J = 200 J rejected.'),
       _q('Entropy of an isolated system can…', 'Stay constant or rise',
           'Only decrease', 'Always vanish', 'The second law forbids decrease.')
     ],

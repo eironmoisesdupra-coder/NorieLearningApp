@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/assets/norie_assets.dart';
+import '../../../core/mascot/norie2d/norie_2d.dart';
+import '../../../core/mascot/norie_reaction_frame.dart';
 import 'package:uuid/uuid.dart';
 import '../../../core/quiz/quiz_result_summary.dart';
 import '../../../core/quiz/norie_quiz_outro.dart';
@@ -119,14 +120,10 @@ class _ChallengeResultsScreenState extends State<ChallengeResultsScreen> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 28, 20, 36),
               children: [
-                Center(
-                  child: SizedBox(
-                    width: 130,
-                    height: 130,
-                    child: Image.asset(
-                      NorieAssets.mascotCelebrating,
-                      fit: BoxFit.contain,
-                    ),
+                const Center(
+                  child: NorieReactionFrame(
+                    size: 130,
+                    child: Norie2D(action: Norie2DAction.celebrate, size: 130),
                   ),
                 ),
                 const SizedBox(height: 10),

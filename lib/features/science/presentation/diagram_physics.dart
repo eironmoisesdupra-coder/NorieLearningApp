@@ -1,6 +1,7 @@
 part of 'science_diagram.dart';
 
 const _physicsFigures = {
+  'physics2.thermal.gases': _fixedVolume,
   'physics1.forces.newton': _Figure(
     'Free body: a book at rest',
     'Weight pulls straight down. The normal force points away from the tilted desk at a right angle. Static friction points uphill. Together these two contact forces balance the weight.',
@@ -28,6 +29,33 @@ const _waves = _Figure(
   'Read down each column at one instant. Two matching crests give twice the height on the left. On the right, equal and opposite waves cancel at every point.',
   _interference,
 );
+
+const _fixedVolume = _Figure(
+  'Heating a sealed, rigid container',
+  'The same number of gas particles occupies the same volume. Longer arrows show faster motion on average. More frequent, harder impacts raise pressure. For an ideal gas, doubling the kelvin temperature doubles the absolute pressure.',
+  _gasMotion,
+);
+
+void _gasMotion(_Drawing drawing) {
+  for (final hot in [false, true]) {
+    final left = hot ? 157.0 : 9.0;
+    final color = hot ? _gold : _blue;
+    drawing.label(hot ? '600 K' : '300 K', left + 61, 16, color, 17);
+    drawing.canvas.drawRRect(
+        RRect.fromRectAndRadius(Rect.fromLTWH(left, 36, 122, 111), const Radius.circular(8)),
+        drawing.stroke(color, 3));
+    for (final (x, y, dx, dy) in const [
+      (19.0, 62.0, 17.0, 9.0), (88.0, 70.0, -9.0, -14.0),
+      (60.0, 87.0, -15.0, 8.0), (99.0, 98.0, -7.0, 17.0),
+      (28.0, 128.0, 18.0, -4.0),
+    ]) {
+      final scale = hot ? math.sqrt2 : 1.0;
+      drawing.arrow(left + x, y, left + x + dx * scale, y + dy * scale, color);
+      drawing.dot(left + x, y, Colors.white, 5);
+    }
+    drawing.label(hot ? '160 kPa' : '80 kPa', left + 61, 171, color, 17);
+  }
+}
 
 void _forces(_Drawing d) {
   // At tan(theta) = 3/4, the two contact vectors sum to (0, -75).

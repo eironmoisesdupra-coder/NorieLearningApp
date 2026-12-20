@@ -7,6 +7,7 @@ import '../../../core/account/norie_account_service.dart';
 import '../domain/science_lesson.dart';
 import '../domain/science_activity.dart';
 import 'chemistry_catalog.dart';
+import 'lesson_exam.dart';
 import 'science_extensions.dart';
 
 class ReviewCard {
@@ -29,8 +30,11 @@ class ReviewCard {
         ),
       ])
         for (final (i, item) in items.indexed)
-          '${p.lesson.id}:$pool:$i':
-              ReviewCard('${p.lesson.id}:$pool:$i', p, item),
+          if (pool == 'exam')
+            lessonExamId(p.lesson.id, i): ReviewCard(lessonExamId(p.lesson.id, i), p,
+                lessonExamReplacements['${p.lesson.id}:exam:$i'] ?? item)
+          else
+            '${p.lesson.id}:$pool:$i': ReviewCard('${p.lesson.id}:$pool:$i', p, item),
   };
 }
 
@@ -126,7 +130,7 @@ class ScienceReview extends ChangeNotifier {
         debugPrint('Skipping malformed science review entry.');
         continue;
       }
-      if (ReviewCard.byId.containsKey(parts.first)) {
+      if (ReviewCard.byId.containsKey(parts.first) || lessonExamReplacements.containsKey(parts.first)) {
         _records[parts.first] = ReviewTiming(seen.toLocal(), stage);
       }
     }
@@ -137,6 +141,7 @@ class ScienceReview extends ChangeNotifier {
     _selectOwner();
     final at = now ?? DateTime.now();
     final entries = _records.entries
+      .where((entry) => ReviewCard.byId.containsKey(entry.key))
         .where(
             (e) => mistakesOnly ? e.value.stage == 0 : !e.value.due.isAfter(at))
         .toList()

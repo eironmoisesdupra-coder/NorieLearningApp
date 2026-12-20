@@ -58,6 +58,7 @@ class NorieMascotView extends StatelessWidget {
             child: Norie2D(
               key: const ValueKey('norie-mascot-2d'),
               action: actionFor(state),
+              cue: (state, controller.speech, controller.targetId),
               size: size,
               reduceMotion: reduceMotion,
             ),

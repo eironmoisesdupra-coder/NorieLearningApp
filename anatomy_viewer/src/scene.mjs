@@ -32,6 +32,9 @@ export class AtlasScene {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.controls = new OrbitControls(this.camera, canvas);
     this.controls.enableDamping = true;
+    this.controls.rotateSpeed = .72;
+    this.controls.zoomSpeed = .8;
+    this.controls.zoomToCursor = true;
     this.controls.target.set(0, .9, 0);
     this.controls.minDistance = .005;
     this.controls.maxDistance = 8;
@@ -45,15 +48,20 @@ export class AtlasScene {
         this.metrics.frame(performance.now() - this.frameStarted, this.renderer.info);
       },
     });
-    this.onControlsChange = () => this.scheduler.invalidate();
+    this.onControlsChange = () => {
+      if (this.controlInteracting) this.autoFrame = false;
+      this.scheduler.invalidate();
+    };
     this.onControlsStart = () => { this.controlInteracting = true; this.syncActivity(); };
     this.onControlsEnd = () => { this.controlInteracting = false; this.syncActivity(); };
     this.controls.addEventListener('change', this.onControlsChange);
     this.controls.addEventListener('start', this.onControlsStart);
     this.controls.addEventListener('end', this.onControlsEnd);
-    this.scene.add(new THREE.HemisphereLight(0xddeeff, 0x4c4050, 2.1));
-    for (const [x, y, z, intensity] of [[2, 3, 4, 2.8], [-3, 1, -2, 1.8]]) {
-      const light = new THREE.DirectionalLight(0xffffff, intensity);
+    this.scene.add(new THREE.HemisphereLight(0xeaf4ff, 0x928492, 1.65));
+    for (const [x, y, z, color, intensity] of [
+      [-3, 4, 5, 0xfff6eb, 2.25], [4, 1, 2, 0xdceaff, .85], [2, 3, -4, 0xb4eaff, 1.95],
+    ]) {
+      const light = new THREE.DirectionalLight(color, intensity);
       light.position.set(x, y, z);
       this.scene.add(light);
     }
@@ -118,8 +126,10 @@ export class AtlasScene {
   resize() {
     if (this.disposed) return;
     const width = Math.max(1, this.canvas.clientWidth), height = Math.max(1, this.canvas.clientHeight);
+    const previousAspect = this.camera.aspect;
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
+    if (this.autoFrame && previousAspect !== this.camera.aspect) this.frame(this.framedId);
     const ratio = qualityPixelRatio(this.qualityProfile, globalThis.devicePixelRatio);
     if (this.renderer.getPixelRatio() !== ratio) this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(width, height, false);
@@ -167,6 +177,10 @@ export class AtlasScene {
           for (const original of Array.isArray(object.material) ? object.material : [object.material]) originalMaterials.add(original);
           object.material = material.clone();
           object.material.side = THREE.DoubleSide;
+          if (object.material.isMeshStandardMaterial) {
+            object.material.metalness = 0;
+            object.material.roughness = THREE.MathUtils.clamp(material.roughness, .62, .9);
+          }
           object.userData.baseColor = object.material.color.clone();
         });
         for (const material of originalMaterials) material.dispose();
@@ -177,12 +191,9 @@ export class AtlasScene {
       this.emit('loading', { requestId, completed: ++completed, total: wanted.size });
     }
     if (this.disposed || !this.state.accepts(generation)) return;
+    if (target) this.state.select(target);
     this.updateVisibility();
-    if (target && this.state.select(target)) {
-      if (this.quiz) this.state.isolate(target);
-      this.updateVisibility(); this.focus(target);
-    }
-    else if (this.state.selected) this.focus(this.state.selected);
+    if (!this.quiz && this.state.selected) this.focus(this.state.selected);
     else this.frame();
     this.metrics?.load(performance.now() - loadStarted);
     this.lastLoaded = { generation, payload: { requestId, count: this.state.visibleIds().length } };
@@ -199,13 +210,15 @@ export class AtlasScene {
     for (const mesh of this.meshes()) {
       const id = mesh.userData.structureId;
       mesh.visible = visible.has(id);
-      const selected = !this.quiz && this.state.selected === id;
+      const selected = this.state.selected === id;
+      const quizTarget = this.quiz && selected;
       const compared = !this.quiz ? this.state.compareIds.indexOf(id) : -1;
       const color = selected ? '#42e8e0' : compared === 0 ? '#70c8ff' : compared === 1 ? '#ffc477' : null;
       mesh.material.color.copy(color ? new THREE.Color(color) : mesh.userData.baseColor);
-      mesh.material.emissive.set(color ? '#104d53' : '#000000');
-      const alpha = this.state.effectiveOpacity(id, this.alpha);
-      mesh.material.transparent = alpha < 1;
+      mesh.material.emissive.set(quizTarget ? '#008b96' : color ? '#104d53' : '#000000');
+      const alpha = this.quiz && this.state.selected ? (selected ? 1 : .32) : this.state.effectiveOpacity(id, this.alpha);
+      mesh.renderOrder = quizTarget ? 1 : 0;
+      mesh.material.transparent = quizTarget || alpha < 1;
       mesh.material.opacity = alpha;
       mesh.material.depthWrite = alpha >= 1;
     }
@@ -234,11 +247,23 @@ export class AtlasScene {
     const box = this.box(id);
     if (box.isEmpty() || ![...box.min, ...box.max].every(Number.isFinite)) return;
     const center = box.getCenter(new THREE.Vector3());
-    const size = box.getSize(new THREE.Vector3());
-    const distance = Math.max(size.y, size.x / this.camera.aspect, size.z) / (2 * Math.tan(THREE.MathUtils.degToRad(20))) * 1.25;
     const offset = direction ?? this.camera.position.clone().sub(this.controls.target).normalize();
+    const right = new THREE.Vector3().crossVectors(this.camera.up, offset).normalize();
+    const up = new THREE.Vector3().crossVectors(offset, right);
+    const slope = Math.tan(THREE.MathUtils.degToRad(this.camera.getEffectiveFOV() / 2));
+    const corner = new THREE.Vector3();
+    let distance = .02;
+    for (let index = 0; index < 8; index++) {
+      corner.set(index & 1 ? box.max.x : box.min.x, index & 2 ? box.max.y : box.min.y,
+        index & 4 ? box.max.z : box.min.z).sub(center);
+      const extent = Math.max(Math.abs(corner.dot(right)) / this.camera.aspect, Math.abs(corner.dot(up)));
+      distance = Math.max(distance, corner.dot(offset) + Math.max(this.camera.near * 2, 1.13 * extent / slope));
+    }
+    this.controls.maxDistance = Math.max(8, distance * 1.5);
+    this.framedId = id;
+    this.autoFrame = true;
     this.controls.target.copy(center);
-    this.camera.position.copy(center).addScaledVector(offset, Math.max(distance, .02));
+    this.camera.position.copy(center).addScaledVector(offset, distance);
     this.controls.update();
     this.scheduler?.invalidate();
   }

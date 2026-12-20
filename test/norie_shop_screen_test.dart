@@ -36,8 +36,33 @@ void main() {
         .timeout(const Duration(seconds: 5)));
   }
 
+  testWidgets('paid previews cannot change the wallet', (tester) async {
+    await open(tester);
+    await tester.tap(find.text('Subscriptions & passes'));
+    await tester.pumpAndSettle();
+    for (final label in ['Buy credits', 'Norie Passes']) {
+      final tile =
+          tester.widget<ListTile>(find.widgetWithText(ListTile, label));
+      expect(tile.enabled, isFalse);
+      expect(tile.onTap, isNull);
+    }
+    await tester.tap(find.text('Subscription plans'));
+    await tester.pumpAndSettle();
+    expect(find.text('Billing unavailable'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(NorieProgression.instance.credits, 0);
+    await finish(tester);
+  });
+
   testWidgets('category browse hides unrelated products', (tester) async {
     await open(tester);
+    expect(
+        tester
+            .getTopLeft(find.byKey(const ValueKey('buy-frame-cyan-orbit')))
+            .dx,
+        greaterThan(tester.getTopLeft(find.text('Streak Shield')).dx));
+    expect(find.byTooltip('Preview Cyan Orbit Frame'), findsOneWidget);
     await tester.scrollUntilVisible(
         find.widgetWithText(ChoiceChip, 'Frames'), 250);
     await tester.tap(find.widgetWithText(ChoiceChip, 'Frames'));
@@ -174,10 +199,13 @@ void main() {
     await tester.pump();
     expect(progression.credits, 0);
     expect(progression.ownsShopItem('frame-cyan-orbit'), isTrue);
-    await tester.scrollUntilVisible(
-        find.widgetWithText(ChoiceChip, 'Owned'), -250);
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Owned'));
+    final inventory = find.widgetWithText(ChoiceChip, 'Owned');
+    await tester.ensureVisible(inventory);
+    await tester.pumpAndSettle();
+    await tester.tap(inventory.hitTestable());
     await tester.pump();
+    expect(tester.widget<ChoiceChip>(inventory).selected, isTrue);
+    expect(find.text('Violet Scholar Frame'), findsNothing);
     await tester.scrollUntilVisible(
         find.byKey(const ValueKey('equip-frame-cyan-orbit')), 250);
     await tapPersisting(

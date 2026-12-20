@@ -12,6 +12,39 @@ import 'package:norie_learning/features/learning/presentation/anatomy_atlas_quiz
 import 'package:norie_learning/features/learning/presentation/anatomy_atlas_quiz_screen.dart';
 
 void main() {
+  testWidgets('Atlas prioritizes the model and groups view controls',
+      (tester) async {
+    tester.view.physicalSize = const Size(738, 626);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.runAsync(AnatomyAtlasCatalog.load);
+    await tester.pumpWidget(const MaterialApp(
+        home: AnatomyAtlasScreen(initialSystems: {
+      AnatomySystemId.skeletal,
+      AnatomySystemId.articular
+    })));
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pump();
+    expect(find.byTooltip('Tutorial & help'), findsNothing);
+    expect(find.byTooltip('Skeleton fundamentals'), findsNothing);
+    final model = find.byType(AnatomyAtlasModelView);
+    expect(tester.getSize(model).height, greaterThan(410));
+    final controller = tester.widget<AnatomyAtlasModelView>(model).controller;
+    for (final choice in [
+      ('Camera angle', 'Left', 'camera'),
+      ('Opacity', '60%', 'opacity')
+    ]) {
+      await tester.tap(find.byTooltip(choice.$1));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.text(choice.$2));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(controller.lastCommand?['type'], choice.$3);
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
   testWidgets('lab quiz shortcut opens the category selector', (tester) async {
     await tester.runAsync(AnatomyAtlasCatalog.load);
     await tester

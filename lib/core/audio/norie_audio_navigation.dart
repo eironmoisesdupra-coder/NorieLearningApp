@@ -10,7 +10,12 @@ class NorieAudioNavigation extends NavigatorObserver {
   final NorieAudioManager _audio;
   @override
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
-    if (previousRoute != null && route is PageRoute) _audio.playUiOpen();
+    if (previousRoute == null || route is! PageRoute) return;
+    if (route.settings.name == '/weekly-vault') {
+      _audio.playVault(VaultCue.enter);
+    } else {
+      _audio.playUiOpen();
+    }
   }
 
   @override

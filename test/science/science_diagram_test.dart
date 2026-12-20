@@ -4,6 +4,21 @@ import 'package:norie_learning/features/science/data/chemistry_catalog.dart';
 import 'package:norie_learning/features/science/presentation/science_visuals.dart';
 
 void main() {
+  testWidgets('enlarging and closing a diagram keeps the lesson visible',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+        home: Scaffold(
+            body: SingleChildScrollView(
+      child: ScienceDiagram(lessonId: 'physics1.forces.newton'),
+    ))));
+    await tester.tap(find.byTooltip('Enlarge diagram'));
+    await tester.pumpAndSettle();
+    expect(find.byType(InteractiveViewer), findsOneWidget);
+    await tester.tap(find.byType(CloseButton));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Static friction'), findsOneWidget);
+  });
+
   testWidgets('lessons without a diagram reserve no vertical space',
       (tester) async {
     await tester.pumpWidget(const Center(
@@ -15,6 +30,11 @@ void main() {
       'catalog figures paint with readable text alternatives on a narrow card',
       (tester) async {
     const lessons = {
+      'chem1.bonding.polarity': 'linear carbon dioxide',
+      'chem2.gases.laws': 'kelvin temperature',
+      'bio1.cells.transport': 'only water can cross',
+      'physics2.thermal.gases': 'absolute pressure',
+      'earth1.resources.water': 'still inside the basin',
       'physics1.forces.newton': 'Static friction',
       'physics3.electric.circuits': '3 Ω branch',
       'physics4.optics.rays': 'inverted image',

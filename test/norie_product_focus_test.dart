@@ -6,11 +6,11 @@ import 'package:norie_learning/core/product/norie_product_focus.dart';
 // Store builds are science-focused by default. These assertions run against
 // the default build; CI also runs the suite with NORIE_SCIENCE_FOCUS=false.
 void main() {
-  test('frozen features are hidden in the store build', () {
+  test('store build exposes shop previews but keeps leagues hidden', () {
     if (!NorieProductFocus.scienceOnly) return;
     expect(NorieProductFocus.showsLeagues, isFalse);
-    expect(NorieProductFocus.showsShop, isFalse);
-    expect(NorieProductFocus.showsMembership, isFalse);
+    expect(NorieProductFocus.showsShop, isTrue);
+    expect(NorieProductFocus.showsMembership, isTrue);
   });
 
   test('development build shows frozen features', () {

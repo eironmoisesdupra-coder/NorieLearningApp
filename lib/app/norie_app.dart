@@ -14,6 +14,8 @@ import '../features/navigation/presentation/main_shell.dart';
 import '../features/navigation/presentation/norie_tutorial_navigation.dart';
 import '../features/onboarding/presentation/onboarding_flow.dart';
 import '../features/study/presentation/study_generator_screen.dart';
+import '../features/settings/presentation/norie_settings_screen.dart';
+import '../features/account/presentation/account_screen.dart';
 
 class NorieApp extends StatefulWidget {
   const NorieApp({super.key});
@@ -66,23 +68,21 @@ class _NorieAppState extends State<NorieApp> with WidgetsBindingObserver {
           ),
         );
       case NorieHelpDestination.challenges:
-        navigator.push(
-          MaterialPageRoute<void>(
-            builder: (_) => const MainShell(initialIndex: 2),
-          ),
-        );
       case NorieHelpDestination.learn:
-        navigator.push(
-          MaterialPageRoute<void>(
-            builder: (_) => const MainShell(initialIndex: 1),
-          ),
-        );
       case NorieHelpDestination.home:
+      case NorieHelpDestination.progress:
+      case NorieHelpDestination.profile:
         navigator.push(
           MaterialPageRoute<void>(
-            builder: (_) => const MainShell(),
+            builder: (_) => MainShell(initialIndex: destination.tab!),
           ),
         );
+      case NorieHelpDestination.settings:
+        navigator.push(MaterialPageRoute<void>(
+            builder: (_) => const NorieSettingsScreen()));
+      case NorieHelpDestination.account:
+        navigator.push(
+            MaterialPageRoute<void>(builder: (_) => const AccountScreen()));
       case NorieHelpDestination.replayTutorial:
         break;
     }

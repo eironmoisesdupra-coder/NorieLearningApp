@@ -14,6 +14,7 @@ ScienceUnit _earthUnit(
   required List<String> goals,
   required ChoiceItem opener,
   required List<_Row> cards,
+  String? secondCardVisual,
   required List<_Row> diagram,
   required List<_Row> checks,
   required _Case example,
@@ -35,6 +36,7 @@ ScienceUnit _earthUnit(
     cards: [
       for (final (i, card) in cards.indexed)
         LearnCard(card.$1, card.$2,
+          visual: i == 1 ? secondCardVisual : null,
             diagram: i == 1 ? diagram : const [],
             quickCheck: i < checks.length
                 ? QuickCheck(checks[i].$1, checks[i].$2)

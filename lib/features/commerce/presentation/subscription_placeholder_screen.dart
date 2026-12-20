@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/norie_theme.dart';
-import '../../../core/widgets/norie_ambient_backdrop.dart';
-import '../../../core/widgets/norie_glass_card.dart';
+import 'shop_sky.dart';
 import '../domain/norie_membership.dart';
 import 'norie_commerce_art.dart';
 
@@ -15,96 +14,94 @@ class SubscriptionPlaceholderScreen extends StatelessWidget {
       body: Stack(
         children: [
           const Positioned.fill(
-            child: NorieAmbientBackdrop(
-              primary: NorieColors.violet,
-              secondary: NorieColors.magenta,
-            ),
+            child: RepaintBoundary(child: CustomPaint(painter: ShopSky())),
           ),
           SafeArea(
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 760),
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
-                  children: [
-                    Row(
+                constraints: const BoxConstraints(maxWidth: 1140),
+                child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        IconButton(
-                          onPressed: () => Navigator.of(context).maybePop(),
-                          tooltip: 'Back',
-                          icon: const Icon(Icons.arrow_back_rounded),
-                        ),
-                        const SizedBox(width: 8),
-                        const Expanded(
-                          child: Text('Norie Membership',
-                              style: TextStyle(
-                                  fontSize: 21, fontWeight: FontWeight.w900)),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    const NorieGlassCard(
-                      accent: NorieColors.orange,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Billing unavailable',
-                              style: TextStyle(
-                                  fontSize: 20, fontWeight: FontWeight.w900)),
-                          SizedBox(height: 10),
-                          Text(
-                              'Compare proposed plans. No plan can be purchased or activated in this build.'),
-                          SizedBox(height: 10),
-                          Text(
-                              'Core offline lessons, quizzes, XP, progression, achievements and mastery stay free. Paying will not award XP or an academic advantage.'),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    const Text('PROPOSED PHILIPPINES PRICING',
-                        style: TextStyle(
-                            color: NorieColors.cyan,
-                            fontWeight: FontWeight.w800)),
-                    const SizedBox(height: 8),
-                    const Text(
-                        'PHP means Philippine pesos, not earned Norie Credits. Paid benefits and prices below are proposals; AI allowances and managed-profile services are not implemented by these plans.'),
-                    const SizedBox(height: 16),
-                    for (final plan in NorieMembershipCatalog.plans) ...[
-                      _MembershipPlanCard(plan: plan),
-                      const SizedBox(height: 12),
-                    ],
-                    const SizedBox(height: 8),
-                    const Text('Membership help',
-                        style: TextStyle(
-                            fontSize: 21, fontWeight: FontWeight.w900)),
-                    const SizedBox(height: 8),
-                    for (final help in _MembershipHelp.values)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: OutlinedButton.icon(
-                          onPressed: () => showDialog<void>(
-                            context: context,
-                            builder: (context) => AlertDialog(
-                              title: Text(help.title),
-                              content: SingleChildScrollView(
-                                  child: Text(help.message)),
-                              actions: [
-                                TextButton(
-                                  onPressed: () => Navigator.of(context).pop(),
-                                  child: const Text('Close'),
-                                )
-                              ],
+                        Row(
+                          children: [
+                            IconButton(
+                              onPressed: () => Navigator.of(context).maybePop(),
+                              tooltip: 'Back',
+                              icon: const Icon(Icons.arrow_back_rounded),
                             ),
-                          ),
-                          icon: const Icon(Icons.help_outline_rounded),
-                          label: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            child: Text(help.title),
-                          ),
+                            const Expanded(
+                              child: Text('Norie Membership',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                      fontSize: 28,
+                                      fontWeight: FontWeight.w900)),
+                            ),
+                            const SizedBox(width: 48),
+                          ],
                         ),
-                      ),
-                  ],
-                ),
+                        const SizedBox(height: 16),
+                        const Text('Billing unavailable',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                                color: Color(0xffffd56a),
+                                fontWeight: FontWeight.w900)),
+                        const SizedBox(height: 8),
+                        const Text(
+                            'Compare monthly plans in Philippine pesos (PHP). Paid plans are previews only.',
+                            textAlign: TextAlign.center),
+                        const SizedBox(height: 24),
+                        ShopShelf(minimumWidth: 164, maxColumns: 4, items: [
+                          for (final plan in NorieMembershipCatalog.plans)
+                            _MembershipPlanCard(plan: plan),
+                        ]),
+                        const SizedBox(height: 20),
+                        const Text(
+                            'Offline lessons, quizzes, XP, progression, achievements and mastery stay free. Paying gives no academic advantage.',
+                            textAlign: TextAlign.center),
+                        const SizedBox(height: 8),
+                        const Text(
+                            'Norie Credits cannot pay for subscriptions. Proposed AI allowances and managed profiles are not active.',
+                            textAlign: TextAlign.center),
+                        const SizedBox(height: 16),
+                        const SizedBox(height: 8),
+                        const Text('Membership help',
+                            style: TextStyle(
+                                fontSize: 21, fontWeight: FontWeight.w900)),
+                        const SizedBox(height: 8),
+                        Wrap(spacing: 10, children: [
+                          for (final help in _MembershipHelp.values)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: OutlinedButton.icon(
+                                onPressed: () => showDialog<void>(
+                                  context: context,
+                                  builder: (context) => AlertDialog(
+                                    title: Text(help.title),
+                                    content: SingleChildScrollView(
+                                        child: Text(help.message)),
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () =>
+                                            Navigator.of(context).pop(),
+                                        child: const Text('Close'),
+                                      )
+                                    ],
+                                  ),
+                                ),
+                                icon: const Icon(Icons.help_outline_rounded),
+                                label: Padding(
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 8),
+                                  child: Text(help.title),
+                                ),
+                              ),
+                            ),
+                        ]),
+                      ],
+                    )),
               ),
             ),
           ),
@@ -134,110 +131,141 @@ class _MembershipPlanCard extends StatelessWidget {
       MembershipPlanId.pro => NorieColors.orange,
       MembershipPlanId.family => NorieColors.magenta
     };
-    return NorieGlassCard(
-      accent: accent,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Center(child: NorieCommerceArt(icon: icon, color: accent)),
-          Text(plan.title,
-              style:
-                  const TextStyle(fontSize: 21, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 8),
-          Text(
-              isFree
-                  ? 'PHP 0 / month'
-                  : 'PROPOSED: PHP ${plan.monthlyPhp} / month',
-              style:
-                  const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 12),
-          for (final benefit in plan.benefits)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child:
-                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Icon(
-                    isFree
+    return Container(
+      decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(8),
+          gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: isFree
+                  ? [NorieColors.cyan, NorieColors.violet, NorieColors.magenta]
+                  : [accent.withValues(alpha: .6), Colors.white24])),
+      padding: EdgeInsets.all(isFree ? 2 : 1),
+      child: Container(
+          padding: EdgeInsets.all(isFree ? 12 : 13),
+          decoration: BoxDecoration(
+              color: isFree ? const Color(0xff1a2851) : const Color(0xff111832),
+              borderRadius: BorderRadius.circular(7)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                  spacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Icon(icon, color: accent, size: 20),
+                    Text(isFree ? 'AVAILABLE' : 'PROPOSED',
+                        style: TextStyle(
+                            color: accent,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 12))
+                  ]),
+              const SizedBox(height: 14),
+              Text(plan.title,
+                  style: const TextStyle(
+                      fontSize: 19, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 8),
+              Text.rich(
+                  TextSpan(children: [
+                    const TextSpan(text: 'PHP '),
+                    TextSpan(
+                        text: '${plan.monthlyPhp}',
+                        style: const TextStyle(
+                            fontSize: 32, fontWeight: FontWeight.w900)),
+                    const TextSpan(text: ' / mo')
+                  ]),
+                  style: const TextStyle(fontSize: 13)),
+              const Divider(height: 28, color: Colors.white24),
+              const SizedBox(height: 12),
+              for (final benefit in plan.benefits)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                            isFree
+                                ? Icons.check_circle_rounded
+                                : Icons.check_rounded,
+                            color: accent,
+                            size: 17),
+                        const SizedBox(width: 5),
+                        Expanded(
+                            child:
+                                Text(benefit.replaceFirst('Proposed: ', ''))),
+                      ]),
+                ),
+              const Spacer(),
+              const SizedBox(height: 16),
+              SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    key: ValueKey('plan-${plan.id.name}'),
+                    style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 52),
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        backgroundColor:
+                            isFree ? accent : const Color(0xff28355b),
+                        foregroundColor:
+                            isFree ? NorieColors.background : Colors.white),
+                    icon: Icon(isFree
                         ? Icons.check_circle_rounded
-                        : Icons.auto_awesome_rounded,
-                    color: accent,
-                    size: 20),
-                const SizedBox(width: 10),
-                Expanded(child: Text(benefit)),
-              ]),
-            ),
-          Text(
-              isFree
-                  ? 'Available without a subscription. No monthly charge.'
-                  : 'Proposed benefits only. Not available to purchase.',
-              style: const TextStyle(color: NorieColors.textSecondary)),
-          const SizedBox(height: 16),
-          SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                key: ValueKey('plan-${plan.id.name}'),
-                style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 52),
-                    backgroundColor: accent,
-                    foregroundColor: NorieColors.background),
-                icon: Icon(isFree
-                    ? Icons.check_circle_rounded
-                    : Icons.shopping_bag_rounded),
-                label: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    child: Text(
-                        isFree ? 'Explore Free' : 'Explore ${plan.title}')),
-                onPressed: () => showDialog<void>(
-                    context: context,
-                    builder: (context) => AlertDialog(
-                          title: Text(isFree
-                              ? 'Your free learning plan'
-                              : 'Review ${plan.title}'),
-                          content: SingleChildScrollView(
-                              child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                Center(
-                                    child: NorieCommerceArt(
-                                        icon: icon, color: accent)),
-                                Text(
-                                    isFree
-                                        ? 'PHP 0 / month'
-                                        : 'Proposed: PHP ${plan.monthlyPhp} / month',
-                                    style: const TextStyle(
-                                        fontSize: 22,
-                                        fontWeight: FontWeight.w900)),
-                                const SizedBox(height: 12),
-                                for (final benefit in plan.benefits)
-                                  Padding(
-                                      padding:
-                                          const EdgeInsets.only(bottom: 10),
-                                      child: Text(benefit)),
-                                Text(
-                                    isFree
-                                        ? 'Ready to learn offline'
-                                        : 'Checkout not connected',
-                                    style: const TextStyle(
-                                        fontWeight: FontWeight.w900)),
-                                const SizedBox(height: 8),
-                                Text(isFree
-                                    ? 'Your core lessons, quizzes and progress are available without a subscription.'
-                                    : 'Paid plans are previews while secure billing is being set up. Norie Credits cannot pay for a peso subscription.'),
-                                const SizedBox(height: 10),
-                                const Text(
-                                    'No charge. No subscription has started.'),
-                              ])),
-                          actions: [
-                            FilledButton.icon(
-                                onPressed: () => Navigator.pop(context),
-                                icon: const Icon(Icons.arrow_back_rounded),
-                                label: const Text('Keep exploring'))
-                          ],
-                        )),
-              )),
-        ],
-      ),
+                        : Icons.visibility_rounded),
+                    label: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        child: Text(isFree ? 'Explore Free' : 'Review')),
+                    onPressed: () => showDialog<void>(
+                        context: context,
+                        builder: (context) => AlertDialog(
+                              title: Text(isFree
+                                  ? 'Your free learning plan'
+                                  : 'Review ${plan.title}'),
+                              content: SingleChildScrollView(
+                                  child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                    Center(
+                                        child: NorieCommerceArt(
+                                            icon: icon, color: accent)),
+                                    Text(
+                                        isFree
+                                            ? 'PHP 0 / month'
+                                            : 'Proposed: PHP ${plan.monthlyPhp} / month',
+                                        style: const TextStyle(
+                                            fontSize: 22,
+                                            fontWeight: FontWeight.w900)),
+                                    const SizedBox(height: 12),
+                                    for (final benefit in plan.benefits)
+                                      Padding(
+                                          padding:
+                                              const EdgeInsets.only(bottom: 10),
+                                          child: Text(benefit)),
+                                    Text(
+                                        isFree
+                                            ? 'Ready to learn offline'
+                                            : 'Checkout not connected',
+                                        style: const TextStyle(
+                                            fontWeight: FontWeight.w900)),
+                                    const SizedBox(height: 8),
+                                    Text(isFree
+                                        ? 'Your core lessons, quizzes and progress are available without a subscription.'
+                                        : 'Paid plans are previews while secure billing is being set up. Norie Credits cannot pay for a peso subscription.'),
+                                    const SizedBox(height: 10),
+                                    const Text(
+                                        'No charge. No subscription has started.'),
+                                  ])),
+                              actions: [
+                                FilledButton.icon(
+                                    onPressed: () => Navigator.pop(context),
+                                    icon: const Icon(Icons.arrow_back_rounded),
+                                    label: const Text('Keep exploring'))
+                              ],
+                            )),
+                  )),
+            ],
+          )),
     );
   }
 }

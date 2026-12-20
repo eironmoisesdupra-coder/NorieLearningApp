@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/norie_theme.dart';
+import 'moon_phases.dart';
 
 export 'science_diagram.dart' show ScienceDiagram;
 
@@ -14,6 +15,7 @@ class ScienceVisual extends StatelessWidget {
   final Color accent;
 
   static const known = {
+    'moon-phases',
     'density-cubes',
     'precision-targets',
     'decimal-hops',
@@ -26,6 +28,7 @@ class ScienceVisual extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final child = switch (visual) {
+      'moon-phases' => MoonPhases(accent: accent),
       'density-cubes' => const _DensityCubes(),
       'precision-targets' => const _PrecisionTargets(),
       'decimal-hops' => _DecimalHops(accent: accent),
@@ -132,60 +135,92 @@ class _Caption extends StatelessWidget {
         child: Text(text,
             textAlign: TextAlign.center,
             style: const TextStyle(
-                color: NorieColors.textSecondary, fontSize: 11, height: 1.3)),
+                color: NorieColors.textSecondary, fontSize: 14, height: 1.4)),
       );
 }
 
-// Same volume, different mass: dots show how tightly matter is packed.
-class _DensityCubes extends StatelessWidget {
+class _DensityCubes extends StatefulWidget {
   const _DensityCubes();
   @override
-  Widget build(BuildContext context) => const Column(children: [
+  State<_DensityCubes> createState() => _DensityCubesState();
+}
+
+class _DensityCubesState extends State<_DensityCubes> {
+  int volume = 1;
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        const Text('Mass = density × volume',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+        Semantics(
+            liveRegion: true, child: Text('Volume of each cube: $volume cm³')),
+        Slider(
+          min: 1,
+          max: 8,
+          divisions: 7,
+          value: volume.toDouble(),
+          semanticFormatterCallback: (value) =>
+              '${value.round()} cubic centimetres per cube',
+          onChanged: (value) => setState(() => volume = value.round()),
+        ),
         Row(children: [
           Expanded(
               child: _Cube(
                   label: 'Aluminum',
-                  value: '2.70 g/cm³',
-                  dots: 3,
-                  hue: 0xFF94A3B8)),
-          SizedBox(width: 12),
+                  density: 2.70,
+                  volume: volume,
+                  hue: 0xFFCBD5E1)),
+          const SizedBox(width: 12),
           Expanded(
               child: _Cube(
                   label: 'Gold',
-                  value: '19.3 g/cm³',
-                  dots: 7,
+                  density: 19.3,
+                  volume: volume,
                   hue: 0xFFFBBF24)),
         ]),
-        _Caption('Same 1 cm³ volume. Gold packs far more mass into it.'),
+        const _Caption(
+            'Double the volume and the mass doubles. Each metal keeps its own density.'),
       ]);
 }
 
 class _Cube extends StatelessWidget {
   const _Cube(
       {required this.label,
-      required this.value,
-      required this.dots,
+      required this.density,
+      required this.volume,
       required this.hue});
   final String label;
-  final String value;
-  final int dots;
+  final double density;
+  final int volume;
   final int hue;
   @override
   Widget build(BuildContext context) => Column(children: [
-        AspectRatio(
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 174),
+          child: AspectRatio(
             aspectRatio: 1.15,
-            child: CustomPaint(painter: _CubePainter(Color(hue), dots))),
+            child: Transform.scale(
+              scale: math.pow(volume / 8, 1 / 3).toDouble(),
+              alignment: Alignment.bottomCenter,
+              child: CustomPaint(painter: _CubePainter(Color(hue))),
+            ),
+          ),
+        ),
         const SizedBox(height: 4),
         Text(label, style: const TextStyle(fontWeight: FontWeight.w800)),
-        Text(value,
-            style: TextStyle(color: Color(hue), fontWeight: FontWeight.w700)),
+        Text('${density.toStringAsPrecision(3)} g/cm³',
+            textAlign: TextAlign.center),
+        Text('${(density * volume).toStringAsPrecision(3)} g',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+                color: Color(hue), fontSize: 17, fontWeight: FontWeight.w700)),
       ]);
 }
 
 class _CubePainter extends CustomPainter {
-  _CubePainter(this.color, this.dots);
+  _CubePainter(this.color);
   final Color color;
-  final int dots;
   @override
   void paint(Canvas canvas, Size s) {
     final w = s.width, h = s.height;
@@ -203,9 +238,18 @@ class _CubePainter extends CustomPainter {
       ..lineTo(front.right + d, front.bottom - d)
       ..lineTo(front.right, front.bottom)
       ..close();
-    canvas.drawPath(top, Paint()..color = color.withValues(alpha: .45));
-    canvas.drawPath(side, Paint()..color = color.withValues(alpha: .25));
-    canvas.drawRect(front, Paint()..color = color.withValues(alpha: .16));
+    canvas.drawPath(
+        top, Paint()..color = Color.lerp(color, Colors.white, .36)!);
+    canvas.drawPath(
+        side, Paint()..color = Color.lerp(color, Colors.black, .48)!);
+    canvas.drawRect(
+        front,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [color, Color.lerp(color, Colors.black, .32)!, color],
+          ).createShader(front));
     final edge = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
@@ -213,22 +257,10 @@ class _CubePainter extends CustomPainter {
     canvas.drawRect(front, edge);
     canvas.drawPath(top, edge);
     canvas.drawPath(side, edge);
-    final dot = Paint()..color = color;
-    final step = front.width / (dots + 1);
-    final r = math.min(step * .32, 6.0);
-    for (var row = 1; row <= dots; row++) {
-      for (var col = 1; col <= dots; col++) {
-        canvas.drawCircle(
-            Offset(front.left + col * step,
-                front.top + row * (front.height / (dots + 1))),
-            r,
-            dot);
-      }
-    }
   }
 
   @override
-  bool shouldRepaint(covariant _CubePainter old) => false;
+  bool shouldRepaint(covariant _CubePainter old) => old.color != color;
 }
 
 // The four classic dartboards.

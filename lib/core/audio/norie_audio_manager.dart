@@ -4,7 +4,9 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'norie_audio_backend.dart';
 
-enum NorieAudioContext { menu, lesson, quiz, anatomy }
+enum NorieAudioContext { menu, lesson, quiz, anatomy, vault, vaultQuiz }
+
+enum VaultCue { gate, roar, inhale, fire, victory, defeat, reward, seal, tap, back, enter }
 
 enum NorieAudioTheme { classic, spaceAdventure }
 
@@ -15,7 +17,7 @@ class NorieAudioManager extends ChangeNotifier {
       Random? random})
       : _backend = backend ?? createNorieAudioBackend(),
         _playlistOverride = playlist == null ? null : List.unmodifiable(playlist),
-        _playlist = List.unmodifiable(
+        _basePlaylist = List.unmodifiable(
             playlist ?? musicForTheme(NorieAudioTheme.classic)),
         _random = random ?? Random() {
     _positionSubscription = _backend.musicPositions.listen(_onPosition);
@@ -41,7 +43,16 @@ class NorieAudioManager extends ChangeNotifier {
   static const crossfadeDuration = Duration(milliseconds: 2500);
   final NorieAudioBackend _backend;
   final List<String>? _playlistOverride;
-  List<String> _playlist;
+    List<String> _basePlaylist;
+    NorieAudioContext get _context =>
+      _contexts.isEmpty ? NorieAudioContext.menu : _contexts.values.last;
+    List<String> get _playlist => switch (_context) {
+      NorieAudioContext.vault => const ['audio/vault/keeper.mp3'],
+      NorieAudioContext.vaultQuiz => const ['audio/vault/study.mp3'],
+      _ => _basePlaylist,
+      };
+    bool get _inVault => _context == NorieAudioContext.vault ||
+      _context == NorieAudioContext.vaultQuiz;
   final Random _random;
   NorieAudioTheme _theme = NorieAudioTheme.classic;
   late final StreamSubscription<MusicPosition> _positionSubscription;
@@ -71,9 +82,9 @@ class NorieAudioManager extends ChangeNotifier {
   String get musicStatus =>
       musicAvailable ? 'Music available offline' : 'Soundtrack coming soon';
   double get effectiveMusicVolume {
-    final context =
-        _contexts.isEmpty ? NorieAudioContext.menu : _contexts.values.last;
-    final gain = switch (context) {
+    final gain = switch (_context) {
+      NorieAudioContext.vault => .9,
+      NorieAudioContext.vaultQuiz => _quietLessons ? .5 : .65,
       NorieAudioContext.lesson => _quietLessons ? .5 : 1.0,
       NorieAudioContext.quiz => .65,
       NorieAudioContext.anatomy => .8,
@@ -92,7 +103,7 @@ class NorieAudioManager extends ChangeNotifier {
     }
     final incoming = 1 - outgoing;
     _transitioning = false;
-    if (!_unlocked || !_musicEnabled || !_foreground) {
+    if (!_unlocked || !_musicEnabled || !_foreground || _playlist.isEmpty) {
       await _backend.stopMusic(0);
       await _backend.stopMusic(1);
       _weights[0] = 0;
@@ -128,7 +139,7 @@ class NorieAudioManager extends ChangeNotifier {
     _theme = _prefs!.getString('norie.audio.theme') == 'spaceAdventure'
         ? NorieAudioTheme.spaceAdventure
         : NorieAudioTheme.classic;
-    _playlist =
+    _basePlaylist =
         List.unmodifiable(_playlistOverride ?? musicForTheme(_theme));
     _notify();
   }
@@ -143,9 +154,10 @@ class NorieAudioManager extends ChangeNotifier {
     await load();
     if (_theme == value) return;
     _theme = value;
-    _playlist = List.unmodifiable(_playlistOverride ?? musicForTheme(value));
+    _basePlaylist = List.unmodifiable(_playlistOverride ?? musicForTheme(value));
     _notify();
     await _prefs!.setString('norie.audio.theme', value.name);
+    if (_inVault) return;
     if (_unlocked) {
       await _queueEffect(_backend.stopSfx);
       unawaited(_safe(() => _backend.preload(_commonEffects)));
@@ -227,14 +239,37 @@ class NorieAudioManager extends ChangeNotifier {
 
   Object enterContext(NorieAudioContext context) {
     final token = Object();
+    final previous = _playlist;
     _contexts[token] = context;
-    unawaited(_queue(_applyVolumes));
+    _contextChanged(previous);
     return token;
   }
 
   void leaveContext(Object token) {
+    final previous = _playlist;
     _contexts.remove(token);
-    unawaited(_queue(_applyVolumes));
+    _contextChanged(previous);
+  }
+
+  void _contextChanged(List<String> previous) {
+    if (identical(previous, _playlist)) {
+      unawaited(_queue(_applyVolumes));
+      return;
+    }
+    final next = _playlist;
+    unawaited(_queue(() async {
+      if (!identical(next, _playlist)) return;
+      if (_started) {
+        await _switchTheme();
+      } else {
+        await _syncMusic();
+      }
+    }));
+    if (_inVault && _unlocked && _sfxEnabled) {
+      unawaited(_safe(() => _backend.preload([
+            for (final cue in VaultCue.values) 'audio/vault/${cue.name}.mp3',
+          ])));
+    }
   }
 
   Future<void> setForeground(bool value) async {
@@ -327,6 +362,7 @@ class NorieAudioManager extends ChangeNotifier {
   }
 
   Future<void> _effect(String name, double gain, {bool duck = false}) async {
+    final asset = _effectAsset(name);
     await load();
     if (!_unlocked ||
         !_foreground ||
@@ -336,11 +372,11 @@ class NorieAudioManager extends ChangeNotifier {
       return;
     }
     final now = DateTime.now();
-    final previous = _lastEffects[name];
+    final previous = _lastEffects[asset];
     if (previous != null && now.difference(previous).inMilliseconds < 140) {
       return;
     }
-    _lastEffects[name] = now;
+    _lastEffects[asset] = now;
     if (duck) {
       _duck = .65;
       _duckTimer?.cancel();
@@ -352,18 +388,45 @@ class NorieAudioManager extends ChangeNotifier {
     }
     await _queueEffect(() async {
       if (_sfxEnabled && _foreground && _sfxVolume > 0) {
-        await _backend.playSfx(_effectAsset(name), _sfxVolume * gain);
+        await _backend.playSfx(asset, _sfxVolume * gain);
       }
     });
   }
 
-  String _effectAsset(String name) =>
-      'audio/sfx/${_theme == NorieAudioTheme.classic ? 'classic/' : ''}$name.mp3';
+  String _effectAsset(String name) {
+    if (name.startsWith('vault/')) return 'audio/$name.mp3';
+    if (_inVault) {
+      final cue = switch (name) {
+        'ui_back' => 'back',
+        'ui_open' || 'challenge_start' => 'enter',
+        'quiz_select' => 'seal',
+        _ => 'tap',
+      };
+      return 'audio/vault/$cue.mp3';
+    }
+    return 'audio/sfx/${_theme == NorieAudioTheme.classic ? 'classic/' : ''}$name.mp3';
+  }
+
+  Future<void> playVault(VaultCue cue) => _effect('vault/${cue.name}', .85,
+      duck: cue == VaultCue.roar || cue == VaultCue.fire ||
+          cue == VaultCue.victory || cue == VaultCue.defeat);
+
+  void stopVaultEffects() {
+    if (_unlocked && _inVault) unawaited(_queueEffect(_backend.stopSfx));
+  }
+
+  void skipVaultScene() {
+    stopVaultEffects();
+    unawaited(playVault(VaultCue.tap));
+  }
 
   Future<void> playUiTap() => _effect('ui_tap', .45);
   Future<void> playUiSelect() => _effect('ui_select', .55);
   Future<void> playUiOpen() => _effect('ui_open', .55);
-  Future<void> playUiBack() => _effect('ui_back', .45);
+  Future<void> playUiBack() {
+    stopVaultEffects();
+    return _effect('ui_back', .45);
+  }
   Future<void> playQuizSelect() => _effect('quiz_select', .6);
   Future<void> playCorrect() => _effect('correct', 1, duck: true);
   Future<void> playWrong() => _effect('wrong', .9, duck: true);

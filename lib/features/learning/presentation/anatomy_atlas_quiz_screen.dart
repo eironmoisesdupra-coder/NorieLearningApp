@@ -238,12 +238,11 @@ class _AnatomyAtlasQuizScreenState extends State<AnatomyAtlasQuizScreen> {
                   icon: Icon(_hintVisible ? Icons.search_off : Icons.search),
                   onPressed: _toggleHint),
               IconButton(
-                  tooltip: 'Recenter structure',
+                  tooltip: 'Recenter system',
                   icon: const Icon(Icons.center_focus_strong),
                   onPressed: !_modelReady
                       ? null
-                      : () => _controller
-                          .send('focus', {'id': question.target.id})),
+                      : () => _controller.send('camera', {'view': 'reset'})),
               ListenableBuilder(
                   listenable: audio,
                   builder: (context, _) => IconButton(
@@ -256,103 +255,112 @@ class _AnatomyAtlasQuizScreenState extends State<AnatomyAtlasQuizScreen> {
                         await audio.setMusicEnabled(!audio.musicEnabled);
                       })),
             ]),
-        body: SafeArea(
-            child: Column(children: [
-          Expanded(
-              flex: 4,
-              child: AnatomyAtlasModelView(
-                  controller: _controller,
-                  reference: question.target.reference,
-                  systems: question.target.systems,
-                  target: question.target.id,
-                  onLoaded: (ready) {
-                    if (mounted &&
-                        _stillCurrent() &&
-                        _quiz.index == questionIndex &&
-                        _modelReady != ready) {
-                      setState(() => _modelReady = ready);
-                    }
-                  },
-                  quiz: true)),
-          Expanded(
-              flex: 6,
-              child: SingleChildScrollView(
-                  controller: _questionScroll,
-                  padding: const EdgeInsets.all(12),
-                  child: Column(children: [
-                    Text(question.prompt),
-                    const SizedBox(height: 12),
-                    if (_hintVisible)
-                      KeyedSubtree(
-                          key: const ValueKey('atlas-quiz-hint'),
-                          child: AnatomyAtlasHintPanel(
-                            key: ValueKey(
-                                'hint:${_quiz.index}:${question.target.id}'),
-                            assistance: _assistance(question),
-                            showSourceAfterAnswer: _quiz.checked,
-                            generalGuidance: question.hint,
-                            stillCurrent: _stillCurrent,
-                          )),
-                    if (!_hintVisible)
-                      TextButton.icon(
-                        onPressed: _toggleHint,
-                        icon: const Icon(Icons.lightbulb_outline),
-                        label: const Text('Need a hint?'),
-                      ),
-                    for (final option in question.options)
-                      Padding(
-                          padding: const EdgeInsets.only(bottom: 6),
-                          child: SizedBox(
+        body: SafeArea(child: LayoutBuilder(builder: (context, bounds) {
+          final wide =
+              bounds.maxWidth >= 720 && bounds.maxWidth > bounds.maxHeight;
+          return Flex(
+              direction: wide ? Axis.horizontal : Axis.vertical,
+              children: [
+                Expanded(
+                    flex: wide ? 6 : 4,
+                    child: AnatomyAtlasModelView(
+                        controller: _controller,
+                        reference: question.target.reference,
+                        systems: question.target.systems,
+                        target: question.target.id,
+                        onLoaded: (ready) {
+                          if (mounted &&
+                              _stillCurrent() &&
+                              _quiz.index == questionIndex &&
+                              _modelReady != ready) {
+                            setState(() => _modelReady = ready);
+                          }
+                        },
+                        quiz: true)),
+                Expanded(
+                    flex: wide ? 5 : 6,
+                    child: SingleChildScrollView(
+                        controller: _questionScroll,
+                        padding: const EdgeInsets.all(12),
+                        child: Column(children: [
+                          Text(question.prompt),
+                          const SizedBox(height: 12),
+                          if (_hintVisible)
+                            KeyedSubtree(
+                                key: const ValueKey('atlas-quiz-hint'),
+                                child: AnatomyAtlasHintPanel(
+                                  key: ValueKey(
+                                      'hint:${_quiz.index}:${question.target.id}'),
+                                  assistance: _assistance(question),
+                                  showSourceAfterAnswer: _quiz.checked,
+                                  generalGuidance: question.hint,
+                                  stillCurrent: _stillCurrent,
+                                )),
+                          if (!_hintVisible)
+                            TextButton.icon(
+                              onPressed: _toggleHint,
+                              icon: const Icon(Icons.lightbulb_outline),
+                              label: const Text('Need a hint?'),
+                            ),
+                          for (final option in question.options)
+                            Padding(
+                                padding: const EdgeInsets.only(bottom: 6),
+                                child: SizedBox(
+                                    width: double.infinity,
+                                    child: OutlinedButton(
+                                        style: OutlinedButton.styleFrom(
+                                            backgroundColor: _quiz.checked &&
+                                                    option == question.answer
+                                                ? NorieColors.green
+                                                    .withValues(alpha: .22)
+                                                : _choice == option
+                                                    ? NorieColors.primary
+                                                        .withValues(alpha: .3)
+                                                    : null,
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 12, vertical: 12)),
+                                        onPressed: _quiz.checked || !_modelReady
+                                            ? null
+                                            : () {
+                                                NorieAudioManager.instance
+                                                    .playQuizSelect();
+                                                setState(
+                                                    () => _choice = option);
+                                              },
+                                        child: Text(option,
+                                            textAlign: TextAlign.center)))),
+                          if (_quiz.checked)
+                            Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 8),
+                                child: Text(
+                                    _choice == question.answer
+                                        ? 'Correct: ${question.answer}'
+                                        : 'Answer: ${question.answer}',
+                                    style: const TextStyle(
+                                        color: NorieColors.cyan))),
+                          if (_quiz.checked)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: Text(question.explanation),
+                            ),
+                          SizedBox(
                               width: double.infinity,
-                              child: OutlinedButton(
-                                  style: OutlinedButton.styleFrom(
-                                      backgroundColor: _quiz.checked &&
-                                              option == question.answer
-                                          ? NorieColors.green
-                                              .withValues(alpha: .22)
-                                          : _choice == option
-                                              ? NorieColors.primary
-                                                  .withValues(alpha: .3)
-                                              : null,
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 12, vertical: 12)),
-                                  onPressed: _quiz.checked || !_modelReady
-                                      ? null
-                                      : () {
-                                          NorieAudioManager.instance
-                                              .playQuizSelect();
-                                          setState(() => _choice = option);
-                                        },
-                                  child: Text(option,
-                                      textAlign: TextAlign.center)))),
-                    if (_quiz.checked)
-                      Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          child: Text(
-                              _choice == question.answer
-                                  ? 'Correct: ${question.answer}'
-                                  : 'Answer: ${question.answer}',
-                              style: const TextStyle(color: NorieColors.cyan))),
-                    if (_quiz.checked)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: Text(question.explanation),
-                      ),
-                    SizedBox(
-                        width: double.infinity,
-                        child: FilledButton(
-                            onPressed: _quiz.checked
-                                ? _next
-                                : _choice == null || !_modelReady
-                                    ? null
-                                    : _check,
-                            child: Text(_quiz.checked
-                                ? (_quiz.index + 1 == _quiz.questions.length
-                                    ? 'Finish quiz'
-                                    : 'Next structure')
-                                : 'Check answer'))),
-                  ]))),
-        ])));
+                              child: FilledButton(
+                                  onPressed: _quiz.checked
+                                      ? _next
+                                      : _choice == null || !_modelReady
+                                          ? null
+                                          : _check,
+                                  child: Text(_quiz.checked
+                                      ? (_quiz.index + 1 ==
+                                              _quiz.questions.length
+                                          ? 'Finish quiz'
+                                          : 'Next structure')
+                                      : 'Check answer'))),
+                        ]))),
+              ]);
+        })));
   }
 }
 

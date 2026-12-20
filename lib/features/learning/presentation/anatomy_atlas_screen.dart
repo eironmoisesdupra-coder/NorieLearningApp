@@ -17,7 +17,6 @@ import 'anatomy_atlas_coverage_panel.dart';
 import 'anatomy_atlas_model_view.dart';
 import 'anatomy_atlas_quiz_setup_screen.dart';
 import 'anatomy_guided_learning_screen.dart';
-import 'anatomy_viewer_screen.dart';
 
 class AnatomyAtlasScreen extends StatefulWidget {
   const AnatomyAtlasScreen(
@@ -666,17 +665,6 @@ class _AnatomyAtlasScreenState extends State<AnatomyAtlasScreen> {
                   tooltip: 'Explorer options',
                   onPressed: _options,
                   icon: const Icon(Icons.tune_rounded)),
-              const NorieTutorialReplayButton(
-                  definition: NorieTutorialCatalog.anatomy),
-              IconButton(
-                  tooltip: 'Skeleton fundamentals',
-                  icon: const Icon(Icons.school_outlined),
-                  onPressed: () => Navigator.push(
-                      context,
-                      MaterialPageRoute<void>(
-                          builder: (_) => const AnatomyViewerScreen(
-                              skeletonFundamentals: true,
-                              initialSystems: {AnatomySystemId.skeletal})))),
             ]),
         body: SafeArea(
             child: FutureBuilder<AnatomyAtlasCatalog>(
@@ -700,6 +688,9 @@ class _AnatomyAtlasScreenState extends State<AnatomyAtlasScreen> {
                   }
                   _ensureTools(catalog);
                   final compact = MediaQuery.sizeOf(context).height < 500;
+                    final actionPadding = MediaQuery.sizeOf(context).width < 400
+                      ? const EdgeInsets.symmetric(horizontal: 8)
+                      : null;
                   final count = catalog.search(_reference, _systems, '').length;
                   _tutorialStructureId = catalog
                       .search(_reference, _systems, 'femur')
@@ -724,9 +715,14 @@ class _AnatomyAtlasScreenState extends State<AnatomyAtlasScreen> {
                               child: Row(children: [
                                 Expanded(
                                     child: TextButton.icon(
+                                        style: TextButton.styleFrom(
+                                            alignment: Alignment.centerLeft,
+                                            minimumSize: const Size(0, 48)),
                                         onPressed: () =>
                                             _chooseReference(catalog),
-                                        icon: const Icon(Icons.unfold_more),
+                                        icon: const Icon(
+                                            Icons.person_outline_rounded,
+                                            color: NorieColors.cyan),
                                         label: Text(
                                             catalog.references
                                                 .firstWhere(
@@ -734,6 +730,23 @@ class _AnatomyAtlasScreenState extends State<AnatomyAtlasScreen> {
                                                 .label,
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis))),
+                                if (detailLinks.isNotEmpty &&
+                                    MediaQuery.sizeOf(context).width >= 600)
+                                  Expanded(
+                                      child: SizedBox(
+                                          height: 48,
+                                          child: ListView(
+                                              scrollDirection: Axis.horizontal,
+                                              children: [
+                                                for (final link in detailLinks)
+                                                  TextButton.icon(
+                                                      onPressed: () =>
+                                                          _changeReference(
+                                                              link.$2),
+                                                      icon: const Icon(Icons
+                                                          .zoom_in_rounded),
+                                                      label: Text(link.$3)),
+                                              ]))),
                                 IconButton(
                                     tooltip: _showSystems
                                         ? 'Hide systems'
@@ -756,22 +769,6 @@ class _AnatomyAtlasScreenState extends State<AnatomyAtlasScreen> {
                               style: TextStyle(
                                   fontSize: 12,
                                   color: NorieColors.textSecondary))),
-                    if (!compact &&
-                        detailLinks.isNotEmpty &&
-                        MediaQuery.sizeOf(context).width >= 600)
-                      SizedBox(
-                          height: 48,
-                          child: ListView(
-                              scrollDirection: Axis.horizontal,
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 12),
-                              children: [
-                                for (final link in detailLinks)
-                                  TextButton(
-                                      onPressed: () =>
-                                          _changeReference(link.$2),
-                                      child: Text(link.$3)),
-                              ])),
                     if (!compact &&
                         (_reference == 'joints' || _reference == 'glands') &&
                         MediaQuery.sizeOf(context).width >= 600)
@@ -800,6 +797,15 @@ class _AnatomyAtlasScreenState extends State<AnatomyAtlasScreen> {
                                           padding:
                                               const EdgeInsets.only(right: 7),
                                           child: FilterChip(
+                                              selectedColor: NorieColors.cyan,
+                                              checkmarkColor:
+                                                  NorieColors.surface,
+                                              labelStyle: TextStyle(
+                                                  color: _systems.contains(
+                                                          system.id.name)
+                                                      ? NorieColors.surface
+                                                      : null,
+                                                  fontWeight: FontWeight.w600),
                                               label: Text(system.label),
                                               selected: _systems
                                                   .contains(system.id.name),
@@ -868,21 +874,35 @@ class _AnatomyAtlasScreenState extends State<AnatomyAtlasScreen> {
                         onFocus: _focusTutorialModel,
                         child: SizedBox(
                             height:
-                                46 * MediaQuery.textScalerOf(context).scale(1),
+                                52 * MediaQuery.textScalerOf(context).scale(1),
                             child: ListView(
                                 scrollDirection: Axis.horizontal,
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 8),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 2),
                                 children: [
+                                  if (compact)
+                                    IconButton(
+                                        tooltip: 'View controls',
+                                        onPressed: () =>
+                                            _compactControls(catalog),
+                                        icon: const Icon(Icons.tune_rounded)),
                                   NorieTutorialTarget(
                                       id: 'anatomy.atlas',
-                                      child: TextButton.icon(
+                                      child: FilledButton.tonalIcon(
+                                          style: FilledButton.styleFrom(
+                                            padding: actionPadding),
                                           onPressed: () => _browse(catalog),
                                           icon: const Icon(Icons.search),
                                           label: Text('Search $count parts'))),
+                                  const SizedBox(width: 8),
                                   NorieTutorialTarget(
                                       id: 'anatomy.quiz',
-                                      child: TextButton.icon(
+                                      child: FilledButton.icon(
+                                          style: FilledButton.styleFrom(
+                                              padding: actionPadding,
+                                              backgroundColor: NorieColors.cyan,
+                                              foregroundColor:
+                                                  NorieColors.surface),
                                           onPressed: count == 0
                                               ? null
                                               : () => Navigator.push(
@@ -898,43 +918,86 @@ class _AnatomyAtlasScreenState extends State<AnatomyAtlasScreen> {
                                                               }))),
                                           icon: const Icon(Icons.quiz_outlined),
                                           label: const Text('Quiz'))),
-                                  if (compact) ...[
+                                  if (compact && _selected != null)
                                     IconButton(
-                                        tooltip: 'View controls',
-                                        onPressed: () =>
-                                            _compactControls(catalog),
-                                        icon: const Icon(Icons.tune_rounded)),
-                                    if (_selected != null)
-                                      IconButton(
-                                          tooltip: 'Selected details',
-                                          onPressed: () => _details(catalog),
-                                          icon: const Icon(Icons.info_outline)),
-                                  ],
-                                  for (final view in [
-                                    'front',
-                                    'back',
-                                    'left',
-                                    'right',
-                                    'top',
-                                    'reset'
-                                  ])
-                                    TextButton(
+                                        tooltip: 'Selected details',
+                                        onPressed: () => _details(catalog),
+                                        icon: const Icon(Icons.info_outline)),
+                                  PopupMenuButton<String>(
+                                    tooltip: 'Camera angle',
+                                    icon: const Icon(Icons.view_in_ar_rounded),
+                                    onSelected: (view) {
+                                      NorieAudioManager.instance.playUiTap();
+                                      _send('camera', {'view': view});
+                                    },
+                                    itemBuilder: (_) => [
+                                      for (final view in [
+                                        'Front',
+                                        'Back',
+                                        'Left',
+                                        'Right',
+                                        'Top'
+                                      ])
+                                        PopupMenuItem(
+                                            value: view.toLowerCase(),
+                                            child: Text(view))
+                                    ],
+                                  ),
+                                  IconButton(
+                                      tooltip: 'Reset',
+                                      icon: const Icon(
+                                          Icons.center_focus_strong_rounded),
+                                      onPressed: () =>
+                                          _send('camera', {'view': 'reset'})),
+                                  if (!compact) ...[
+                                    PopupMenuButton<double>(
+                                      tooltip: 'Opacity',
+                                      initialValue: _opacity,
+                                      onSelected: (value) {
+                                        NorieAudioManager.instance
+                                            .playUiSelect();
+                                        setState(() => _opacity = value);
+                                        _send('opacity', {'value': value});
+                                      },
+                                      itemBuilder: (_) => [
+                                        for (final value in [
+                                          1.0,
+                                          .8,
+                                          .6,
+                                          .35,
+                                          .15
+                                        ])
+                                          PopupMenuItem(
+                                              value: value,
+                                              child: Text(
+                                                  '${(value * 100).round()}%'))
+                                      ],
+                                      child: Row(children: [
+                                        const Icon(Icons.opacity_rounded,
+                                            size: 20),
+                                        Text('${(_opacity * 100).round()}%'),
+                                        const Icon(Icons.arrow_drop_down)
+                                      ]),
+                                    ),
+                                    IconButton(
+                                        tooltip: 'Restore hidden structures',
                                         onPressed: () {
                                           NorieAudioManager.instance
                                               .playUiTap();
-                                          _send('camera', {'view': view});
+                                          _send('restore');
+                                          setState(() => _opacity = 1);
                                         },
-                                        child: Text(view[0].toUpperCase() +
-                                            view.substring(1))),
-                                  TextButton.icon(
+                                        icon: const Icon(
+                                            Icons.visibility_outlined)),
+                                  ],
+                                  IconButton(
                                       onPressed: () => _guidedLearning(catalog),
                                       icon: const Icon(Icons.school_outlined),
-                                      label: const Text('Guided Learn')),
-                                  TextButton.icon(
+                                      tooltip: 'Guided Learn'),
+                                  IconButton(
                                       onPressed: () => _advancedTools(catalog),
                                       icon: const Icon(Icons.layers_outlined),
-                                      label:
-                                          const Text('Layers & saved views')),
+                                      tooltip: 'Layers & saved views'),
                                 ]))),
                     if (!compact && _selected != null)
                       Builder(builder: (context) {
@@ -998,39 +1061,6 @@ class _AnatomyAtlasScreenState extends State<AnatomyAtlasScreen> {
                                       ])),
                                 ]));
                       }),
-                    if (!compact)
-                      Row(children: [
-                        const SizedBox(width: 16),
-                        const Text('Opacity'),
-                        Expanded(
-                            child: Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 16),
-                                child: DropdownButton<double>(
-                                    isExpanded: true,
-                                    value: _opacity,
-                                    items: [1.0, .8, .6, .35, .15]
-                                        .map((value) => DropdownMenuItem(
-                                              value: value,
-                                              child: Text(
-                                                  '${(value * 100).round()}%'),
-                                            ))
-                                        .toList(),
-                                    onChanged: (value) {
-                                      if (value == null) return;
-                                      NorieAudioManager.instance.playUiSelect();
-                                      setState(() => _opacity = value);
-                                      _send('opacity', {'value': value});
-                                    }))),
-                        IconButton(
-                            tooltip: 'Restore hidden structures',
-                            onPressed: () {
-                              NorieAudioManager.instance.playUiTap();
-                              _send('restore');
-                              setState(() => _opacity = 1);
-                            },
-                            icon: const Icon(Icons.layers_outlined)),
-                      ]),
                   ]);
                 })),
       );

@@ -1,4 +1,6 @@
 # Miscellaneous
+.env
+.env.local
 *.class
 *.lock
 !pubspec.lock

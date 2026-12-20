@@ -19,7 +19,7 @@ final _essTwoOpening = [
       cards: [
         (
           'A continent-sized puzzle',
-          'Wegener proposed that continents once joined in Pangaea moved apart. Matching fossil distributions, rock belts and glacial traces across now separated continents support past connections. Drift alone lacked a convincing physical mechanism.'
+          'Wegener proposed that continents once joined in Pangaea moved apart. Matching fossils, rock belts and glacial traces support past connections. But what moved the continents?\n\nModern plate theory says that the rigid outer layer of Earth, the lithosphere, moves in plates. These carry continents and seafloor. At subduction zones, oceanic lithosphere sinks back into the mantle.'
         ),
         (
           'A magnetic recorder',
@@ -426,7 +426,7 @@ final _essTwoRemaining = [
       cards: [
         (
           'Break or react',
-          'Physical weathering makes smaller pieces without changing mineral identity. Roots can widen cracks. Chemical weathering changes or dissolves minerals: mildly acidic rain dissolves limestone. Smaller fragments expose more surface per mass for reaction.'
+          'Physical weathering breaks rock into smaller pieces without changing the minerals. Roots widening a crack are one example. Smaller pieces expose more surface per unit mass.\n\nChemical weathering changes or dissolves minerals. For example, oxidation can turn iron in a mineral into reddish iron oxides. Mildly acidic rain can dissolve limestone. Both changes can happen without moving the rock.'
         ),
         (
           'Follow a fragment',

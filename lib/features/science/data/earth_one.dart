@@ -448,7 +448,7 @@ final _essOne = [
         ),
         (
           'Build and transform',
-          'Weathering releases sediment. After transport and deposition, burial compacts grains and minerals cement them into rock. Deeper heat and pressure can reorganize those grains without melting. Follow a possible path for quartz-rich material.'
+          'Weathering releases sediment. After transport and deposition, burial compacts sand and minerals cement the grains together. This forms sandstone, a sedimentary rock.\n\nHeat and pressure can reorganize minerals while the rock stays solid. For example, quartz-rich sandstone can recrystallize into quartzite, a metamorphic rock. Melting is not required.'
         ),
         (
           'A network, not a conveyor',
@@ -851,7 +851,7 @@ final _essOne = [
         ),
         (
           'Protect the surface',
-          'Texture describes sand, silt and clay proportions. Fine pores can retain water; connected large pores aid drainage. Mulch softens raindrop impact. Rows following equal elevation across a hillside slow runoff, while roots bind soil and help maintain pore spaces.'
+          'Soil texture describes the proportions of sand, silt and clay. Infiltration is water entering the soil. Its average rate is the depth of water that enters divided by elapsed time. Fine pores hold water. Connected large pores let it drain.\n\nMulch softens raindrop impact. Rows at the same elevation across a hillside slow runoff. Roots hold soil together and keep pores open.'
         ),
       ],
       diagram: [
@@ -977,7 +977,7 @@ final _essOne = [
         ),
         (
           'Balance inputs and outputs',
-          'For a basin with negligible cross-boundary groundwater flow and withdrawals, storage change equals precipitation minus evapotranspiration and stream discharge. Convert all terms to equivalent water depth over the same area and interval. Use these synthetic monthly values.'
+          'Infiltration means water entering soil. A drop that soaks into the ground is still inside the basin. Water that evaporates, passes into the air through plants or flows past the outlet leaves the basin.\n\nIf groundwater crossing the boundary and withdrawals are negligible, storage change equals precipitation minus evapotranspiration (water returned to the air) and stream discharge. Compare depths over the same area and time. Use these model monthly values.'
         ),
         (
           'Below the surface',

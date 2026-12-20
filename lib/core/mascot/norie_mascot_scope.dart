@@ -22,7 +22,7 @@ class NorieMascotScope extends InheritedWidget {
   final bool assistantVisible;
   final NorieTutorialCoordinator tutorialCoordinator;
   final ValueChanged<NorieContextSnapshot> setContext;
-  final VoidCallback showAssistant;
+  final void Function([ValueChanged<int>? selectTab]) showAssistant;
   final VoidCallback hideAssistant;
 
   static NorieMascotScope of(BuildContext context) {

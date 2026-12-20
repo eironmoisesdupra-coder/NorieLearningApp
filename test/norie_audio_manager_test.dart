@@ -70,6 +70,34 @@ class RecordingBackend implements NorieAudioBackend, GestureAudioBackend {
 }
 
 void main() {
+  test('vault swaps music and effects without changing the saved theme', () async {
+    SharedPreferences.setMockInitialValues({});
+    final backend = RecordingBackend();
+    final audio = NorieAudioManager(backend: backend, playlist: ['menu.mp3']);
+    addTearDown(audio.dispose);
+    await audio.unlock();
+    final lobby = audio.enterContext(NorieAudioContext.vault);
+    await audio.setMusicVolume(.4);
+    await audio.playUiTap();
+    final quiz = audio.enterContext(NorieAudioContext.vaultQuiz);
+    await audio.setMusicVolume(.4);
+    expect(audio.effectiveMusicVolume, .2);
+    await audio.playQuizSelect();
+    await audio.setSfxEnabled(false);
+    await audio.playVault(VaultCue.fire);
+    expect(backend.events, isNot(contains('audio/vault/fire.mp3')));
+    audio.leaveContext(quiz);
+    await audio.setMusicVolume(.4);
+    audio.leaveContext(lobby);
+    await audio.setMusicVolume(.4);
+    expect(backend.events, containsAllInOrder([
+      endsWith(':audio/vault/keeper.mp3'), 'audio/vault/tap.mp3',
+      endsWith(':audio/vault/study.mp3'), 'audio/vault/seal.mp3',
+      endsWith(':audio/vault/keeper.mp3'), endsWith(':menu.mp3'),
+    ]));
+    expect(audio.theme, NorieAudioTheme.classic);
+  });
+
   test('both selectable playlists contain five unique local tracks', () {
     expect(NorieAudioManager.availableMusic, hasLength(5));
     expect(NorieAudioManager.availableMusic.toSet(), hasLength(5));

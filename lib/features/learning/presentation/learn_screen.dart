@@ -6,6 +6,8 @@ import '../../../core/mascot/tutorial/norie_tutorial_overlay.dart';
 import '../../../core/progression/norie_progression.dart';
 import '../../../core/theme/norie_theme.dart';
 import '../../../core/widgets/norie_fun.dart';
+import '../../../core/widgets/science_scene.dart';
+import '../../../core/mascot/norie2d/norie_2d.dart';
 import '../../common/presentation/coming_soon_screen.dart';
 import '../../navigation/presentation/norie_drawer.dart';
 import '../../progress/presentation/progress_screen.dart';
@@ -71,49 +73,55 @@ class _LearnScreenState extends State<LearnScreen> {
         body: NorieTutorialEntry(
           definition: NorieTutorialCatalog.learn,
           autoStart: false,
-          child: SafeArea(
-              child: Center(
-                  child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 760),
-            child: ListView(
-              key: const PageStorageKey('learn-hub'),
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 110),
-              children: [
-                Builder(
-                    builder: (drawerContext) => _LearnHeader(
-                        onMenuPressed: () =>
-                            Scaffold.of(drawerContext).openDrawer())),
-                const SizedBox(height: 14),
-                NoriePopIn(
-                    child:
-                        LearnContinueCard(onChooseSubject: _scrollToSubjects)),
-                const SizedBox(height: 22),
-                NorieTutorialTarget(
-                  id: 'learn.subjects',
-                  child: _SectionTitle(
-                    key: _subjectsKey,
-                    title: 'Science',
-                    subtitle:
-                        'Pick a field. Senior high lessons work offline. College is planned.',
-                  ),
+          child: ScienceScene(
+              sky: ScienceSky.biology,
+              subtle: true,
+              child: SafeArea(
+                  child: Center(
+                      child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: ListView(
+                  key: const PageStorageKey('learn-hub'),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 110),
+                  children: [
+                    ScienceBanner(
+                        accent: const Color(0xff57e7b8),
+                        child: Builder(
+                            builder: (drawerContext) => _LearnHeader(
+                                onTabSelected: widget.onTabSelected,
+                                onMenuPressed: () =>
+                                    Scaffold.of(drawerContext).openDrawer()))),
+                    const SizedBox(height: 14),
+                    NoriePopIn(
+                        child: LearnContinueCard(
+                            onChooseSubject: _scrollToSubjects)),
+                    const SizedBox(height: 22),
+                    NorieTutorialTarget(
+                      id: 'learn.subjects',
+                      child: _SectionTitle(
+                        key: _subjectsKey,
+                        title: 'Science',
+                        subtitle:
+                            'Pick a field. Senior high lessons work offline. College is planned.',
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    const Column(children: [
+                      ScienceStudyTools(),
+                      SizedBox(height: 8),
+                      ScienceFieldGrid(compact: true),
+                    ]),
+                    const SizedBox(height: 22),
+                    const _SectionTitle(
+                      title: 'Labs & study tools',
+                      subtitle:
+                          'Explore the body in 3D, or turn your own material into practice.',
+                    ),
+                    const SizedBox(height: 12),
+                    _HubGrid(doors: _toolDoors),
+                  ],
                 ),
-                const SizedBox(height: 12),
-                const Column(children: [
-                  ScienceStudyTools(),
-                  SizedBox(height: 8),
-                  ScienceFieldGrid(compact: true),
-                ]),
-                const SizedBox(height: 22),
-                const _SectionTitle(
-                  title: 'Labs & study tools',
-                  subtitle:
-                      'Explore the body in 3D, or turn your own material into practice.',
-                ),
-                const SizedBox(height: 12),
-                _HubGrid(doors: _toolDoors),
-              ],
-            ),
-          ))),
+              )))),
         ),
         bottomNavigationBar: widget.embedded
             ? null
@@ -255,7 +263,9 @@ class _HubTile extends StatelessWidget {
 }
 
 class _LearnHeader extends StatelessWidget {
-  const _LearnHeader({required this.onMenuPressed});
+  const _LearnHeader({required this.onMenuPressed, this.onTabSelected});
+
+  final ValueChanged<int>? onTabSelected;
 
   final VoidCallback onMenuPressed;
 
@@ -303,7 +313,8 @@ class _LearnHeader extends StatelessWidget {
         NorieTutorialTarget(
           id: 'learn.search',
           child: IconButton(
-            onPressed: () => NorieMascotScope.maybeOf(context)?.showAssistant(),
+            onPressed: () =>
+                NorieMascotScope.maybeOf(context)?.showAssistant(onTabSelected),
             tooltip: 'Ask Norie',
             style: IconButton.styleFrom(
               backgroundColor: NorieColors.surface,
@@ -311,7 +322,8 @@ class _LearnHeader extends StatelessWidget {
               side: const BorderSide(color: NorieColors.border),
               minimumSize: const Size(44, 44),
             ),
-            icon: const Icon(Icons.search_rounded),
+            icon: const ExcludeSemantics(
+                child: Norie2D(action: Norie2DAction.wave, size: 36)),
           ),
         ),
       ],

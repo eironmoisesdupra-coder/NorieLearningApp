@@ -19,6 +19,7 @@ import 'science_coach_screen.dart';
 import '../domain/numeric_answer.dart';
 import '../domain/science_lesson.dart';
 import 'science_cheat_sheet.dart';
+import 'science_identity.dart';
 import 'science_figure.dart';
 import 'science_visuals.dart';
 
@@ -68,6 +69,10 @@ class ScienceLessonPlayer extends StatefulWidget {
 
 class _ScienceLessonPlayerState extends State<ScienceLessonPlayer>
     with CurriculumSessionGuard {
+  ScienceIdentity? get _identity =>
+      ScienceIdentity.resolve(widget.category, _l.id);
+  Color get _accent => _identity?.accent ?? widget.accent;
+
   static const _atlasTargets = {
     'bio2.systems.exchange': (
       AnatomySystemId.digestive,
@@ -182,12 +187,18 @@ class _ScienceLessonPlayerState extends State<ScienceLessonPlayer>
     if (_step.kind == _Kind.results) _record();
   }
 
+  final _newAchievements = <String>[];
+
   void _record() {
     if (_recorded) return;
     _recorded = true;
     final practice = _correct(_Kind.practice);
     final mastery = _correct(_Kind.mastery);
     final progress = NorieProgression.instance;
+    final unlocked = progress.achievements
+        .where((badge) => badge.unlocked)
+        .map((badge) => badge.id)
+        .toSet();
     progress.recordLessonCompletion(
       quizScore: practice,
       challengeScore: mastery,
@@ -203,6 +214,9 @@ class _ScienceLessonPlayerState extends State<ScienceLessonPlayer>
           progress.addXp(_xp, claimKey: 'science-lesson:${_l.id}:$_attemptId');
       if (award.leveledUp) _newLevel = award.after;
     }
+    _newAchievements.addAll(progress.achievements
+        .where((badge) => badge.unlocked && !unlocked.contains(badge.id))
+        .map((badge) => badge.title));
   }
 
   void _graded(bool correct) {
@@ -241,7 +255,7 @@ class _ScienceLessonPlayerState extends State<ScienceLessonPlayer>
   @override
   Widget build(BuildContext context) {
     if (!curriculumSessionCurrent) return changedCurriculumSession;
-    final a = widget.accent;
+    final a = _accent;
     final last = _step.kind == _Kind.results;
     return Scaffold(
       body: SafeArea(
@@ -269,6 +283,8 @@ class _ScienceLessonPlayerState extends State<ScienceLessonPlayer>
                       borderRadius: BorderRadius.circular(99),
                       child: LinearProgressIndicator(
                         value: (_at + 1) / _steps.length,
+                        semanticsLabel:
+                            '${_l.title}, step ${_at + 1} of ${_steps.length}',
                         minHeight: 8,
                         color: a,
                         backgroundColor: Colors.white.withValues(alpha: .08),
@@ -280,16 +296,15 @@ class _ScienceLessonPlayerState extends State<ScienceLessonPlayer>
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
                 child: Row(children: [
-                  Flexible(
+                  Expanded(
                     child: Text(_section.toUpperCase(),
-                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                             color: a,
                             fontSize: 12,
                             fontWeight: FontWeight.w900,
-                            letterSpacing: .8)),
+                            letterSpacing: 0)),
                   ),
-                  const Spacer(),
+                  const SizedBox(width: 8),
                   if (_scored && _streak >= 2)
                     Flexible(
                       child: FittedBox(
@@ -298,12 +313,9 @@ class _ScienceLessonPlayerState extends State<ScienceLessonPlayer>
                           child: _StreakChip(streak: _streak)),
                     )
                   else
-                    Flexible(
-                      child: Text(_l.title,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                              color: NorieColors.textSecondary, fontSize: 12)),
-                    ),
+                    Text('${_at + 1} / ${_steps.length}',
+                        style: const TextStyle(
+                            color: NorieColors.textSecondary, fontSize: 12)),
                 ]),
               ),
               Expanded(
@@ -352,12 +364,12 @@ class _ScienceLessonPlayerState extends State<ScienceLessonPlayer>
   }
 
   Widget _body(BuildContext context) {
-    final a = widget.accent;
+    final a = _accent;
     switch (_step.kind) {
       case _Kind.hook:
         return _Panel(
             accent: a,
-            icon: Icons.bolt_rounded,
+            icon: _identity?.icon ?? Icons.school_rounded,
             title: _l.title,
             children: [
               Text(_l.hook,
@@ -402,9 +414,14 @@ class _ScienceLessonPlayerState extends State<ScienceLessonPlayer>
             icon: Icons.lightbulb_rounded,
             title: card.title,
             children: [
-              Text(card.body,
-                  style: const TextStyle(fontSize: 16, height: 1.5)),
-              if (_step.index == 0) ScienceDiagram(lessonId: _l.id),
+              for (final paragraph
+                  in card.body.split(RegExp(r'\n\s*\n')).indexed)
+                Padding(
+                  padding: EdgeInsets.only(top: paragraph.$1 == 0 ? 0 : 12),
+                  child: Text(paragraph.$2,
+                      style: const TextStyle(fontSize: 17, height: 1.5)),
+                ),
+              if (_step.index == 0) ScienceDiagram(lessonId: _l.id, accent: a),
               if (_step.index == 0 && target != null)
                 OutlinedButton.icon(
                   onPressed: () {
@@ -422,23 +439,47 @@ class _ScienceLessonPlayerState extends State<ScienceLessonPlayer>
                 ),
               if (card.diagram.isNotEmpty) ...[
                 const SizedBox(height: 16),
-                Table(
-                  columnWidths: const {0: FractionColumnWidth(.38)},
-                  border: TableBorder.all(color: NorieColors.border),
-                  children: [
+                LayoutBuilder(builder: (context, constraints) {
+                  final stacked = constraints.maxWidth <
+                      23 * MediaQuery.textScalerOf(context).scale(16);
+                  return Column(children: [
                     for (final (label, value) in card.diagram)
-                      TableRow(children: [
-                        Padding(
-                            padding: const EdgeInsets.all(9),
-                            child: Text(label,
-                                style: TextStyle(
-                                    color: a, fontWeight: FontWeight.bold))),
-                        Padding(
-                            padding: const EdgeInsets.all(9),
-                            child: Text(value)),
-                      ]),
-                  ],
-                ),
+                      Container(
+                        decoration: const BoxDecoration(
+                          border: Border(
+                              bottom: BorderSide(color: NorieColors.border)),
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        child: Flex(
+                          direction: stacked ? Axis.vertical : Axis.horizontal,
+                          crossAxisAlignment: stacked
+                              ? CrossAxisAlignment.stretch
+                              : CrossAxisAlignment.start,
+                          children: [
+                            SizedBox(
+                              width:
+                                  stacked ? null : constraints.maxWidth * .36,
+                              child: Text(label,
+                                  style: TextStyle(
+                                      color: a,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold)),
+                            ),
+                            SizedBox(width: 12, height: stacked ? 4 : 0),
+                            if (stacked)
+                              Text(value,
+                                  style: const TextStyle(
+                                      fontSize: 16, height: 1.45))
+                            else
+                              Expanded(
+                                  child: Text(value,
+                                      style: const TextStyle(
+                                          fontSize: 16, height: 1.45))),
+                          ],
+                        ),
+                      ),
+                  ]);
+                }),
               ],
               if (card.openAtlas)
                 OutlinedButton.icon(
@@ -465,9 +506,13 @@ class _ScienceLessonPlayerState extends State<ScienceLessonPlayer>
                   onReveal: () => setState(() => _revealed = true),
                 ),
               ],
-              if (_step.index == _l.cards.length - 1)
-                if (scienceExtensions[_l.id] case final extension?)
-                  ScienceCase(lessonId: _l.id, study: extension, accent: a),
+              if (_step.index == _l.cards.length - 1) ...[
+                if (lessonCase(_l.id) case final extension?)
+                  ScienceCase(lessonId: _l.id, study: extension, accent: a)
+                else
+                  for (final model in ScienceModel.values)
+                    if (model.lessonId == _l.id) ScienceSimulation(model: model),
+              ],
             ]);
       case _Kind.worked:
         final w = _l.worked;
@@ -597,6 +642,12 @@ class _ScienceLessonPlayerState extends State<ScienceLessonPlayer>
         final practice = _correct(_Kind.practice);
         final mastery = _correct(_Kind.mastery);
         final mastered = ScienceLesson.isMastered(mastery, _l.mastery.length);
+        final missed = [
+          for (final entry in _steps.asMap().entries)
+            if (entry.value.kind == _Kind.mastery &&
+                _answered[entry.key] == false)
+              _l.mastery[entry.value.index],
+        ];
         return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -622,12 +673,14 @@ class _ScienceLessonPlayerState extends State<ScienceLessonPlayer>
                           ? 2
                           : 1),
               const SizedBox(height: 4),
-              Icon(
-                  mastered
-                      ? Icons.workspace_premium_rounded
-                      : Icons.replay_circle_filled_rounded,
-                  size: 56,
-                  color: mastered ? const Color(0xFFFBBF24) : a),
+              if (_newLevel == null)
+                NoriePopIn(
+                    child: Norie2D(
+                  action: mastered
+                      ? Norie2DAction.celebrate
+                      : Norie2DAction.determined,
+                  size: 88,
+                )),
               const SizedBox(height: 8),
               Text(mastered ? 'Lesson mastered!' : 'Lesson complete',
                   textAlign: TextAlign.center,
@@ -641,25 +694,32 @@ class _ScienceLessonPlayerState extends State<ScienceLessonPlayer>
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: NorieColors.textSecondary)),
               const SizedBox(height: 18),
-              Row(children: [
-                Expanded(
-                    child: _Stat(
-                        label: 'Practice',
-                        value: '$practice/${_l.practice.length}',
-                        accent: a)),
-                const SizedBox(width: 10),
-                Expanded(
-                    child: _Stat(
-                        label: 'Mastery',
-                        value: '$mastery/${_l.mastery.length}',
-                        accent: a)),
-                const SizedBox(width: 10),
-                Expanded(
-                    child: _Stat(
-                        label: 'XP',
-                        value: '+$_xp',
-                        accent: const Color(0xFFFBBF24))),
-              ]),
+              LayoutBuilder(builder: (context, constraints) {
+                final stats = [
+                  _Stat(
+                      label: 'Practice',
+                      value: '$practice/${_l.practice.length}',
+                      accent: a),
+                  _Stat(
+                      label: 'Mastery',
+                      value: '$mastery/${_l.mastery.length}',
+                      accent: a),
+                  _Stat(
+                      label: 'XP',
+                      value: '+$_xp',
+                      accent: const Color(0xFFFBBF24)),
+                ];
+                if (constraints.maxWidth <
+                    MediaQuery.textScalerOf(context).scale(260)) {
+                  return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: 8,
+                      children: stats);
+                }
+                return Row(spacing: 10, children: [
+                  for (final stat in stats) Expanded(child: stat)
+                ]);
+              }),
               if (_bestStreak >= 2) ...[
                 const SizedBox(height: 12),
                 Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -670,6 +730,42 @@ class _ScienceLessonPlayerState extends State<ScienceLessonPlayer>
                       child: Text('Best streak: $_bestStreak in a row',
                           style: const TextStyle(fontWeight: FontWeight.w800))),
                 ]),
+              ],
+              for (final title in _newAchievements)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Semantics(
+                      liveRegion: true,
+                      child: NoriePopIn(
+                        child: Text('Achievement unlocked: $title',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                                color: Color(0xFFFBBF24),
+                                fontWeight: FontWeight.bold)),
+                      )),
+                ),
+              if (missed.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                ExpansionTile(
+                  tilePadding: EdgeInsets.zero,
+                  title: Text(
+                      'Review missed mastery questions (${missed.length})'),
+                  children: [
+                    for (final item in missed)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(item.prompt,
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.bold)),
+                              const SizedBox(height: 8),
+                              _Solution(item: item, accent: a),
+                            ]),
+                      ),
+                  ],
+                ),
               ],
               const SizedBox(height: 22),
               FilledButton(
@@ -718,18 +814,18 @@ class _Panel extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Container(
-          width: 46,
-          height: 46,
-          decoration: BoxDecoration(
-              color: accent.withValues(alpha: .16),
-              borderRadius: BorderRadius.circular(14)),
-          child: Icon(icon, color: accent),
-        ),
-        const SizedBox(height: 12),
-        Text(title,
-            style: const TextStyle(
-                fontSize: 24, fontWeight: FontWeight.w900, height: 1.15)),
+        Semantics(
+            header: true,
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(icon, color: accent, size: 26),
+              const SizedBox(width: 10),
+              Expanded(
+                  child: Text(title,
+                      style: const TextStyle(
+                          fontSize: 23,
+                          fontWeight: FontWeight.w900,
+                          height: 1.22))),
+            ])),
         const SizedBox(height: 14),
         ...children,
       ]);
@@ -751,17 +847,15 @@ class _StepLine extends StatelessWidget {
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: NorieColors.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: accent.withValues(alpha: .3)),
+          border: Border(left: BorderSide(color: accent, width: 3)),
         ),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text('$label $number',
               style: TextStyle(
-                  color: accent, fontWeight: FontWeight.w900, fontSize: 12)),
-          const SizedBox(width: 10),
-          Expanded(
-              child: Text(text,
-                  style: const TextStyle(fontSize: 15, height: 1.4))),
+                  color: accent, fontWeight: FontWeight.w900, fontSize: 13)),
+          const SizedBox(height: 4),
+          Text(text, style: const TextStyle(fontSize: 16, height: 1.45)),
         ]),
       );
 }
@@ -931,6 +1025,7 @@ class _ItemViewState extends State<ScienceQuestionView> {
   Widget build(BuildContext context) {
     final a = widget.accent;
     final item = widget.item;
+    final reveal = !widget.deferFeedback && _correct != null;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(item.prompt,
           style: const TextStyle(
@@ -972,9 +1067,41 @@ class _ItemViewState extends State<ScienceQuestionView> {
                           : Colors.white.withValues(alpha: .16),
                 ),
               ),
-              child: Text(item.options[i],
-                  style: const TextStyle(
-                      fontSize: 15, fontWeight: FontWeight.w600)),
+              child: Row(children: [
+                Semantics(
+                  selected: _picked == i,
+                  label: reveal && i == item.correct
+                      ? 'Correct answer'
+                      : reveal && _picked == i
+                          ? 'Your answer, incorrect'
+                          : null,
+                  child: AnimatedSwitcher(
+                    duration: NorieMotion.reduced(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 180),
+                    transitionBuilder: (child, animation) =>
+                        ScaleTransition(scale: animation, child: child),
+                    child: Icon(
+                      reveal && i == item.correct
+                          ? Icons.check_circle_rounded
+                          : reveal && _picked == i
+                              ? Icons.cancel_rounded
+                              : _picked == i
+                                  ? Icons.radio_button_checked
+                                  : Icons.radio_button_unchecked,
+                      key: ValueKey((reveal, _picked == i)),
+                      size: 19,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                    child: Text(item.options[i],
+                        style: const TextStyle(
+                            fontSize: 16,
+                            height: 1.4,
+                            fontWeight: FontWeight.w600))),
+              ]),
             ),
           ),
       if (item is NumericItem) ...[
@@ -1023,7 +1150,10 @@ class _ItemViewState extends State<ScienceQuestionView> {
       if (_note != null && _correct == null)
         Padding(
           padding: const EdgeInsets.only(top: 10),
-          child: Text(_note!, style: const TextStyle(color: Color(0xFFFBBF24))),
+          child: Semantics(
+              liveRegion: true,
+              child: Text(_note!,
+                  style: const TextStyle(color: Color(0xFFFBBF24)))),
         ),
       if (_correct != null && !widget.deferFeedback)
         Semantics(
@@ -1059,21 +1189,15 @@ class _ItemViewState extends State<ScienceQuestionView> {
                         child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Row(children: [
-                                Flexible(
-                                  child: Text(
-                                      _correct! ? 'Correct!' : 'Not quite',
-                                      style: TextStyle(
-                                          fontWeight: FontWeight.w900,
-                                          fontSize: 16,
-                                          color: _correct!
-                                              ? const Color(0xFF34D399)
-                                              : const Color(0xFFFB7185))),
-                                ),
-                                if (_correct! && widget.showXp) ...[
-                                  const SizedBox(width: 8),
-                                  const _XpPop(),
-                                ],
+                              Wrap(spacing: 8, runSpacing: 4, children: [
+                                Text(_correct! ? 'Correct!' : 'Not quite',
+                                    style: TextStyle(
+                                        fontWeight: FontWeight.w900,
+                                        fontSize: 16,
+                                        color: _correct!
+                                            ? const Color(0xFF34D399)
+                                            : const Color(0xFFFB7185))),
+                                if (_correct! && widget.showXp) const _XpPop(),
                               ]),
                               const SizedBox(height: 2),
                               Text(
@@ -1094,16 +1218,35 @@ class _ItemViewState extends State<ScienceQuestionView> {
                       const SizedBox(height: 4),
                       Text(_note!)
                     ],
-                    const SizedBox(height: 4),
-                    if (_correct!)
-                      const Icon(Icons.check_circle_rounded,
-                          color: Color(0xFF34D399), semanticLabel: 'Solution')
-                    else
-                      const Text('How to solve it',
-                          style: TextStyle(fontWeight: FontWeight.bold)),
-                    Text(item.explanation, style: const TextStyle(height: 1.4)),
+                    const SizedBox(height: 12),
+                    Text(_correct! ? 'Why it works' : 'How to solve it',
+                        style: const TextStyle(fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 6),
+                    _Solution(item: item, accent: a),
                   ]),
             ))),
+    ]);
+  }
+}
+
+class _Solution extends StatelessWidget {
+  const _Solution({required this.item, required this.accent});
+  final PracticeItem item;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final steps = item.explanation
+        .split('\n')
+        .where((line) => line.trim().isNotEmpty)
+        .toList();
+    if (steps.length < 2) {
+      return Text(item.explanation,
+          style: const TextStyle(fontSize: 16, height: 1.5));
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      for (final step in steps.indexed)
+        _StepLine(number: step.$1 + 1, text: step.$2, accent: accent),
     ]);
   }
 }
@@ -1255,10 +1398,10 @@ class _StreakChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
         key: ValueKey(streak),
-        tween: Tween(begin: .6, end: 1),
+        tween: Tween(begin: .9, end: 1),
         duration: NorieMotion.reduced(context)
             ? Duration.zero
-            : const Duration(milliseconds: 260),
+            : const Duration(milliseconds: 200),
         curve: Curves.easeOutBack,
         builder: (context, scale, child) =>
             Transform.scale(scale: scale, child: child),
@@ -1290,7 +1433,7 @@ class _XpPop extends StatelessWidget {
         tween: Tween(begin: 0, end: 1),
         duration: NorieMotion.reduced(context)
             ? Duration.zero
-            : const Duration(milliseconds: 420),
+            : const Duration(milliseconds: 240),
         curve: Curves.easeOutBack,
         builder: (context, t, child) => Opacity(
           opacity: t.clamp(0, 1),
@@ -1327,8 +1470,8 @@ class _Stars extends StatelessWidget {
                 tween: Tween(begin: 0, end: 1),
                 duration: NorieMotion.reduced(context)
                     ? Duration.zero
-                    : Duration(milliseconds: 300 + i * 180),
-                curve: Curves.elasticOut,
+                    : Duration(milliseconds: 240 + i * 80),
+                curve: Curves.easeOutBack,
                 builder: (context, t, child) =>
                     Transform.scale(scale: t, child: child),
                 child: Icon(Icons.star_rounded,

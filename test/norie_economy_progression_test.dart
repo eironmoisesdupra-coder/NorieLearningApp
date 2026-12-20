@@ -13,6 +13,35 @@ void main() {
   });
   tearDown(() => progress.flushPendingSaves());
 
+  test('streak tiers grant credits once and only the current daily buff',
+      () async {
+    void study(int day) => progress.recordChallengeCompletion(
+        mode: NorieChallengeMode.speed,
+        correct: 0,
+        total: 5,
+        completedAt: DateTime(2026, 1, day));
+    for (var day = 1; day <= 7; day++) {
+      study(day);
+    }
+    expect(progress.credits, 35);
+    final xp = progress.totalXp;
+    await progress.flushPendingSaves();
+    await progress.load();
+    study(7);
+    expect(progress.totalXp, xp);
+    expect(progress.credits, 35);
+    study(9);
+    expect(NorieEconomyStore.instance.hasClaim('streak:daily:2026-01-09'),
+        isFalse);
+    study(10);
+    study(11);
+    expect(progress.credits, 35);
+    expect(
+        NorieEconomyStore.instance.hasClaim('streak:daily:2026-01-11'), isTrue);
+    expect(NorieProgression.streakBuff(7), 10);
+    expect(NorieProgression.streakBuff(101), 60);
+  });
+
   test('one assessment receipt persists exactly one combined reward', () async {
     expect(progress.reward('assessment:one', xp: 80, credits: 3), isTrue);
     expect(progress.reward('assessment:one', xp: 80, credits: 3), isFalse);

@@ -220,7 +220,7 @@ const _acidBase = ScienceLesson(
     LearnCard('Two ways to absorb a disturbance',
         'A buffer contains appreciable amounts of both HA and A⁻. Added H₃O⁺ reacts with A⁻ to form HA; added OH⁻ reacts with HA to form A⁻ and water. Define pKa = −log₁₀Ka. Rearranging Ka gives pH ≈ pKa + log₁₀([A⁻]/[HA]). Equal amounts give pH ≈ pKa. Once one partner runs out, buffering fails.'),
     LearnCard('Follow the moles',
-        'A titration relates the amount of an unknown to a measured volume of known concentration. For HA + OH⁻ → A⁻ + H₂O, one mole of base consumes one mole of acid. Track 10 mmol of weak HA as strong base is added. At 25 °C:',
+        'A titration uses a solution of known concentration to measure an unknown amount. A monoprotic acid (HA) can donate one proton per molecule. So one mole of OH⁻ neutralizes one mole of HA.\n\nHA + OH⁻ → A⁻ + H₂O\n\nStart with 10 mmol of weak HA. Follow what happens as you add strong base at 25 °C:',
         diagram: [
           ('0 mmol OH⁻', 'Mostly HA; acidic start.'),
           ('5 mmol OH⁻', '5 mmol each of HA and A⁻; pH ≈ pKa.'),
@@ -369,7 +369,7 @@ const _solubility = ScienceLesson(
             'For a 1:1 salt MX in pure water, what is Ksp in terms of s?',
             'Both ion concentrations equal s, so Ksp = s².')),
     LearnCard('Compare before predicting',
-        'Calculate Qsp with current dissolved concentrations after any dilution. Qsp < Ksp means unsaturated: more solid can dissolve if present. Equality marks saturation. Above Ksp precipitation is favored, though crystals may take time to appear.',
+        'Qsp uses the same expression as Ksp but with current ion concentrations. First account for dilution. If equal volumes add and only one solution supplies X⁻, its amount is now spread through twice the volume. Halve its concentration before squaring it for MX₂. Spectator counterions balance charge but do not react in this model.\n\nQsp < Ksp means unsaturated: more solid can dissolve if present. Equality marks saturation. Above Ksp precipitation is favored, though crystals may take time to appear.',
         quickCheck: QuickCheck('Why not put the mass of solid into Qsp?',
             'A pure solid has constant activity. Only dissolved ion concentrations appear here.')),
     LearnCard('An ion already present',

@@ -2,6 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:norie_learning/features/science/data/chemistry_catalog.dart';
+import 'package:norie_learning/features/science/data/lesson_exam.dart';
+import 'package:norie_learning/features/science/data/science_extensions.dart';
+import 'package:norie_learning/features/science/data/science_review.dart';
 import 'package:norie_learning/features/science/domain/numeric_answer.dart';
 import 'package:norie_learning/features/science/domain/science_lesson.dart';
 
@@ -13,6 +16,62 @@ String guidedAnswer(String id) {
 }
 
 void main() {
+  test('key terms appear before their check or guided task', () {
+    for (final (id, count, terms) in [
+      ('bio2.systems.circulation', 1, ['veins return', 'left atrium']),
+      ('bio2.regulation.kidney', 1, ['filtrate', 'glucose']),
+      ('bio4.evolution.speciation', 1, ['prezygotic', 'postzygotic']),
+      ('earth1.resources.water', 2, ['infiltration', 'entering soil']),
+      ('earth1.materials.rocks', 2, ['sedimentary', 'metamorphic']),
+      ('physics2.thermal.gases', 2, ['isothermal', 'temperature fixed']),
+      ('physics2.waves.standing', 2, ['fundamental', 'one loop']),
+      ('chem3.solubility.thresholds', 2, ['spectator', 'dilution']),
+    ]) {
+      final teaching = lesson(id)
+          .cards
+          .take(count)
+          .map((card) => card.body)
+          .join(' ')
+          .toLowerCase();
+      for (final term in terms) {
+        expect(teaching, contains(term), reason: id);
+      }
+    }
+  });
+
+  test('typed calculations include words beyond bare arithmetic', () {
+    final arithmetic = RegExp(r'^[\d\s.,()×÷+*/^−=-]+$');
+    for (final card in ReviewCard.byId.values) {
+      if (card.item is! NumericItem) continue;
+      final feedback = card.item.explanation.trim();
+      expect(feedback, isNotEmpty, reason: card.id);
+      expect(arithmetic.hasMatch(feedback), isFalse, reason: card.id);
+    }
+  });
+
+  test('replacement exams use taught models and in-scope coaching', () {
+    String answer(String id, int index) {
+      final item = ReviewCard.byId[lessonExamId(id, index)]!.item as ChoiceItem;
+      return item.options[item.correct];
+    }
+
+    for (final id in independentCaseTopics.keys) {
+      expect(lessonSkill(lesson(id)), lesson(id).goals.join(' '));
+    }
+    const salts = 'chem3.solubility.thresholds';
+    final product = (0.020 / 2) * math.pow(0.010 / 2, 2);
+    expect(product, greaterThan(1e-7));
+    expect(answer(salts, 0), 'Precipitation is favored');
+    expect(answer(salts, 1), '5 × 10⁻⁶ M');
+    const waves = 'physics2.waves.standing';
+    expect(answer(waves, 0), '${(90 / (2 * 1.5)).round()} Hz');
+    expect(answer(waves, 1), 'Wavelength halves and frequency doubles');
+    const galaxies = 'earth4.cosmos.galaxies';
+    expect(answer(galaxies, 0), '${70 * 60} km/s');
+    expect(answer(galaxies, 1),
+        'Nearly flat outer rotation speeds; distant supernova observations');
+  });
+
   test('fixed gas amount conserves PV/T across both state changes', () {
     const id = 'chem2.gases.laws';
     final answer = double.parse(guidedAnswer(id).split(' ').first);

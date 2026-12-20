@@ -101,6 +101,7 @@ try {
   await page.locator('canvas').click({ position: { x: 450, y: 450 } });
   await page.waitForFunction(id => window.atlasEvents.some(e => e.type === 'selected' && e.payload.id === id), femur.id);
   await load('male', ['skeletal'], { target: femur.id, quiz: true });
+  assert.ok(await page.evaluate(() => window.atlasEvents.find(e => e.type === 'loaded').payload.count > 1));
   await page.evaluate(() => { window.atlasEvents = []; });
   await page.locator('canvas').click({ position: { x: 450, y: 450 } });
   assert.equal(await page.evaluate(() => window.atlasEvents.some(e => e.type === 'selected')), false, 'Quiz clicking cannot disclose names');

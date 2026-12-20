@@ -7,6 +7,7 @@ import '../../../core/theme/norie_theme.dart';
 import 'anatomy_lab_placeholder_screen.dart';
 import '../../science/data/chemistry_catalog.dart';
 import '../../science/presentation/science_course_list.dart';
+import '../../science/presentation/science_identity.dart';
 import '../../science/presentation/science_plan_screen.dart';
 
 /// The four Science fields available offline.
@@ -14,29 +15,29 @@ enum ScienceTrack {
   physics(
     'Physics',
     'Motion · Energy · Waves',
-    Color(0xFF38BDF8),
-    Color(0xFF0B2A4A),
+    ScienceIdentity.physics,
+    Color(0xFF392909),
   ),
   chemistry(
     'Chemistry',
     'Matter · Bonds · Reactions',
-    Color(0xFFC084FC),
-    Color(0xFF2A1450),
+    ScienceIdentity.chemistry,
+    Color(0xFF07324B),
   ),
   biology(
     'Biology',
     'Cells · Genetics · Body systems',
-    Color(0xFF4ADE80),
+    ScienceIdentity.biology,
     Color(0xFF0B3A24),
   ),
   earthSpace(
     'Earth & Space',
     'Earth · Climate · Universe',
-    Color(0xFFFBBF24),
-    Color(0xFF3D2A08),
+    ScienceIdentity.earth,
+    Color(0xFF093734),
   );
 
-  const ScienceTrack(this.title, this.tagline, this.accent, this.deep);
+  const ScienceTrack(this.title, this.tagline, this.identity, this.deep);
 
   /// True once the field has real lessons a learner can open.
   int get lessonCount =>
@@ -47,7 +48,8 @@ enum ScienceTrack {
 
   final String title;
   final String tagline;
-  final Color accent;
+  final ScienceIdentity identity;
+  Color get accent => identity.accent;
   final Color deep;
 }
 

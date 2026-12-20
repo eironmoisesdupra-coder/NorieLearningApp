@@ -55,7 +55,9 @@ flutter:
     - assets/ranking/
     - assets/anatomy/
     - assets/science/figures/
+    - assets/science/moon/
     - assets/audio/
     - assets/audio/sfx/
     - assets/audio/sfx/classic/
     - assets/audio/music/
+    - assets/audio/vault/

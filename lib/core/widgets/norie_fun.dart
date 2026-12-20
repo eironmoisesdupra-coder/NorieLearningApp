@@ -218,7 +218,12 @@ class _NorieChunkyCardState extends State<NorieChunkyCard> {
             borderRadius: r,
             splashColor: a.withValues(alpha: .18),
             highlightColor: a.withValues(alpha: .06),
-            child: Padding(padding: widget.padding, child: widget.child),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: widget.onTap == null ? 0 : kMinInteractiveDimension,
+              ),
+              child: Padding(padding: widget.padding, child: widget.child),
+            ),
           ),
         ),
       ),
@@ -369,11 +374,13 @@ class NorieSparkleField extends StatelessWidget {
 
 /// A small, bold, rounded label like "+100 XP" or "SOON".
 class NorieBadge extends StatelessWidget {
-  const NorieBadge(this.text, {super.key, required this.color, this.icon});
+  const NorieBadge(this.text,
+      {super.key, required this.color, this.icon, this.wrap = false});
 
   final String text;
   final Color color;
   final IconData? icon;
+  final bool wrap;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -390,7 +397,8 @@ class NorieBadge extends StatelessWidget {
           ],
           Flexible(
             child: Text(text,
-                overflow: TextOverflow.ellipsis,
+                overflow: wrap ? TextOverflow.clip : TextOverflow.ellipsis,
+                softWrap: wrap,
                 style: TextStyle(
                     color: color,
                     fontSize: 11,
