@@ -33,6 +33,8 @@ for (const name of ['006_ai_study_sets.sql', '008_norie_ai_core.sql', '009_norie
 const migration = readdirSync(migrations).find((n) => n.endsWith('_ai_weekly_quota_free_providers.sql'));
 assert.ok(migration, 'weekly quota migration exists');
 await db.exec(load(migration));
+const vaaya = load('20261223090000_vaaya_provider.sql');
+await db.exec(vaaya);
 
 const ids = {
   fresh: '00000000-0000-0000-0000-0000000000a1',
@@ -155,6 +157,10 @@ assert.deepEqual(
 );
 assert.equal(byKey.openai.enabled, false);
 assert.equal(byKey.openai.priority, 10);
+assert.equal(byKey.vaaya.enabled, false);
+await db.exec("update public.ai_provider_registry set priority = 65 where provider_key = 'vaaya'");
+await db.exec(vaaya);
+assert.equal((await db.query("select priority from public.ai_provider_registry where provider_key = 'vaaya'")).rows[0].priority, 65);
 
 await db.exec("update public.ai_provider_registry set enabled = true where provider_key = 'openai'");
 await db.exec('set role authenticated');

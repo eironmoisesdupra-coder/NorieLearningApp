@@ -7,6 +7,7 @@ import {
   classifyFailure,
   contentNeeds,
   explainFailure,
+  loadProviderState,
   planChain,
   readResponse,
   runChain,
@@ -132,6 +133,56 @@ test('no configured provider reports ai_not_configured; providers all resting re
   assert.equal(busy.code, 'ai_busy');
   assert.equal(busy.status, 503);
   assert.match(busy.message, /not charged/);
+});
+
+const vaayaRow = { provider_key: 'vaaya', enabled: true, priority: 50 };
+const vaayaEnv = { VAAYA_API_KEY: 'vk', VAAYA_USE_APPROVED: 'true' };
+const vaayaPlan = (options = {}) => planChain({ env: vaayaEnv, registry: [vaayaRow], ...options });
+
+test('Vaaya needs explicit approval, a registry opt-in, a key and text input', () => {
+  assert.deepEqual(keys(vaayaPlan({ registry: null })), []);
+  assert.deepEqual(keys(vaayaPlan({ registry: [{ ...vaayaRow, enabled: false }] })), []);
+  assert.deepEqual(keys(vaayaPlan({ env: { VAAYA_API_KEY: 'vk' } })), []);
+  assert.deepEqual(keys(vaayaPlan({ env: { VAAYA_USE_APPROVED: 'true' } })), []);
+  for (const needs of ['files', 'images']) assert.deepEqual(keys(vaayaPlan({ needs })), []);
+});
+
+test('Vaaya stops at recorded usage thresholds and fails closed on invalid budgets', async () => {
+  const daily = { provider_key: 'vaaya', attempts: 89, input_units: 160000, output_units: 19999 };
+  assert.deepEqual(keys(vaayaPlan({ usage: [daily] })), ['vaaya']);
+  assert.equal(reasons(vaayaPlan({ usage: [{ ...daily, attempts: 90 }] })).vaaya, 'daily_cap');
+  assert.equal(reasons(vaayaPlan({ usage: [{ ...daily, output_units: 20000 }] })).vaaya, 'daily_token_cap');
+  for (const cap of ['0', '91', '1.5', 'bad']) {
+    assert.deepEqual(keys(vaayaPlan({ env: { ...vaayaEnv, VAAYA_DAILY_CAP: cap } })), []);
+  }
+  const state = await loadProviderState({ from: (table) => ({ select: () => {
+    if (table === 'ai_provider_daily_usage') return { eq: () => ({ error: 'offline' }) };
+    return { data: table === 'ai_provider_registry' ? [...registry, vaayaRow] : [] };
+  } }) });
+  const plan = vaayaPlan({ ...state, env: { ...freeEnv, ...vaayaEnv } });
+  assert.equal(reasons(plan).vaaya, 'usage_unavailable');
+  assert.deepEqual(keys(plan), ['groq', 'openrouter', 'cloudflare']);
+});
+
+test('Vaaya fallback pins free chat and records returned token usage', async () => {
+  const env = { ...vaayaEnv, GROQ_API_KEY: 'gk', VAAYA_MODEL: 'vaaya/mid' };
+  const records = [];
+  const result = await runChain({
+    env, plan: vaayaPlan({ env, registry: [...registry, vaayaRow] }), request: textRequest,
+    fetchImpl: async (url, init) => {
+      if (url.includes('groq')) return jsonResponse({}, 429);
+      assert.equal(url, 'https://vaaya.ai/api/llm/v1/chat/completions');
+      assert.equal(init.headers.Authorization, 'Bearer vk');
+      const body = JSON.parse(init.body);
+      assert.equal(body.model, 'openai/gpt-oss-20b:free');
+      assert.equal(body.max_tokens, 4096);
+      assert.match(body.messages[1].content, /Water freezes/);
+      return chatOk('{"title":"Ice"}');
+    },
+    accept: (text) => JSON.parse(text), record: async (...args) => records.push(args),
+  });
+  assert.equal(result.value.title, 'Ice');
+  assert.deepEqual(records[1], ['vaaya', true, null, 0, 120, 40]);
 });
 
 test('requests match each provider API', () => {

@@ -56,6 +56,19 @@ export const PROVIDERS = {
     capEnv: 'OPENROUTER_DAILY_CAP',
     defaultCap: 45, // free models: 50 requests/day until $10 of credit is bought
   },
+  vaaya: {
+    label: 'Vaaya',
+    kind: 'chat',
+    url: () => 'https://vaaya.ai/api/llm/v1/chat/completions',
+    keyEnv: 'VAAYA_API_KEY',
+    defaultModel: 'openai/gpt-oss-20b:free',
+    capabilities: { text: true, files: false, images: false },
+    jsonMode: false,
+    extraBody: () => ({ max_tokens: 4096 }),
+    capEnv: 'VAAYA_DAILY_CAP',
+    defaultCap: 90,
+    tokenCap: 180000,
+  },
   cloudflare: {
     label: 'Cloudflare Workers AI',
     kind: 'chat',
@@ -104,7 +117,7 @@ export function planChain({ env, registry, health = [], usage = [], needs = 'tex
       .filter((row) => row?.cooldown_until && Date.parse(row.cooldown_until) > now)
       .map((row) => [row.provider_key, row.cooldown_until]),
   );
-  const attemptsToday = new Map(usage.map((row) => [row.provider_key, Number(row.attempts) || 0]));
+  const usageToday = new Map((usage ?? []).map((row) => [row.provider_key, row]));
 
   const chain = [];
   const skipped = [];
@@ -132,11 +145,29 @@ export function planChain({ env, registry, health = [], usage = [], needs = 'tex
     }
     const capRaw = clean(env[def.capEnv]);
     const cap = capRaw === '' ? def.defaultCap : Math.max(0, Math.floor(Number(capRaw)) || 0);
-    if (cap > 0 && (attemptsToday.get(key) ?? 0) >= cap) {
+    const daily = usageToday.get(key);
+    if (key === 'vaaya') {
+      // The public free allowance cannot be shared without separate permission.
+      if (env.VAAYA_USE_APPROVED !== 'true' || (capRaw && !/^\d+$/.test(capRaw)) || cap < 1 || cap > def.defaultCap) {
+        skipped.push({ key, reason: 'not_configured' });
+        continue;
+      }
+      const counts = daily ? [daily.attempts, daily.input_units, daily.output_units] : [0, 0, 0];
+      if (!usage || counts.some((n) => !Number.isSafeInteger(n) || n < 0)) {
+        skipped.push({ key, reason: 'usage_unavailable' });
+        continue;
+      }
+      if (counts[1] + counts[2] >= def.tokenCap) {
+        skipped.push({ key, reason: 'daily_token_cap' });
+        continue;
+      }
+    }
+    if (cap > 0 && Number(daily?.attempts ?? 0) >= cap) {
       skipped.push({ key, reason: 'daily_cap' });
       continue;
     }
-    chain.push({ key, model: clean(env[def.modelEnv]) || def.defaultModel, def, cap });
+    const model = def.modelEnv ? clean(env[def.modelEnv]) || def.defaultModel : def.defaultModel;
+    chain.push({ key, model, def, cap });
   }
   return { chain, skipped };
 }
@@ -465,12 +496,12 @@ export async function loadProviderState(admin) {
     const [registry, health, usage] = await Promise.all([
       admin.from('ai_provider_registry').select('provider_key,enabled,priority'),
       admin.from('ai_provider_health').select('provider_key,cooldown_until'),
-      admin.from('ai_provider_daily_usage').select('provider_key,attempts').eq('usage_date', today),
+      admin.from('ai_provider_daily_usage').select('provider_key,attempts,input_units,output_units').eq('usage_date', today),
     ]);
     return {
       registry: registry.error ? null : registry.data,
       health: health.error ? [] : health.data ?? [],
-      usage: usage.error ? [] : usage.data ?? [],
+      usage: usage.error ? null : usage.data ?? null,
     };
   } catch (error) {
     console.error('Norie AI provider state unavailable', error?.message ?? error);

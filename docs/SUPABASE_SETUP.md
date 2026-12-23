@@ -101,6 +101,32 @@ is enough; the others are backups, tried in order.
 Optional: `GROQ_MODEL`, `OPENROUTER_MODEL`, `CLOUDFLARE_MODEL`, and
 `GROQ_DAILY_CAP` / `OPENROUTER_DAILY_CAP` / `CLOUDFLARE_DAILY_CAP`.
 
-Paid tier later: set `OPENAI_API_KEY` (and `OPENAI_MODEL`, default `gpt-5-nano`),
+### Optional Vaaya text fallback (disabled)
+
+**Do not pool a personal free allowance for learners.** [Vaaya terms §11](https://vaaya.ai/terms#free-llm)
+prohibit sharing or reselling it. Obtain explicit permission for this use and review
+minors' privacy, retention, downstream processing and disclosures before enabling.
+Text may include learner questions, notes and extracted document passages. Raw files
+and images are excluded. Never put the key in Flutter or source control.
+
+1. Apply `20261223090000_vaaya_provider.sql` and deploy both `generate-study-set`
+   and `study-qa`. The migration inserts a disabled row at priority 50. The existing
+   three-attempt limit stays in effect; earlier unavailable routes leave room for Vaaya.
+2. Only after approval, set Supabase secrets `VAAYA_API_KEY` and `VAAYA_USE_APPROVED=true`.
+   The route is pinned to `openai/gpt-oss-20b:free`, with `max_tokens` 4096.
+3. Enable with `update public.ai_provider_registry set enabled = true where provider_key = 'vaaya';`
+   and verify with synthetic text first. Set `enabled = false` to stop routing.
+
+Norie skips Vaaya at 90 attempts (lower with `VAAYA_DAILY_CAP`, integer 1–90)
+or 180,000 recorded input plus output tokens per UTC day, and when usage cannot be read.
+These are preflight checks, not reservations: concurrent calls, missing usage reports
+and other consumers can exceed them. The [provider allowance](https://vaaya.ai/free-llm-api)
+is separate: 200,000 tokens/day resetting at midnight India time (18:30 UTC),
+30 requests/minute per eligible account. Provider limits still apply. No learner
+quota changes or automatic purchases.
+
+### Optional paid OpenAI tier
+
+Set `OPENAI_API_KEY` (and `OPENAI_MODEL`, default `gpt-5-nano`),
 then run `update ai_provider_registry set enabled = true where provider_key = 'openai';`.
 OpenAI then goes first, and photo/PDF/Word study sets come back.
