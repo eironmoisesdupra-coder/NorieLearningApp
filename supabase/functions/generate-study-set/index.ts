@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { normalizeQuestions } from "./questions.mjs";
+import { normalizeQuestions, studySetMetadata } from "./questions.mjs";
 import {
   ChainFailed,
   RejectedOutput,
@@ -169,12 +169,13 @@ Deno.serve(async (req: Request) => {
     count: requestedCount, mode, sourceText: sourceType === 'notes' ? sourceText : '', topicTag,
   });
   if (cached && validatedCache.length > 0) {
-    const cachedPayload = cached.payload;
+    // The question cache key excludes the learner's title.
+    const metadata = studySetMetadata(title, topicTag, { topic_tag: cached.payload.topic_tag });
     const { data: cachedSet, error: cachedSetError } = await supabase
       .from("study_sets")
       .insert({
         user_id: user.id,
-        title: String(cachedPayload.title ?? title).trim().slice(0, 120) || title,
+        ...metadata,
         source_type: sourceType === "text" ? "notes" : sourceType,
         source_name: sourceName || (sourceType === "notes" ? "Pasted notes" : null),
         source_text: sourceType === "notes" ? sourceText : null,
@@ -182,7 +183,6 @@ Deno.serve(async (req: Request) => {
         generation_mode: mode,
         requested_count: requestedCount,
         status: "ready",
-        topic_tag: String(cachedPayload.topic_tag ?? topicTag).trim().slice(0, 100) || null,
         ai_model: cached.model,
       })
       .select("id")
@@ -494,9 +494,7 @@ Deno.serve(async (req: Request) => {
       return reply({ error: "question_save_failed" }, 500);
     }
 
-    const finalTitle = String(generated?.title ?? title).trim().slice(0, 120) || title;
-    const finalTopicTag =
-      String(generated?.topic_tag ?? topicTag).trim().slice(0, 100) || null;
+    const { title: finalTitle, topic_tag: finalTopicTag } = studySetMetadata(title, topicTag, generated);
 
     const { error: readyError } = await supabase.from("study_sets").update({
       title: finalTitle,

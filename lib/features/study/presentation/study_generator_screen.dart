@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show MaxLengthEnforcement;
 
 import '../../../core/mascot/norie_ai_generation_sequence.dart';
 import '../../../core/mascot/norie_mascot_scope.dart';
@@ -11,7 +13,6 @@ import '../../../core/theme/norie_theme.dart';
 import '../data/norie_study_service.dart';
 import '../domain/norie_study_models.dart';
 import 'study_set_screen.dart';
-import 'native_quiz_generator_screen.dart';
 
 class StudyGeneratorScreen extends StatefulWidget {
   const StudyGeneratorScreen({super.key, this.initialQuestionCount = 10});
@@ -31,6 +32,20 @@ class _StudyGeneratorScreenState extends State<StudyGeneratorScreen> {
   late int _questionCount;
   bool _usingFile = false;
   bool _working = false;
+  bool _picking = false;
+  static const _maxNotes = NorieStudyService.localEnabled ? 16000 : 60000;
+
+  String? _sourceError(String text) {
+    final length = text.trim().length;
+    if (length < 80) {
+      return 'Add a paragraph with at least 80 characters, not just a topic ($length/80).';
+    }
+    if (length > _maxNotes) {
+      return 'Shorten your material to $_maxNotes characters.';
+    }
+    return null;
+  }
+
   int _generationCaptionStep = 0;
   Timer? _generationCaptionTimer;
   String? _localJobCaption;
@@ -63,18 +78,18 @@ class _StudyGeneratorScreenState extends State<StudyGeneratorScreen> {
   }
 
   List<String> get _allowedExtensions => [
-    if (_filesAvailable) ...['pdf', 'doc', 'docx', 'ppt', 'pptx'],
-    'txt',
-    'md',
-    if (_imagesAvailable) ...['png', 'jpg', 'jpeg', 'webp'],
-  ];
+        if (_filesAvailable) ...['pdf', 'doc', 'docx', 'ppt', 'pptx'],
+        'txt',
+        'md',
+        if (_imagesAvailable) ...['png', 'jpg', 'jpeg', 'webp'],
+      ];
 
   String get _formatsLabel => [
-    if (_filesAvailable) 'PDF · DOC/DOCX · PPT/PPTX',
-    'TXT/MD',
-    if (_imagesAvailable) 'PNG/JPG/WEBP',
-    'max 10 MB',
-  ].join(' · ');
+        if (_filesAvailable) 'PDF · DOC/DOCX · PPT/PPTX',
+        'TXT/MD',
+        if (_imagesAvailable) 'PNG/JPG/WEBP',
+        'max 10 MB',
+      ].join(' · ');
 
   @override
   void dispose() {
@@ -90,15 +105,17 @@ class _StudyGeneratorScreenState extends State<StudyGeneratorScreen> {
       _show('Local AI currently accepts pasted notes.');
       return;
     }
+    if (_picking || _working) return;
+    setState(() => _picking = true);
     try {
       final file = await FilePicker.pickFile(
         type: FileType.custom,
         allowedExtensions: _allowedExtensions,
       );
-      if (file == null) return;
-
-      final bytes = await file.readAsBytes();
-      if (bytes.length > 10 * 1024 * 1024) {
+      if (!mounted || file == null) return;
+      final size = await file.length();
+      if (!mounted) return;
+      if (size != null && size > 10 * 1024 * 1024) {
         _show('Study source files are limited to 10 MB.');
         return;
       }
@@ -123,6 +140,19 @@ class _StudyGeneratorScreenState extends State<StudyGeneratorScreen> {
         return;
       }
 
+      final bytes = await file.readAsBytes();
+      if (!mounted) return;
+      if (bytes.isEmpty || bytes.length > 10 * 1024 * 1024) {
+        _show('Choose a non-empty file up to 10 MB.');
+        return;
+      }
+      if (info.$1 == 'text') {
+        final error = _sourceError(utf8.decode(bytes));
+        if (error != null) {
+          _show(error);
+          return;
+        }
+      }
       setState(() {
         _pickedFile = file;
         _pickedBytes = bytes;
@@ -130,16 +160,24 @@ class _StudyGeneratorScreenState extends State<StudyGeneratorScreen> {
         _mimeType = info.$2;
         _usingFile = true;
         if (_titleController.text.trim().isEmpty) {
-          _titleController.text = file.name.split('.').first;
+          _titleController.text = file.name
+              .substring(0, file.name.lastIndexOf('.'))
+              .characters
+              .take(120)
+              .toString();
         }
       });
+    } on FormatException {
+      if (mounted) _show('Save your text file as UTF-8 and try again.');
     } catch (_) {
-      _show('Norie could not open the file picker.');
+      if (mounted) _show('Norie could not read that file. Try another file.');
+    } finally {
+      if (mounted) setState(() => _picking = false);
     }
   }
 
   Future<void> _generate() async {
-    if (_working) return;
+    if (_working || _picking) return;
 
     final title = _titleController.text.trim();
     final topic = _topicController.text.trim();
@@ -150,9 +188,18 @@ class _StudyGeneratorScreenState extends State<StudyGeneratorScreen> {
         _show('Choose a source file first.');
         return;
       }
-    } else if (notes.length < 80) {
-      _show('Paste at least a short paragraph of study material first.');
-      return;
+      if (!_allowedExtensions
+          .contains(_pickedFile!.name.split('.').last.toLowerCase())) {
+        _show(
+            'This format is unavailable. Choose another file or paste notes.');
+        return;
+      }
+    } else {
+      final error = _sourceError(notes);
+      if (error != null) {
+        _show(error);
+        return;
+      }
     }
 
     final quota = _quota;
@@ -169,9 +216,8 @@ class _StudyGeneratorScreenState extends State<StudyGeneratorScreen> {
     mascotSequence?.start();
     _generationCaptionTimer?.cancel();
     _generationCaptionStep = 0;
-    _localJobCaption = NorieStudyService.localEnabled
-        ? 'Submitting request...'
-        : null;
+    _localJobCaption =
+        NorieStudyService.localEnabled ? 'Submitting request...' : null;
     _generationCaptionTimer = Timer.periodic(
       const Duration(milliseconds: 1400),
       (_) {
@@ -202,7 +248,7 @@ class _StudyGeneratorScreenState extends State<StudyGeneratorScreen> {
         sourceText: _usingFile ? '' : notes,
         sourcePath: sourcePath,
         sourceName: sourceName,
-        mimeType: _mimeType,
+        mimeType: _usingFile ? _mimeType : '',
         topicTag: topic,
         onLocalProgress: (job) {
           if (!mounted || !_working) return;
@@ -211,8 +257,8 @@ class _StudyGeneratorScreenState extends State<StudyGeneratorScreen> {
             _localJobCaption = job['status'] == 'queued'
                 ? 'Queued - position ${job['queue_position']}'
                 : progress is Map
-                ? '${progress['accepted']} / $_questionCount source cards accepted'
-                : 'Generating source cards...';
+                    ? '${progress['accepted']} / $_questionCount source cards accepted'
+                    : 'Generating source cards...';
           });
         },
       );
@@ -304,20 +350,11 @@ class _StudyGeneratorScreenState extends State<StudyGeneratorScreen> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 36),
               children: [
-                OutlinedButton.icon(
-                  onPressed: _working
-                      ? null
-                      : () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const NativeQuizGeneratorScreen(),
-                          ),
-                        ),
-                  icon: const Icon(Icons.offline_bolt_outlined),
-                  label: const Text('Native Engine · Free offline practice'),
+                const Text(
+                  'Name your set, add your material, then choose how to practice.',
+                  style: TextStyle(fontWeight: FontWeight.w700),
                 ),
-                const SizedBox(height: 16),
-                _GeneratorHero(filesAvailable: _filesAvailable),
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
                 const Text(
                   NorieStudyService.localEnabled
                       ? 'Local AI · Ollama · This device'
@@ -334,6 +371,8 @@ class _StudyGeneratorScreenState extends State<StudyGeneratorScreen> {
                 const SizedBox(height: 20),
                 TextField(
                   controller: _titleController,
+                  enabled: !_working,
+                  maxLength: 120,
                   textInputAction: TextInputAction.next,
                   decoration: const InputDecoration(
                     labelText: 'Study set title',
@@ -343,6 +382,8 @@ class _StudyGeneratorScreenState extends State<StudyGeneratorScreen> {
                 const SizedBox(height: 12),
                 TextField(
                   controller: _topicController,
+                  enabled: !_working,
+                  maxLength: 100,
                   textInputAction: TextInputAction.next,
                   decoration: const InputDecoration(
                     labelText: 'Topic tag (optional)',
@@ -351,38 +392,49 @@ class _StudyGeneratorScreenState extends State<StudyGeneratorScreen> {
                   ),
                 ),
                 const SizedBox(height: 22),
-                SegmentedButton<bool>(
-                  segments: const [
-                    ButtonSegment(
-                      value: false,
-                      icon: Icon(Icons.notes_rounded),
-                      label: Text('Paste Notes'),
-                    ),
-                    ButtonSegment(
-                      value: true,
-                      icon: Icon(Icons.upload_file_rounded),
-                      label: Text('Upload'),
-                    ),
-                  ],
-                  selected: {_usingFile},
-                  onSelectionChanged: _working
-                      ? null
-                      : (selection) {
-                          setState(() => _usingFile = selection.first);
-                        },
-                ),
+                if (!NorieStudyService.localEnabled)
+                  SegmentedButton<bool>(
+                    showSelectedIcon: false,
+                    style: SegmentedButton.styleFrom(
+                        minimumSize: const Size(0, 48)),
+                    segments: const [
+                      ButtonSegment(
+                        value: false,
+                        icon: Icon(Icons.notes_rounded),
+                        label: Text('Paste Notes'),
+                      ),
+                      ButtonSegment(
+                        value: true,
+                        icon: Icon(Icons.upload_file_rounded),
+                        label: Text('Upload'),
+                      ),
+                    ],
+                    selected: {_usingFile},
+                    onSelectionChanged: _working || _picking
+                        ? null
+                        : (selection) {
+                            setState(() => _usingFile = selection.first);
+                          },
+                  ),
                 const SizedBox(height: 14),
                 if (!_usingFile)
                   NorieTutorialTarget(
                     id: 'ai-study.source',
                     child: TextField(
                       controller: _notesController,
-                      minLines: 8,
-                      maxLines: 18,
+                      enabled: !_working,
+                      minLines: 5,
+                      maxLines: 10,
+                      maxLength: _maxNotes,
+                      maxLengthEnforcement: MaxLengthEnforcement.none,
                       decoration: const InputDecoration(
+                        helperText:
+                            'Paste at least 80 characters of facts or examples.',
+                        helperMaxLines: 3,
                         alignLabelWithHint: true,
                         labelText: 'Source material',
-                        hintText: 'Paste your notes, reviewer, or textbook excerpt here...',
+                        hintText:
+                            'Paste your notes, reviewer, or textbook excerpt here...',
                       ),
                     ),
                   )
@@ -392,7 +444,7 @@ class _StudyGeneratorScreenState extends State<StudyGeneratorScreen> {
                     child: _FileSourceCard(
                       fileName: _pickedFile?.name,
                       formats: _formatsLabel,
-                      onPick: _working ? null : _pickSource,
+                      onPick: _working || _picking ? null : _pickSource,
                     ),
                   ),
                 const SizedBox(height: 22),
@@ -405,6 +457,8 @@ class _StudyGeneratorScreenState extends State<StudyGeneratorScreen> {
                   id: 'ai-study.mode',
                   child: DropdownButtonFormField<NorieStudyGenerationMode>(
                     initialValue: _mode,
+                    isExpanded: true,
+                    itemHeight: null,
                     items: [
                       for (final mode in NorieStudyGenerationMode.values)
                         if (!NorieStudyService.localEnabled ||
@@ -444,15 +498,6 @@ class _StudyGeneratorScreenState extends State<StudyGeneratorScreen> {
                                 setState(() => _questionCount = count);
                               },
                       ),
-                    const ActionChip(
-                      avatar: Icon(
-                        Icons.workspace_premium_rounded,
-                        size: 17,
-                        color: NorieColors.orange,
-                      ),
-                      label: Text('100 · Premium'),
-                      onPressed: null,
-                    ),
                   ],
                 ),
                 const SizedBox(height: 22),
@@ -490,8 +535,7 @@ class _StudyGeneratorScreenState extends State<StudyGeneratorScreen> {
                 if (_working) ...[
                   const SizedBox(height: 20),
                   _NorieGenerationPanel(
-                    caption:
-                        _localJobCaption ??
+                    caption: _localJobCaption ??
                         NorieAiGenerationSequence.captionForStep(
                           _generationCaptionStep,
                         ),
@@ -501,7 +545,7 @@ class _StudyGeneratorScreenState extends State<StudyGeneratorScreen> {
                 NorieTutorialTarget(
                   id: 'ai-study.generate',
                   child: FilledButton.icon(
-                    onPressed: _working ? null : _generate,
+                    onPressed: _working || _picking ? null : _generate,
                     icon: _working
                         ? const SizedBox(
                             width: 18,
@@ -569,44 +613,6 @@ class _AiAllowanceLine extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _GeneratorHero extends StatelessWidget {
-  const _GeneratorHero({this.filesAvailable = true});
-
-  final bool filesAvailable;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: NorieColors.surface,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: NorieColors.border),
-      ),
-      child: Row(
-        children: [
-          const Icon(
-            Icons.auto_awesome_rounded,
-            color: NorieColors.violet,
-            size: 35,
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Text(
-              NorieStudyService.localEnabled
-                  ? 'Local Study Generator'
-                  : filesAvailable
-                  ? 'Build practice from notes, PDF, Word, PowerPoint, text files, or images of study material.'
-                  : 'Build practice from your notes or text files.',
-              style: const TextStyle(fontWeight: FontWeight.w800, height: 1.4),
-            ),
-          ),
-        ],
       ),
     );
   }

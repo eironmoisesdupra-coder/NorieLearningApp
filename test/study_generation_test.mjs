@@ -1,6 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeQuestions } from '../supabase/functions/generate-study-set/questions.mjs';
+import { normalizeQuestions, studySetMetadata } from '../supabase/functions/generate-study-set/questions.mjs';
+
+test('learner title and topic take precedence over provider or cached suggestions', () => {
+  const suggestion = { title: 'Cloud types', topic_tag: 'Weather' };
+  assert.deepEqual(studySetMetadata('My lab', 'Earth science', suggestion),
+    { title: 'My lab', topic_tag: 'Earth science' });
+  assert.deepEqual(studySetMetadata('My lab', '', suggestion),
+    { title: 'My lab', topic_tag: 'Weather' });
+});
 
 const sourceText = 'Water freezes into ice. Heating ice melts it into water.';
 const question = {

@@ -9,6 +9,13 @@ const strings = value => Array.isArray(value)
   : [];
 const normalize = value => value.toLowerCase().replace(/\s+/g, ' ').trim();
 
+export function studySetMetadata(title, topicTag, suggestion) {
+  return {
+    title: title || String(suggestion?.title ?? '').trim().slice(0, 120) || 'Generated Study Set',
+    topic_tag: topicTag || String(suggestion?.topic_tag ?? '').trim().slice(0, 100) || null,
+  };
+}
+
 export function normalizeQuestions(input, { count, mode, sourceText = '', topicTag = '' }) {
   if (!Array.isArray(input)) return [];
   const questions = [];

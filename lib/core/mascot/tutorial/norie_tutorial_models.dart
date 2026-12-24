@@ -211,7 +211,7 @@ abstract final class NorieTutorialCatalog {
         targetId: 'ai-study.source',
         mascotState: NorieMascotState.guiding,
         message:
-            'For free offline Mathematics practice, choose Native Engine in the generator. It supports the listed topics, Foundation difficulty and English; completed exercises are excluded unless you allow repeats. Native quizzes save on this device and resume checked progress. For source-based AI, add a useful title and optional topic tag. Paste a clear paragraph or choose Upload and a supported file. Cloud uploads are limited to 10 MB. The experimental Local Study Generator accepts pasted notes only, between 80 and 16,000 characters; its runtime must be running on this computer.',
+            'Add a title and an optional topic tag. Paste a paragraph of 80 to 60,000 characters, or choose Upload for a file up to 10 MB. A topic name alone is not enough. Include the facts you want to practice. The experimental Local Study Generator accepts pasted notes only, between 80 and 16,000 characters.',
         preferredPosition: NorieTutorialPosition.bottom,
       ),
       NorieTutorialStep(
@@ -220,7 +220,7 @@ abstract final class NorieTutorialCatalog {
         targetId: 'ai-study.mode',
         mascotState: NorieMascotState.pointing,
         message:
-            'Choose an available practice mode, then an enabled item count. Multiple Choice offers answer options; Identification asks you to type; Flashcards are for reveal-and-review; Random Mix combines supported styles. True/false is unavailable in local mode. Disabled premium options cannot be selected.',
+            'Choose a practice mode and request 5, 10, 20 or 40 items. Multiple Choice offers answer options; Identification asks you to type; Flashcards are for reveal-and-review; Random Mix combines supported styles. Short sources may yield fewer items.',
         preferredPosition: NorieTutorialPosition.top,
       ),
       NorieTutorialStep(

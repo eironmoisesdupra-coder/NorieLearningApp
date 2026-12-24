@@ -18,7 +18,7 @@ The separate bank importer accepts no client self-approval. A candidate needs va
 
 ## Learner workflow
 
-Learn → Create with Norie AI → **Native Engine · Free offline practice**. Choose a listed topic/level, question format and count. Generation saves to the existing Study Lab library without a source upload, sign-in, API key or provider call. Existing pasted notes, uploads, cloud OpenAI and optional experimental local-AI flows remain available through their original controls. No automatic cloud fallback, external inference adapter, quota request or billing action is registered by this milestone.
+Learn → Create with Norie AI opens **Create Study Set** directly. Add a title and optional topic tag, then paste 80–60,000 characters of source material or choose a supported file up to 10 MB. TXT/MD files require UTF-8 and the same text limits. Choose a practice mode and request 5, 10, 20 or 40 items. The source may support fewer verified items. Cloud generation requires internet, sign-in and available allowance. Experimental local AI accepts pasted notes only (80–16,000 characters). The native generator is not offered here; existing saved decks remain accessible.
 
 Native cards are fixed to their checked templates; arbitrary card editing cannot retain a mathematical proof label. Existing source-deck editors are unchanged. Native source Q&A is hidden, because no uploaded source exists. The guide explains the native entry, finite coverage and repeat consent. Native quiz banners explain saved-run recovery.
 
