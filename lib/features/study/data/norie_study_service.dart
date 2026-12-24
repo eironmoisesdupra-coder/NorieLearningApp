@@ -84,17 +84,22 @@ class NorieStudyService {
     return result;
   }
 
+  Future<NorieStudySet> generateScience({required bool flashcards, String? topic}) =>
+      _nativeRepository().science(flashcards: flashcards, topic: topic);
+
   Future<NorieStudySet> generateNative(
     QuizGenerationRequest request, {
     String title = '',
     QuizGenerationCancellation? cancellation,
-  }) {
+  }) => _nativeRepository().create(request, title: title, cancellation: cancellation);
+
+  NativeQuizRepository _nativeRepository() {
     final store = _offlineStore;
     final sameLearner = NorieAccountService.instance.captureLearnerGuard();
     return NativeQuizRepository(
       store: store,
       stillCurrent: () => sameLearner() && store.userId == _offlineStore.userId,
-    ).create(request, title: title, cancellation: cancellation);
+    );
   }
 
   Future<Map<String, dynamic>?> loadQuizSession(NorieStudySet set) =>

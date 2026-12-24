@@ -135,6 +135,8 @@ class NorieStudySet {
   final String? ownerId;
   final Map<String, dynamic> generationMetadata;
   bool get isNative => sourceType == 'native';
+  bool get isOfflineScience =>
+      isNative && generationMetadata['engine'] == 'offline-science-v1';
   final DateTime createdAt;
   final List<NorieStudyQuestion> questions;
 

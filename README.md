@@ -112,7 +112,25 @@ progress, and mascot tutorials open without signing in. Local learning starts
 before optional account and cloud services connect. Downloaded curriculum is
 read locally while updates happen in the background.
 
-AI quiz generation, source uploads, and Ask Norie require internet and an account.
+**AI Study Lab → New Study Set → Offline science and notes** works without
+sign-in or AI credits. Search by English topic name or choose density, ice
+flotation, diffusion, osmosis, photosynthesis, mitosis, evaporation or average
+speed. Each topic has two practice items; mix all eight for 16. These are
+built-in lessons and templates, not a newly trained model. Reopening a quiz or
+flashcard deck keeps its examples and progress. Science attempts stay on the
+device. Use **Review due cards** on the quiz deck: FSRS schedules missed items
+sooner than correct ones. Separate flashcard decks use manual ratings.
+
+**My notes** searches up to 16,000 characters for an exact passage, not a
+newly written answer. Use short sentences (up to 50 words and 600 characters).
+Norie does not save the pasted text or send it to a cloud fallback. On native
+desktop builds, optionally install Ollama and run `ollama pull qwen2.5:1.5b`
+before going offline. Only when enabled and a unique match is missing, Norie
+sends the question and up to six candidate passages to the local Ollama service
+at `127.0.0.1:11434`. Only an original passage can be displayed. Use a trusted
+local installation; unavailable or uncertain results can return no match.
+
+Cloud AI quiz generation, source uploads, and Ask Norie require internet and an account.
 Generated quizzes loaded on this device are saved with their questions and
 explanations for offline replay. Quiz results are saved locally immediately;
 account-owned attempts are queued for upload with stable IDs when cloud access

@@ -416,21 +416,22 @@ class NorieStudyOfflineStore {
 
   Future<DateTime> reviewCard(
           String setId, String questionId, fsrs.Rating rating) =>
-      _write((state) {
-        final reviews =
-            Map<String, dynamic>.from(state['reviews'] as Map? ?? {});
-        final deck = Map<String, dynamic>.from(reviews[setId] as Map? ?? {});
-        final raw = deck[questionId];
-        final card = raw is Map
-            ? fsrs.Card.fromMap(Map<String, dynamic>.from(raw))
-            : fsrs.Card(cardId: DateTime.now().microsecondsSinceEpoch);
-        final reviewed =
-            fsrs.Scheduler(enableFuzzing: false).reviewCard(card, rating).card;
-        deck[questionId] = reviewed.toMap();
-        reviews[setId] = deck;
-        state['reviews'] = reviews;
-        return reviewed.due;
-      });
+      _write((state) => _schedule(state, setId, questionId, rating));
+
+  DateTime _schedule(Map<String, dynamic> state, String setId,
+      String questionId, fsrs.Rating rating) {
+    final reviews =
+        state.putIfAbsent('reviews', () => <String, dynamic>{}) as Map;
+    final deck = reviews.putIfAbsent(setId, () => <String, dynamic>{}) as Map;
+    final raw = deck[questionId];
+    final card = raw is Map
+        ? fsrs.Card.fromMap(Map<String, dynamic>.from(raw))
+        : fsrs.Card(cardId: DateTime.now().microsecondsSinceEpoch);
+    final reviewed =
+        fsrs.Scheduler(enableFuzzing: false).reviewCard(card, rating).card;
+    deck[questionId] = reviewed.toMap();
+    return reviewed.due;
+  }
 
   Future<NorieStudyAttemptResult> recordAttempt({
     required NorieStudySet studySet,
@@ -441,6 +442,16 @@ class NorieStudyOfflineStore {
             .where((answer) =>
                 answer.question.kind != NorieStudyQuestionKind.flashcard)
             .toList();
+        if (studySet.isOfflineScience) {
+          final remaining = studySet.questions.map((q) => q.id).toSet();
+          for (final answer in scored) {
+            if (!remaining.remove(answer.question.id)) {
+              throw StateError('Invalid or repeated science answer.');
+            }
+            _schedule(state, studySet.id, answer.question.id,
+                answer.correct ? fsrs.Rating.good : fsrs.Rating.again);
+          }
+        }
         final total = scored.length;
         final correct = scored.where((answer) => answer.correct).length;
         final rewarded = Set<String>.from(state['rewarded'] as List? ?? []);

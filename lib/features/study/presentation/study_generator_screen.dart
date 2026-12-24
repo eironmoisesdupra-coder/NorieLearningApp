@@ -12,6 +12,7 @@ import '../data/norie_study_service.dart';
 import '../domain/norie_study_models.dart';
 import 'study_set_screen.dart';
 import 'native_quiz_generator_screen.dart';
+import 'offline_study_screen.dart';
 
 class StudyGeneratorScreen extends StatefulWidget {
   const StudyGeneratorScreen({super.key, this.initialQuestionCount = 10});
@@ -314,6 +315,18 @@ class _StudyGeneratorScreenState extends State<StudyGeneratorScreen> {
                         ),
                   icon: const Icon(Icons.offline_bolt_outlined),
                   label: const Text('Native Engine · Free offline practice'),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: _working
+                      ? null
+                      : () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const OfflineStudyScreen(),
+                          ),
+                        ),
+                  icon: const Icon(Icons.science_outlined),
+                  label: const Text('Offline science and notes'),
                 ),
                 const SizedBox(height: 16),
                 _GeneratorHero(filesAvailable: _filesAvailable),

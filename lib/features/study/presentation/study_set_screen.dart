@@ -79,6 +79,9 @@ class _StudySetScreenState extends State<StudySetScreen>
       requireCurrentCurriculumSession();
       await Navigator.of(context).push(MaterialPageRoute<void>(
           builder: (_) => StudyQuizScreen(studySet: _set)));
+      if (curriculumSessionCurrent && _set.isOfflineScience) {
+        setState(() => _due = _dueCount());
+      }
     } catch (_) {
       if (mounted && curriculumSessionCurrent) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
@@ -230,10 +233,11 @@ class _StudySetScreenState extends State<StudySetScreen>
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 36),
               children: [
                 if (set.isNative)
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: 12),
-                    child: Text(
-                        'Native practice · Saved on this device · Exact arithmetic checks. Editorial review is separate.'),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Text(set.isOfflineScience
+                        ? 'Norie Science · Saved on this device · No AI credits used.'
+                        : 'Native practice · Saved on this device · Exact arithmetic checks. Editorial review is separate.'),
                   ),
                 Container(
                   padding: const EdgeInsets.all(22),
